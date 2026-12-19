@@ -31,6 +31,17 @@ class ZipEntryPathValidatorTest {
     }
 
     @Test
+    fun rejectsWindowsTraversalAndAbsolutePaths() {
+        assertRejected("..\\outside", "\\\\absolute\\\\file")
+    }
+
+    @Test
+    fun acceptsMaximumSupportedNesting() {
+        val depth32 = (1..32).joinToString("/") { "d$it" }
+        assertEquals(depth32, ZipEntryPathValidator.normalize(depth32))
+    }
+
+    @Test
     fun rejectsExcessiveNesting() {
         val tooDeep = (1..33).joinToString("/") { "d$it" }
         assertRejected(tooDeep)
