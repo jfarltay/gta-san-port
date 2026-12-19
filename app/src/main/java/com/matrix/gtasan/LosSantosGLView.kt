@@ -15,15 +15,15 @@ import kotlin.math.sin
  * Diagnostic OpenGL ES scene rendered to a low-resolution framebuffer and
  * upscaled to the full device surface. This is a render-path test, not GTA gameplay.
  */
-class LosSantosGLView(context: Context, private val requestedWidth: Int? = null, private val requestedHeight: Int? = null, private val renderScale: Float = 1f) : GLSurfaceView(context) {
+class LosSantosGLView(context: Context, private val requestedWidth: Int? = null, private val requestedHeight: Int? = null, private val renderScale: Float = 1f, private val targetFps: Int? = null, private val framePacing: Boolean = true) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        setRenderer(SceneRenderer(requestedWidth, requestedHeight, renderScale))
+        setRenderer(SceneRenderer(requestedWidth, requestedHeight, renderScale, targetFps, framePacing))
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    private class SceneRenderer(private val requestedWidth: Int?, private val requestedHeight: Int?, private val renderScale: Float) : Renderer {
+    private class SceneRenderer(private val requestedWidth: Int?, private val requestedHeight: Int?, private val renderScale: Float, private val targetFps: Int?, private val framePacing: Boolean) : Renderer {
         private var program = 0
         private var position = 0
         private var color = 0
@@ -38,6 +38,7 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
         private var targetWidth = 640
         private var targetHeight = 360
         private var phase = 0f
+        private var nextFrameNs = 0L
 
         private val vertices: FloatBuffer = floatBuffer(floatArrayOf(
             -1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f
@@ -167,6 +168,24 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
         }
 
         override fun onDrawFrame(gl: GL10?) {
+            // Optional CPU-side frame pacing for the diagnostic renderer.
+            val fps = targetFps
+            if (framePacing && fps != null && fps > 0) {
+                val frameNs = 1_000_000_000L / fps.coerceIn(1, 600)
+                val now = System.nanoTime()
+                if (nextFrameNs == 0L || now - nextFrameNs > frameNs * 3L) nextFrameNs = now
+                val remaining = nextFrameNs - now
+                if (remaining > 0L) {
+                    try {
+                        val millis = remaining / 1_000_000L
+                        val nanos = (remaining % 1_000_000L).toInt()
+                        Thread.sleep(millis, nanos)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    }
+                }
+                nextFrameNs += frameNs
+            }
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, framebuffer)
             GLES20.glViewport(0, 0, targetWidth, targetHeight)
             phase += 0.008f
