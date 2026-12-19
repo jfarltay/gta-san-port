@@ -1,16 +1,21 @@
 # GTA SAN — Android Port
 
-ARM64 Android launcher and native-port project for user-supplied GTA San Andreas PC game data.
+ARM64 Android port project for user-supplied GTA San Andreas PC game data, targeting lower and mid-range devices with 4–8 GB RAM.
 
-**Status: bootstrap prototype, not yet playable.** The app foundation, secure ZIP extraction, basic game-data validation and CI are being added first. A native runtime still needs integration and physical-device testing.
+**Status: launcher and graphics-settings prototype; not playable yet.** The current app stores graphics preferences locally and presents four presets. These settings are not connected to a native renderer until the game engine is integrated.
 
-## Goals
-- Android ARM64, targeting 4–8 GB RAM devices.
-- Import an extracted game folder or ZIP using Android's Storage Access Framework.
-- Validate the classic PC 1.0 data layout.
-- Device-aware graphics, render scale and frame-rate controls.
-- Custom GTA SAN launcher and icon.
-- Mod architecture; CLEO / ASI / Mod Loader support only after Android compatibility work.
+## Graphics controls in the launcher
+- Four presets: Very Low, Low, Medium, High.
+- Output resolution choices from 640×360 through 3840×2160, plus device-native.
+- Render scale from 0.50× to 2.00×.
+- Frame-cap choices from 10 through 600 FPS and device maximum.
+- Texture quality, view distance, anti-aliasing, shadows, reflections and post-processing toggles.
+- Frame pacing, dynamic resolution and texture streaming preferences.
+
+**Important:** selecting a high FPS cap does not make the device render at that rate. Actual FPS is limited by the renderer, CPU/GPU, thermal state, display refresh rate and game workload. Values above supported hardware refresh/render rates are only requested caps, not performance promises.
+
+## Planned optimization work
+Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
 
 ## Game files and licensing
 No Rockstar game assets or executable files are included. Supply game data you are legally entitled to use. Structural validation does not prove ownership or guarantee compatibility.
@@ -20,6 +25,5 @@ No Rockstar game assets or executable files are included. Supply game data you a
 ## Build
 Requires JDK 17+ and Android SDK 35:
 `gradle :app:assembleDebug`
-GitHub Actions builds a debug launcher APK. A successful build does not mean the game runtime is ready.
 
-See docs/ROADMAP.md, docs/ARCHITECTURE.md and docs/TESTING.md.
+A successful build creates an installable launcher prototype, not a playable GTA runtime.

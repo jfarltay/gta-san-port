@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="1200dp" android:height="520dp" android:viewportWidth="1200" android:viewportHeight="520">
+<path android:fillColor="#F47742" android:pathData="M0,0h1200v520h-1200z"/>
+<path android:fillColor="#F9B45C" android:pathData="M0,0h1200v340h-1200z"/>
+<path android:fillColor="#D95B50" android:pathData="M0,0h1200v140h-1200z"/>
+<path android:fillColor="#FFDA8A" android:pathData="M870,200a90,90 0,1 0,180 0a90,90 0,1 0,-180 0"/>
+<path android:fillColor="#7D4850" android:pathData="M0,320h80v-100h55v100h32v-145h78v145h40v-85h70v85h45v-170h90v170h42v-115h64v115h40v-195h80v195h38v-130h70v130h48v-90h60v90h42v-150h78v150h42v-105h72v105h28v200h-1200z"/>
+<path android:fillColor="#2B292B" android:pathData="M0,350h1200v170h-1200z"/>
+<path android:fillColor="#E6A64D" android:pathData="M0,415h1200v8h-1200z"/>
+<path android:fillColor="#141719" android:pathData="M0,460l1200,-35v95h-1200z"/>
+<path android:fillColor="#252629" android:pathData="M250,380l85,-52h260l80,52 20,75h-470z"/>
+<path android:fillColor="#A84B3E" android:pathData="M330,340h250l55,42h-355z"/>
+<path android:fillColor="#16191B" android:pathData="M360,350h90v45h-90z M470,350h100v45h-100z"/>
+<path android:fillColor="#D85A4B" android:pathData="M250,395h440v30h-440z"/>
+<path android:fillColor="#F4C16A" android:pathData="M265,398h55v13h-55z M625,398h50v13h-50z"/>
+<path android:fillColor="#111315" android:pathData="M320,430a35,35 0,1 0,70 0a35,35 0,1 0,-70 0 M560,430a35,35 0,1 0,70 0a35,35 0,1 0,-70 0"/>
+<path android:fillColor="#B8A18A" android:pathData="M340,430a15,15 0,1 0,30 0a15,15 0,1 0,-30 0 M580,430a15,15 0,1 0,30 0a15,15 0,1 0,-30 0"/>
+<path android:fillColor="#171C19" android:pathData="M85,340l20,-170h18l20,170z M75,170h55l-15,-35h-25z M1010,345l22,-210h18l22,210z M1000,140h60l-16,-34h-28z"/>
+<path android:fillColor="#273B2C" android:pathData="M95,160l-65,-65 55,18 -35,-75 60,45 5,-70 15,70 45,-50 -28,70 55,-12 -75,70z M1020,135l-60,-60 52,15 -30,-70 55,40 6,-60 14,60 40,-45 -25,65 50,-10 -70,65z"/>
+</vector>
