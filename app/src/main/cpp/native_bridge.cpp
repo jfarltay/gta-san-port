@@ -1,4 +1,7 @@
 #include <jni.h>
+#include <android/native_window.h>
+#include <android/native_window_jni.h>
+#include <mutex>
 #include <atomic>
 #include <cstdio>
 
@@ -12,6 +15,8 @@ std::atomic<int> g_buttons{0};
 std::atomic<bool> g_app_resumed{false};
 std::atomic<bool> g_gl_ready{false};
 std::atomic<int> g_lifecycle_events{0};
+std::mutex g_window_mutex;
+ANativeWindow* g_window = nullptr;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -59,4 +64,20 @@ Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onGlContextChanged(JNIEnv*, jobject, jboolean ready) {
     g_gl_ready.store(ready == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_setSurface(JNIEnv* env, jobject, jobject surface) {
+    ANativeWindow* next = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
+    std::lock_guard<std::mutex> lock(g_window_mutex);
+    if (g_window) ANativeWindow_release(g_window);
+    g_window = next;
+    if (g_window) {
+        g_width.store(ANativeWindow_getWidth(g_window));
+        g_height.store(ANativeWindow_getHeight(g_window));
+    } else {
+        g_width.store(0);
+        g_height.store(0);
+        g_gl_ready.store(false);
+    }
 }
