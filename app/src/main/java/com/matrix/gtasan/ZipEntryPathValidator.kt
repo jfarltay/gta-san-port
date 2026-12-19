@@ -5,7 +5,7 @@ package com.matrix.gtasan
  */
 internal object ZipEntryPathValidator {
     fun normalize(entryName: String): String {
-        val raw = entryName.replace('\\\\', '/')
+        val raw = entryName.replace('\\', '/')
         require(raw.isNotBlank() && !raw.startsWith('/')) {
             "ZIP contains an empty or absolute path"
         }
