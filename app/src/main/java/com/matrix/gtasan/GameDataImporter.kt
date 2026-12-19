@@ -28,13 +28,15 @@ object GameDataImporter {
                 val dir = File(target, safeName)
                 check(dir.canonicalPath.startsWith(destination.canonicalPath + File.separator) ||
                     dir.canonicalPath == destination.canonicalPath) { "Invalid folder path" }
-                dir.mkdirs()
+                check(dir.mkdirs() || dir.isDirectory) { "Could not create import folder" }
                 node.listFiles().forEach { copyNode(it, dir, depth + 1) }
             } else if (node.isFile) {
                 count++
                 check(count <= MAX_FILES) { "Too many files" }
                 val out = File(target, cleanName(node.name ?: "file"))
-                check(out.canonicalPath.startsWith(destination.canonicalPath + File.separator)) { "Invalid file path" }
+                check(out.canonicalPath.startsWith(destination.canonicalPath + File.separator)) {
+                    "Invalid file path"
+                }
                 check(!out.exists()) { "Import contains duplicate file names" }
                 context.contentResolver.openInputStream(node.uri).use { input ->
                     requireNotNull(input) { "Cannot read selected file" }
@@ -44,7 +46,9 @@ object GameDataImporter {
                             val n = input.read(buffer)
                             if (n < 0) break
                             bytes += n
-                            check(bytes <= MAX_UNPACKED_BYTES) { "Import exceeds 12 GB safety limit" }
+                            check(bytes <= MAX_UNPACKED_BYTES) {
+                                "Import exceeds 12 GB safety limit"
+                            }
                             output.write(buffer, 0, n)
                         }
                     }
@@ -64,27 +68,29 @@ object GameDataImporter {
         return commitImport(destination, stats.fileCount, stats.unpackedBytes)
     }
 
-    /**
-     * Import into a staging directory. The current game-data folder is kept intact
-     * until the new copy has completed, so an interrupted import cannot erase it.
-     */
+    /** Keep the current game data intact until the new import is validated. */
     private fun freshDestination(context: Context): File {
         val dir = File(context.filesDir, "game-data.importing")
-        if (dir.exists()) check(dir.deleteRecursively()) { "Could not clear previous temporary import" }
+        if (dir.exists()) check(dir.deleteRecursively()) {
+            "Could not clear previous temporary import"
+        }
         check(dir.mkdirs() || dir.isDirectory) { "Could not create temporary import folder" }
         return dir.canonicalFile
     }
 
     private fun commitImport(staging: File, count: Int, bytes: Long): String {
-        val report = validate(staging, count, bytes)
-        // Never replace a previously valid installation with a partial selection.
+        val report = GameLayoutValidator.validate(staging, count, bytes)
         check(report.startsWith("Validated:")) { report }
         val current = File(staging.parentFile, "game-data")
         val backup = File(staging.parentFile, "game-data.previous")
-        if (backup.exists()) check(backup.deleteRecursively()) { "Could not clear previous backup" }
+        if (backup.exists()) check(backup.deleteRecursively()) {
+            "Could not clear previous backup"
+        }
 
         val hadCurrent = current.exists()
-        if (hadCurrent) check(current.renameTo(backup)) { "Could not preserve current game data" }
+        if (hadCurrent) check(current.renameTo(backup)) {
+            "Could not preserve current game data"
+        }
         if (!staging.renameTo(current)) {
             if (hadCurrent) backup.renameTo(current)
             error("Could not activate imported game data; previous data was restored")
@@ -95,69 +101,9 @@ object GameDataImporter {
 
     private fun cleanName(name: String): String {
         val cleaned = name.replace('/', '_').replace('\\', '_').trim()
-        require(cleaned.isNotEmpty() && cleaned != "." && cleaned != "..") { "Invalid file name" }
+        require(cleaned.isNotEmpty() && cleaned != "." && cleaned != "..") {
+            "Invalid file name"
+        }
         return cleaned
-    }
-
-    private fun validate(root: File, count: Int, bytes: Long): String {
-        // Accept either the game folder itself or an archive/folder containing it
-        // one or more levels below, but require all core files to share one root.
-        val candidates = sequenceOf(root) + root.walkTopDown().filter { it.isDirectory }
-        var hasExecutable = false
-        var hasData = false
-        var hasGtaDat = false
-        var hasModels = false
-        var hasGta3Img = false
-        var hasAudio = false
-        var completeLayout = false
-
-        for (candidate in candidates) {
-            val executable = File(candidate, "gta_sa.exe").isFile ||
-                candidate.listFiles()?.any { it.isFile && it.name.equals("gta_sa.exe", ignoreCase = true) } == true
-            if (!executable) continue
-
-            hasExecutable = true
-            val children = candidate.listFiles() ?: emptyArray()
-            val dataDir = children.firstOrNull {
-                it.isDirectory && it.name.equals("data", ignoreCase = true)
-            }
-            val modelsDir = children.firstOrNull {
-                it.isDirectory && it.name.equals("models", ignoreCase = true)
-            }
-            val audioDir = children.firstOrNull {
-                it.isDirectory && it.name.equals("audio", ignoreCase = true)
-            }
-
-            hasData = hasData || dataDir != null
-            hasModels = hasModels || modelsDir != null
-            hasAudio = hasAudio || audioDir != null
-            val gtaDat = dataDir?.listFiles()?.any {
-                it.isFile && it.name.equals("gta.dat", ignoreCase = true)
-            } == true
-            val gta3Img = modelsDir?.listFiles()?.any {
-                it.isFile && it.name.equals("gta3.img", ignoreCase = true)
-            } == true
-            hasGtaDat = hasGtaDat || gtaDat
-            hasGta3Img = hasGta3Img || gta3Img
-
-            if (dataDir != null && modelsDir != null && audioDir != null && gtaDat && gta3Img) {
-                completeLayout = true
-                break
-            }
-        }
-
-        val missing = mutableListOf<String>()
-        if (!hasExecutable) missing += "gta_sa.exe"
-        if (!hasData) missing += "data/"
-        if (!hasGtaDat) missing += "data/gta.dat"
-        if (!hasModels) missing += "models/"
-        if (!hasGta3Img) missing += "models/gta3.img"
-        if (!hasAudio) missing += "audio/"
-
-        return if (completeLayout) {
-            "Validated: $count files • ${bytes / (1024 * 1024)} MB copied. Ready for engine integration."
-        } else {
-            "Imported $count files, but incomplete: ${missing.joinToString(", ")}. Choose the actual PC game folder/ZIP."
-        }
     }
 }
