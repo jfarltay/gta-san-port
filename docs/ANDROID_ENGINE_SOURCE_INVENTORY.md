@@ -60,3 +60,46 @@ Before adding each upstream translation unit, record:
 This inventory does not mean the GTA engine is integrated or playable.
 The current app remains a launcher/diagnostic host until the engine sources
 are integrated, linked, and tested with compatible user-supplied game data.
+
+
+## Renderer source-slice inspection (pinned revision)
+
+A second pass inspected the renderer directory layout at the same pinned
+revision. There is no standalone `port/linux/renderer/CMakeLists.txt`;
+the Linux port's root CMake file owns renderer source selection and target
+wiring. The renderer tree is split across:
+
+- `renderer/glue/`: integration glue, including
+  `rwmbr_gl.cpp`, `rwmbr_os.cpp`, `rwmbr_pipes.cpp` and custom-pipeline
+  registration. These files must be treated as a coupled integration layer,
+  not individually added by filename alone.
+- `renderer/RWMBR/SDK/`: the RWMBR driver and SDK support, including
+  `gl2toes2/`, `rq/`, `os/`, `plugin/`, `world/` and SDK source/include
+  trees. The presence of GLES2-oriented code does not prove that the whole
+  SDK is Android-compatible.
+- `renderer/pipes/`: game-specific pipeline implementations. They depend on
+  the renderer glue and RenderWare interfaces and are not a standalone
+  first compile target.
+- `renderer/OSWrapper/` and `renderer/Code/`: platform/renderer support
+  layers that need include and API auditing before inclusion.
+
+The top-level Linux CMake file also applies a Linux compatibility header,
+Linux platform compile definitions, C++98/no-exceptions/no-RTTI settings,
+source-specific precompiled-header rules, and third-party dependency wiring.
+Those settings cannot be copied wholesale into the Android NDK target.
+
+## Revised first renderer gate
+
+Do not add a guessed subset of renderer translation units to the Android
+library yet. The next valid gate is to reproduce the upstream renderer's
+exact source list and compile definitions from its root CMake logic, then
+classify every selected unit as:
+1. shared and NDK-compatible;
+2. requiring a narrow Android adapter; or
+3. Linux-specific and excluded/replaced.
+
+The first real renderer compile should be a separate object-library target
+behind an explicit opt-in CMake option, so it cannot silently change the
+working JNI bootstrap. It must be enabled only after the pinned upstream
+checkout and its submodules are available in CI. A successful bootstrap APK
+alone must never be reported as an engine-source compile.
