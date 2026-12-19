@@ -12,7 +12,7 @@ class ZipEntryPathValidatorTest {
 
     @Test
     fun normalizesWindowsSeparators() {
-        assertEquals("audio/streams", ZipEntryPathValidator.normalize("audio\\\\streams"))
+        assertEquals("audio/streams", ZipEntryPathValidator.normalize("audio\\streams"))
     }
 
     @Test
@@ -32,7 +32,7 @@ class ZipEntryPathValidatorTest {
 
     @Test
     fun rejectsWindowsTraversalAndAbsolutePaths() {
-        assertRejected("..\\outside", "\\\\absolute\\\\file")
+        assertRejected("..\outside", "\\absolute\\file")
     }
 
     @Test
