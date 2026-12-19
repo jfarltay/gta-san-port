@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         val root = ScrollView(this).apply { setBackgroundColor(Color.rgb(13, 14, 14)); isFillViewport = true }
         val content = vertical().apply { setPadding(dp(18), dp(18), dp(18), dp(28)) }
         root.addView(content)
-        heroArt = ImageView(this).apply { setImageResource(R.drawable.gta_sunset); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "San Andreas inspired sunset city artwork" }; content.addView(heroArt, LinearLayout.LayoutParams(-1, dp(190)));
+        heroArt = ImageView(this).apply { setImageResource(R.drawable.gta_san_cover); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "San Andreas inspired sunset city artwork" }; content.addView(heroArt, LinearLayout.LayoutParams(-1, dp(190)));
         val artX = ObjectAnimator.ofFloat(heroArt, View.SCALE_X, 1f, 1.045f).apply { duration = 9000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator() }; val artY = ObjectAnimator.ofFloat(heroArt, View.SCALE_Y, 1f, 1.045f).apply { duration = 9000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator() }; AnimatorSet().apply { playTogether(artX, artY); start() }
         gap(content, 12)
         content.addView(label(tr("title"), 30f, Color.rgb(240, 185, 72), true).apply { alpha = 0f; animate().alpha(1f).translationY(0f).setDuration(850).start() })
