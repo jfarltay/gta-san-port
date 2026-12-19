@@ -75,14 +75,12 @@ bool create(ANativeWindow* window) {
         return false;
     }
 
-    const EGLint format_attr[] = {EGL_NATIVE_VISUAL_ID, EGL_NONE};
     EGLint visual = 0;
     if (!eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &visual)) {
         set_error("eglGetConfigAttrib");
         reset_locked();
         return false;
     }
-    (void)format_attr;
     ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
 
     const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
@@ -110,10 +108,6 @@ bool create(ANativeWindow* window) {
     eglQuerySurface(display, surface, EGL_HEIGHT, &h);
     surface_width = std::max(0, static_cast<int>(w));
     surface_height = std::max(0, static_cast<int>(h));
-    EGLint rate = 0;
-    if (eglGetConfigAttrib(display, config, EGL_MAX_PBUFFER_WIDTH, &rate)) {
-        (void)rate;
-    }
     refresh_hz = 0; // Android display refresh is supplied by the Java host.
     std::snprintf(error_text, sizeof(error_text), "EGL ES2 context ready");
     return true;
