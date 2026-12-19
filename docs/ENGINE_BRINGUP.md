@@ -15,15 +15,16 @@ The upstream repository also uses git submodules. Any integration must pin exact
 
 ## Android lifecycle handshake — phase 2
 
-The JNI bridge now receives Activity resume/pause and OpenGL context-ready notifications. Its status probe reports app state, GL readiness, surface dimensions and lifecycle event count. This verifies Android lifecycle signals reach native code; it does not create or run the GTA engine. The GL-ready flag is reset when a new context is reported only through the next context-ready callback; context-loss handling remains a follow-up.
+The JNI bridge now receives Activity resume/pause and OpenGL context-ready notifications. Its status probe reports app state, GL readiness, surface dimensions and lifecycle event count. This verifies Android lifecycle signals reach native code; it does not create or run the GTA engine. The GL-ready flag is now cleared on Activity pause, so the native status does not keep reporting a usable GL context while the app is backgrounded. A resumed Activity becomes GL-ready again only after GLSurfaceView reports a newly created context.
 
 ## Next technical gates
 1. Build and load this JNI bootstrap in CI.
 2. Bring in upstream source as a pinned submodule or reviewed vendored source, including its license and notices.
-3. Audit Linux platform dependencies and replace them with Android NDK equivalents.
-4. Build an Android ARM64 native library.
-5. Implement Android lifecycle, surface, input, audio and user-data paths.
-6. Only then connect graphics presets to actual renderer settings and benchmark on physical 4 GB / 6 GB / 8 GB devices.
+3. Add an Android platform host contract for lifecycle, surface, input, audio and user-data services; do not compile Linux platform units for Android.
+4. Audit Linux platform dependencies and replace them with Android NDK equivalents.
+5. Build an Android ARM64 native library.
+6. Implement Android lifecycle, surface, input, audio and user-data paths.
+7. Only then connect graphics presets to actual renderer settings and benchmark on physical 4 GB / 6 GB / 8 GB devices.
 
 ## Performance policy
 Do not claim a profile improves gameplay until renderer-side settings are implemented and measured. Record average FPS, 1% low, frame-time variance, memory use and thermal behavior. A frame-cap value is only a requested ceiling and must be clamped to the display and sustainable runtime.
