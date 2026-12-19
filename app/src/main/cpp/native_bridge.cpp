@@ -9,14 +9,19 @@ std::atomic<int> g_touch_count{0};
 std::atomic<float> g_move_x{0.0f};
 std::atomic<float> g_move_y{0.0f};
 std::atomic<int> g_buttons{0};
+std::atomic<bool> g_app_resumed{false};
+std::atomic<bool> g_gl_ready{false};
+std::atomic<int> g_lifecycle_events{0};
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
     char status[160];
     std::snprintf(status, sizeof(status),
-        "ARM64 bridge ready | surface=%dx%d | touch events=%d | GTA engine not integrated",
-        g_width.load(), g_height.load(), g_touch_count.load());
+        "ARM64 bridge ready | surface=%dx%d | touches=%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
+        g_width.load(), g_height.load(), g_touch_count.load(),
+        g_app_resumed.load() ? "resumed" : "paused",
+        g_gl_ready.load() ? "ready" : "waiting", g_lifecycle_events.load());
     return env->NewStringUTF(status);
 }
 
@@ -36,4 +41,21 @@ Java_com_matrix_gtasan_NativeEngine_setVirtualInput(JNIEnv*, jobject, jfloat x, 
     g_move_x.store(x);
     g_move_y.store(y);
     g_buttons.store(buttons);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_onAppResume(JNIEnv*, jobject) {
+    g_app_resumed.store(true);
+    g_lifecycle_events.fetch_add(1);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
+    g_app_resumed.store(false);
+    g_lifecycle_events.fetch_add(1);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_onGlContextChanged(JNIEnv*, jobject, jboolean ready) {
+    g_gl_ready.store(ready == JNI_TRUE);
 }
