@@ -180,7 +180,7 @@ class MainActivity : Activity() {
         importRow.addView(Button(this).apply { text = tr("zip"); setOnClickListener { val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/zip"; addCategory(Intent.CATEGORY_OPENABLE) }; startActivityForResult(i, 72) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
         val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
-        content.addView(Button(this).apply { text = tr("play"); setOnClickListener { Toast.makeText(this@MainActivity, nativeStatus, Toast.LENGTH_LONG).show() } }, LinearLayout.LayoutParams(-1, dp(58)))
+        content.addView(Button(this).apply { text = tr("play"); setOnClickListener { startActivity(Intent(this@MainActivity, GameRenderActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(label(tr("about"), 11f, Color.GRAY))
 
         // Independent native menu controls, no text baked into the background artwork.
