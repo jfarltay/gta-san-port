@@ -43,9 +43,6 @@ class GameLayoutValidatorTest {
         File(root, "gta_sa.exe").writeText("exe")
         File(root, "data").mkdirs()
         File(root, "data/gta.dat").writeText("dat")
-        File(root, "models").mkdirs()
-        File(root, "models/gta3.img").writeText("img")
-        File(root, "audio").mkdirs()
 
         val other = File(root, "unrelated")
         createGameLayout(other)
