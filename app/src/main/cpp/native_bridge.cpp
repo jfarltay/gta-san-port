@@ -52,6 +52,7 @@ Java_com_matrix_gtasan_NativeEngine_onAppResume(JNIEnv*, jobject) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
     g_app_resumed.store(false);
+    g_gl_ready.store(false);
     g_lifecycle_events.fetch_add(1);
 }
 
