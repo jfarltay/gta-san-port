@@ -176,7 +176,7 @@ class MainActivity : Activity() {
         val importCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }; content.addView(importCard)
         importCard.addView(label(tr("game"), 17f, Color.rgb(240, 185, 72), true))
         importCard.addView(label("Import your own compatible PC game folder or ZIP. Native runtime integration is still in progress.", 13f, Color.LTGRAY))
-        gameDataStatus = label("GAME DATA: Not imported", 12f, Color.rgb(255, 205, 90), true)
+        gameDataStatus = label("GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data")), 12f, Color.rgb(255, 205, 90), true)
         importCard.addView(gameDataStatus)
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
         folderImportButton = Button(this).apply {
@@ -280,7 +280,7 @@ class MainActivity : Activity() {
                 importInProgress = false
                 folderImportButton.isEnabled = true
                 zipImportButton.isEnabled = true
-                gameDataStatus.text = "GAME DATA: " + result
+                gameDataStatus.text = "GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data"))
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
             }
         }.start()
