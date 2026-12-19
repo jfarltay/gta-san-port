@@ -34,9 +34,9 @@ class ZipArchiveExtractorTest {
     }
 
     @Test
-    fun rejectsDuplicateFileEntries() {
+    fun rejectsDuplicatePathsAfterSeparatorNormalization() {
         val destination = temporaryFolder.newFolder("duplicate")
-        assertRejected(destination, listOf("a.txt" to "one", "a.txt" to "two"))
+        assertRejected(destination, listOf("folder\\file.txt" to "one", "folder/file.txt" to "two"))
     }
 
     @Test
