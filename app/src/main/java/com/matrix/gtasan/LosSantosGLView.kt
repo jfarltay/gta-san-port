@@ -15,15 +15,15 @@ import kotlin.math.sin
  * Diagnostic OpenGL ES scene rendered to a low-resolution framebuffer and
  * upscaled to the full device surface. This is a render-path test, not GTA gameplay.
  */
-class LosSantosGLView(context: Context) : GLSurfaceView(context) {
+class LosSantosGLView(context: Context, private val requestedWidth: Int? = null, private val requestedHeight: Int? = null, private val renderScale: Float = 1f) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        setRenderer(SceneRenderer())
+        setRenderer(SceneRenderer(requestedWidth, requestedHeight, renderScale))
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    private class SceneRenderer : Renderer {
+    private class SceneRenderer(private val requestedWidth: Int?, private val requestedHeight: Int?, private val renderScale: Float) : Renderer {
         private var program = 0
         private var position = 0
         private var color = 0
@@ -100,10 +100,11 @@ class LosSantosGLView(context: Context) : GLSurfaceView(context) {
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             surfaceWidth = width.coerceAtLeast(1)
             surfaceHeight = height.coerceAtLeast(1)
-            // Keep the device aspect ratio while limiting the internal height to 360 px.
-            targetHeight = 360
-            targetWidth = (targetHeight.toFloat() * surfaceWidth / surfaceHeight)
-                .roundToInt().coerceIn(320, 960)
+            // Use the selected launcher resolution; Device native follows the surface.
+            val baseWidth = requestedWidth ?: surfaceWidth
+            val baseHeight = requestedHeight ?: surfaceHeight
+            targetWidth = (baseWidth * renderScale).roundToInt().coerceIn(64, 4096)
+            targetHeight = (baseHeight * renderScale).roundToInt().coerceIn(64, 4096)
             createFramebuffer()
             NativeEngine.onSurfaceChanged(surfaceWidth, surfaceHeight)
         }
