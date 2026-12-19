@@ -2,11 +2,11 @@
 
 ARM64 Android port project for user-supplied GTA San Andreas PC game data, targeting lower and mid-range devices with 4–8 GB RAM.
 
-**Status: launcher + first ARM64 JNI/CMake bootstrap; not playable yet.** The app stores graphics preferences locally and presents four presets. It now builds a minimal ARM64 native shared library and calls it through JNI as an integration probe. This is not the GTA game engine: it draws no game frames and the graphics settings are not connected to a renderer.
+**Status: Android launcher and diagnostic renderer; not playable yet.** The app builds an ARM64 JNI/CMake library, forwards Activity and OpenGL lifecycle state to native code, and includes virtual touch controls. The renderer is still a diagnostic scene, not the GTA game engine; virtual input is telemetry only and is not connected to player movement.
 
 ## Graphics controls in the launcher
 - Four presets with the intended trade-off: Very Low prioritizes smoothness at low resolution; Low uses low resolution with normal smoothness; Medium balances medium resolution and smoothness; High prioritizes image quality while keeping a medium smoothness target.
-- Output resolution choices from 640×360 through 3840×2160, plus device-native.
+- Output resolution choices from 426×240 through 3840×2160, plus device-native.
 - Render scale from 0.50× to 2.00×.
 - Frame-cap choices from 10 through 600 FPS and device maximum.
 - Texture quality, view distance, anti-aliasing, shadows, reflections and post-processing toggles.
@@ -16,7 +16,7 @@ ARM64 Android port project for user-supplied GTA San Andreas PC game data, targe
 
 ## Low-resolution render-path prototype
 
-The OpenGL ES diagnostic scene now renders into an off-screen 360-pixel-high framebuffer (width follows the device aspect ratio, bounded to 320–960 pixels), then linearly upscales that texture across the full device surface. This verifies the low-resolution-to-fullscreen render path only. It is not yet connected to the launcher resolution/render-scale preferences and does not represent GTA gameplay.
+The OpenGL ES diagnostic scene renders into an off-screen framebuffer using the selected internal resolution and render scale, then linearly upscales that texture across the full device surface. Optional CPU-side frame pacing and adaptive render scaling are wired to launcher preferences. These verify rendering infrastructure only; they do not represent GTA gameplay or guarantee a target FPS.
 
 ## Planned optimization work
 Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. Preset FPS values are targets only and will be clamped to what the display and renderer can actually sustain. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
@@ -24,7 +24,7 @@ Frame pacing, dynamic resolution, texture streaming, shader caching, asset budge
 ## Game files and licensing
 No Rockstar game assets or executable files are included. Supply game data you are legally entitled to use. Structural validation does not prove ownership or guarantee compatibility.
 
-[sa_modern](https://github.com/Almamu/sa_modern) is being evaluated as a possible engine foundation. It is not integrated yet; Linux ARM64 support does not automatically provide Android support. Preserve its GPL-3.0 terms if later integrated.
+[sa_modern](https://github.com/Almamu/sa_modern) has been reviewed as a possible engine foundation. The audit is recorded in [docs/SA_MODERN_ANDROID_AUDIT.md](docs/SA_MODERN_ANDROID_AUDIT.md). It is not integrated yet: Linux ARM64 support does not automatically provide Android support. Preserve its GPL-3.0 terms if later integrated.
 
 ## Build
 Requires JDK 17+ and Android SDK 35:
