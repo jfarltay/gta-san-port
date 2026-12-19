@@ -14,6 +14,7 @@ import android.animation.ObjectAnimator
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 
 class MainActivity : Activity() {
     private lateinit var prefs: SharedPreferences
@@ -60,6 +61,22 @@ class MainActivity : Activity() {
     private fun label(value: String, size: Float = 15f, color: Int = Color.WHITE, bold: Boolean = false) = TextView(this).apply { text = value; textSize = size; setTextColor(color); if (bold) setTypeface(null, Typeface.BOLD); setPadding(dp(2), dp(5), dp(2), dp(5)) }
     private fun vertical() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun gap(parent: LinearLayout, height: Int = 10) { parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height))) }
+    private fun animateEntrance(group: android.view.ViewGroup) {
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            child.alpha = 0f
+            child.translationY = dp(22).toFloat()
+            child.animate().alpha(1f).translationY(0f).setStartDelay((i * 65L).coerceAtMost(900L)).setDuration(620).setInterpolator(OvershootInterpolator(0.82f)).start()
+            if (child is android.view.ViewGroup) animateEntrance(child)
+            if (child is Button) child.setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.96f).scaleY(0.94f).setDuration(90).start()
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> view.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator(2.2f)).start()
+                }
+                false
+            }
+        }
+    }
     private fun save(key: String, value: String) { prefs.edit().putString(key, value).apply() }
     private fun save(key: String, value: Boolean) { prefs.edit().putBoolean(key, value).apply() }
     private fun addSpinner(parent: LinearLayout, title: String, items: List<String>, saved: String, onPick: (String) -> Unit): Spinner {
@@ -154,6 +171,8 @@ class MainActivity : Activity() {
         content.addView(label(tr("about"), 11f, Color.GRAY))
         setContentView(root)
         root.alpha = 0f; root.animate().alpha(1f).setDuration(650).start()
+        animateEntrance(content)
+        ObjectAnimator.ofFloat(heroArt, View.ALPHA, 0.88f, 1f).apply { duration = 2600; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
 }
