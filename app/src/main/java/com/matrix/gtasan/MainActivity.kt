@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.WindowManager
 import android.widget.*
+import android.widget.FrameLayout
 import android.content.SharedPreferences
 import android.animation.ObjectAnimator
 import android.animation.AnimatorSet
@@ -116,10 +117,19 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState); immersive()
         prefs = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         language = prefs.getString("language", "en") ?: "en"
-        val root = ScrollView(this).apply { setBackgroundColor(Color.rgb(13, 14, 14)); isFillViewport = true }
-        val content = vertical().apply { setPadding(dp(18), dp(18), dp(18), dp(28)) }
+        val stage = FrameLayout(this)
+        val backdrop = ImageView(this).apply { setImageResource(R.drawable.gta_san_cover); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "Los Santos animated launcher backdrop" }
+        stage.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
+        val shade = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x44060012, 0x99060012.toInt(), 0xDD05030A.toInt())) }
+        stage.addView(shade, FrameLayout.LayoutParams(-1, -1))
+        val root = ScrollView(this).apply { setBackgroundColor(Color.TRANSPARENT); isFillViewport = true; overScrollMode = View.OVER_SCROLL_NEVER }
+        val content = vertical().apply { setPadding(dp(18), dp(18), dp(18), dp(28)); setBackgroundColor(Color.TRANSPARENT) }
         root.addView(content)
-        heroArt = ImageView(this).apply { setImageResource(R.drawable.gta_san_cover); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "San Andreas inspired sunset city artwork" }; content.addView(heroArt, LinearLayout.LayoutParams(-1, dp(190)));
+        stage.addView(root, FrameLayout.LayoutParams(-1, -1))
+        ObjectAnimator.ofFloat(backdrop, View.SCALE_X, 1.0f, 1.09f).apply { duration = 18000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
+        ObjectAnimator.ofFloat(backdrop, View.SCALE_Y, 1.0f, 1.09f).apply { duration = 18000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
+        ObjectAnimator.ofFloat(backdrop, View.TRANSLATION_X, -dp(8).toFloat(), dp(8).toFloat()).apply { duration = 12000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
+        heroArt = ImageView(this).apply { visibility = View.GONE; contentDescription = "Los Santos background is animated behind the controls" };
         val artX = ObjectAnimator.ofFloat(heroArt, View.SCALE_X, 1f, 1.045f).apply { duration = 9000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator() }; val artY = ObjectAnimator.ofFloat(heroArt, View.SCALE_Y, 1f, 1.045f).apply { duration = 9000; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator() }; AnimatorSet().apply { playTogether(artX, artY); start() }
         gap(content, 12)
         content.addView(label(tr("title"), 30f, Color.rgb(240, 185, 72), true).apply { alpha = 0f; animate().alpha(1f).translationY(0f).setDuration(850).start() })
@@ -169,10 +179,10 @@ class MainActivity : Activity() {
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
         content.addView(Button(this).apply { text = tr("play"); setOnClickListener { Toast.makeText(this@MainActivity, nativeStatus, Toast.LENGTH_LONG).show() } }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(label(tr("about"), 11f, Color.GRAY))
-        setContentView(root)
+        setContentView(stage)
         root.alpha = 0f; root.animate().alpha(1f).setDuration(650).start()
         animateEntrance(content)
-        ObjectAnimator.ofFloat(heroArt, View.ALPHA, 0.88f, 1f).apply { duration = 2600; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
+        ObjectAnimator.ofFloat(shade, View.ALPHA, 0.82f, 1f).apply { duration = 4200; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
 }
