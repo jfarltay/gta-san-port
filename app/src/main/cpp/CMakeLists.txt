@@ -8,6 +8,11 @@ add_library(
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
+
+# Android platform host APIs used by the native surface bridge.
+find_library(android-lib android REQUIRED)
+find_library(log-lib log REQUIRED)
+target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib})
 target_compile_options(
     gtasan_native
     PRIVATE
