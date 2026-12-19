@@ -75,7 +75,7 @@ def verify_checkout(checkout: Path, upstream_commit: str, pins: dict[str, tuple[
             raise ValueError(f"{subpath}: gitlink is {fields[2]}, expected {expected_commit}")
 
         section = git(checkout, "config", "-f", ".gitmodules", "--get-regexp",
-                      rf"^submodule\\..*\\.path$")
+                      r"^submodule\..*\.path$")
         path_to_name = {}
         for line in section.splitlines():
             name, value = line.split(None, 1)
