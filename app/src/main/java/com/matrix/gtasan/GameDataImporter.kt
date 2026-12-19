@@ -133,31 +133,61 @@ object GameDataImporter {
     }
 
     private fun validate(root: File, count: Int, bytes: Long): String {
-        fun containsFile(name: String): Boolean =
-            root.walkTopDown().any { it.isFile && it.name.equals(name, ignoreCase = true) }
-        fun containsDir(name: String): Boolean =
-            root.walkTopDown().any { it.isDirectory && it.name.equals(name, ignoreCase = true) }
+        // Accept either the game folder itself or an archive/folder containing it
+        // one or more levels below, but require all core files to share one root.
+        val candidates = sequenceOf(root) + root.walkTopDown().filter { it.isDirectory }
+        var hasExecutable = false
+        var hasData = false
+        var hasGtaDat = false
+        var hasModels = false
+        var hasGta3Img = false
+        var hasAudio = false
+        var completeLayout = false
 
-        fun containsRelativeFile(path: String): Boolean =
-            root.walkTopDown().any { file ->
-                file.isFile && file.relativeTo(root).invariantSeparatorsPath.equals(path, ignoreCase = true)
+        for (candidate in candidates) {
+            val executable = File(candidate, "gta_sa.exe").isFile ||
+                candidate.listFiles()?.any { it.isFile && it.name.equals("gta_sa.exe", ignoreCase = true) } == true
+            if (!executable) continue
+
+            hasExecutable = true
+            val children = candidate.listFiles() ?: emptyArray()
+            val dataDir = children.firstOrNull {
+                it.isDirectory && it.name.equals("data", ignoreCase = true)
+            }
+            val modelsDir = children.firstOrNull {
+                it.isDirectory && it.name.equals("models", ignoreCase = true)
+            }
+            val audioDir = children.firstOrNull {
+                it.isDirectory && it.name.equals("audio", ignoreCase = true)
             }
 
-        val executable = containsFile("gta_sa.exe")
-        val data = containsDir("data")
-        val models = containsDir("models")
-        val audio = containsDir("audio")
-        val gtaDat = containsRelativeFile("data/gta.dat")
-        val gta3Img = containsRelativeFile("models/gta3.img")
-        val missing = mutableListOf<String>()
-        if (!executable) missing += "gta_sa.exe"
-        if (!data) missing += "data/"
-        if (!gtaDat) missing += "data/gta.dat"
-        if (!models) missing += "models/"
-        if (!gta3Img) missing += "models/gta3.img"
-        if (!audio) missing += "audio/"
+            hasData = hasData || dataDir != null
+            hasModels = hasModels || modelsDir != null
+            hasAudio = hasAudio || audioDir != null
+            val gtaDat = dataDir?.listFiles()?.any {
+                it.isFile && it.name.equals("gta.dat", ignoreCase = true)
+            } == true
+            val gta3Img = modelsDir?.listFiles()?.any {
+                it.isFile && it.name.equals("gta3.img", ignoreCase = true)
+            } == true
+            hasGtaDat = hasGtaDat || gtaDat
+            hasGta3Img = hasGta3Img || gta3Img
 
-        return if (missing.isEmpty()) {
+            if (dataDir != null && modelsDir != null && audioDir != null && gtaDat && gta3Img) {
+                completeLayout = true
+                break
+            }
+        }
+
+        val missing = mutableListOf<String>()
+        if (!hasExecutable) missing += "gta_sa.exe"
+        if (!hasData) missing += "data/"
+        if (!hasGtaDat) missing += "data/gta.dat"
+        if (!hasModels) missing += "models/"
+        if (!hasGta3Img) missing += "models/gta3.img"
+        if (!hasAudio) missing += "audio/"
+
+        return if (completeLayout) {
             "Validated: $count files • ${bytes / (1024 * 1024)} MB copied. Ready for engine integration."
         } else {
             "Imported $count files, but incomplete: ${missing.joinToString(", ")}. Choose the actual PC game folder/ZIP."
