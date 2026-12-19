@@ -35,7 +35,10 @@ class GameRenderActivity : Activity() {
         val selectedScale = graphics.getString("scale", "0.75×") ?: "0.75×"
         val scale = Regex("""[0-9]+(?:\.[0-9]+)?""").find(selectedScale)?.value?.toFloatOrNull()
             ?.coerceIn(0.5f, 2f) ?: 0.75f
-        scene = LosSantosGLView(this, internalWidth, internalHeight, scale)
+        val fpsChoice = graphics.getString("fps", "60") ?: "60"
+        val targetFps = fpsChoice.toIntOrNull()?.coerceIn(1, 600)
+        val framePacing = graphics.getBoolean("frame_pacing", true)
+        scene = LosSantosGLView(this, internalWidth, internalHeight, scale, targetFps, framePacing)
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
