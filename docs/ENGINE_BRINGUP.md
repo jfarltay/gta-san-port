@@ -13,6 +13,10 @@ The project is evaluating [Almamu/sa_modern](https://github.com/Almamu/sa_modern
 
 The upstream repository also uses git submodules. Any integration must pin exact revisions and include all required submodules; a shallow copy of the top-level repository is not a complete engine checkout.
 
+## Android lifecycle handshake — phase 2
+
+The JNI bridge now receives Activity resume/pause and OpenGL context-ready notifications. Its status probe reports app state, GL readiness, surface dimensions and lifecycle event count. This verifies Android lifecycle signals reach native code; it does not create or run the GTA engine. The GL-ready flag is reset when a new context is reported only through the next context-ready callback; context-loss handling remains a follow-up.
+
 ## Next technical gates
 1. Build and load this JNI bootstrap in CI.
 2. Bring in upstream source as a pinned submodule or reviewed vendored source, including its license and notices.
