@@ -103,7 +103,7 @@ object GameDataImporter {
     }
 
     private fun cleanName(name: String): String {
-        val cleaned = name.replace('/', '_').replace('\\\\', '_').trim()
+        val cleaned = name.replace('/', '_').replace('\\', '_').trim()
         require(cleaned.isNotEmpty() && cleaned != "." && cleaned != "..") { "Invalid file name" }
         return cleaned
     }
