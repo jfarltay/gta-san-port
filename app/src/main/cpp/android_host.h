@@ -1,0 +1,21 @@
+#pragma once
+
+#include <android/native_window.h>
+
+namespace gtasan::android_host {
+
+// Takes ownership of the ANativeWindow reference returned by
+// ANativeWindow_fromSurface. Replacing or clearing the surface releases the
+// previous reference.
+void replace_surface(ANativeWindow* owned_window);
+void on_surface_changed(int width, int height);
+void on_touch();
+void set_virtual_input(float x, float y, int buttons);
+void on_resume();
+void on_pause();
+void set_gl_context_ready(bool ready);
+
+// Diagnostic only: this reports Android host state, not engine readiness.
+void get_status(char* output, unsigned long output_size);
+
+}  // namespace gtasan::android_host
