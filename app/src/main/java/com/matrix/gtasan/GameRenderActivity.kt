@@ -27,7 +27,15 @@ class GameRenderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         immersive()
-        scene = LosSantosGLView(this)
+        val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
+        val selectedResolution = graphics.getString("resolution", "Device native") ?: "Device native"
+        val dimensions = Regex("""(\\d+)\\s*[×xX]\\s*(\\d+)""").find(selectedResolution)
+        val internalWidth = dimensions?.groupValues?.get(1)?.toIntOrNull()
+        val internalHeight = dimensions?.groupValues?.get(2)?.toIntOrNull()
+        val selectedScale = graphics.getString("scale", "0.75×") ?: "0.75×"
+        val scale = Regex("""[0-9]+(?:\\.[0-9]+)?""").find(selectedScale)?.value?.toFloatOrNull()
+            ?.coerceIn(0.5f, 2f) ?: 0.75f
+        scene = LosSantosGLView(this, internalWidth, internalHeight, scale)
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
