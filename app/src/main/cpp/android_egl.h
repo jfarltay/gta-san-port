@@ -13,7 +13,9 @@ bool swap(bool vsync);
 void drawable_size(int* width, int* height);
 void* get_proc_address(const char* name);
 int refresh_rate_hz();
-void destroy();
+// Must be called on the thread that created the EGL context. Returns false
+// without touching EGL resources when called from another thread.
+bool destroy();
 const char* last_error();
 bool ready();
 
