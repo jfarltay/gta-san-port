@@ -53,6 +53,7 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
         ))
 
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            NativeEngine.onGlContextChanged(true)
             GLES20.glClearColor(0.08f, 0.02f, 0.16f, 1f)
             val vertexShader = compile(GLES20.GL_VERTEX_SHADER,
                 "attribute vec2 aPosition; void main(){ gl_Position=vec4(aPosition,0.0,1.0); }")
