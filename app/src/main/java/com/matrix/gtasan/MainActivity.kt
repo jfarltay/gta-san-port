@@ -203,7 +203,7 @@ class MainActivity : Activity() {
                 }
                 elevation = dp(5).toFloat()
                 setOnClickListener {
-                    root.post { root.smoothScrollTo(0, target.top.coerceAtLeast(0)) }
+                    root.post { root.smoothScrollTo(0, (target.top - dp(12)).coerceAtLeast(0)) }
                     animate().scaleX(0.96f).scaleY(0.94f).setDuration(90).withEndAction {
                         animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator(2.0f)).start()
                     }.start()
@@ -218,11 +218,12 @@ class MainActivity : Activity() {
                 start()
             }
         }
-        menuButton("PLAY / START", importCard, Color.rgb(40, 255, 90), "▶")
-        menuButton("GRAPHICS PRESETS", profileCard, Color.rgb(0, 210, 255), "◈")
-        menuButton("PERFORMANCE", performanceCard, Color.rgb(255, 190, 40), "⚡")
-        menuButton("ADVANCED OPTIONS", detailCard, Color.rgb(210, 40, 255), "⚙")
-        content.addView(menuPanel, 6)
+        menuButton(tr("play"), importCard, Color.rgb(40, 255, 90), "▶")
+        menuButton(tr("presets"), profileCard, Color.rgb(0, 210, 255), "◈")
+        menuButton(tr("fps"), performanceCard, Color.rgb(255, 190, 40), "⚡")
+        menuButton(tr("advanced"), detailCard, Color.rgb(210, 40, 255), "⚙")
+        menuButton(tr("language"), langSpinner, Color.rgb(0, 220, 190), "文")
+        content.addView(menuPanel, 2)
         menuPanel.alpha = 0f
         menuPanel.translationY = dp(26).toFloat()
         menuPanel.animate().alpha(1f).translationY(0f).setDuration(900).setInterpolator(OvershootInterpolator(0.7f)).start()
