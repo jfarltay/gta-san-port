@@ -1,0 +1,45 @@
+package com.matrix.gtasan
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class GameDataStatusTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    @Test
+    fun reportsNotImportedWhenGameDirectoryIsMissing() {
+        val missing = File(temporaryFolder.root, "game-data")
+        assertEquals("Not imported", GameDataStatus.inspect(missing))
+    }
+
+    @Test
+    fun reportsIncompleteWhenDirectoryHasNoGameFiles() {
+        val empty = temporaryFolder.newFolder("game-data")
+        assertTrue(GameDataStatus.inspect(empty).startsWith("Incomplete"))
+    }
+
+    @Test
+    fun reportsReadyWhenRequiredGameLayoutExists() {
+        val root = temporaryFolder.newFolder("game-data")
+        File(root, "gta_sa.exe").writeText("exe")
+        File(root, "data").mkdirs()
+        File(root, "data/gta.dat").writeText("dat")
+        File(root, "models").mkdirs()
+        File(root, "models/gta3.img").writeText("img")
+        File(root, "audio").mkdirs()
+
+        assertTrue(GameDataStatus.inspect(root).startsWith("Ready"))
+    }
+
+    @Test
+    fun reportsIncompleteWhenRequiredFilesAreMissing() {
+        val root = temporaryFolder.newFolder("game-data")
+        File(root, "gta_sa.exe").writeText("exe")
+        assertTrue(GameDataStatus.inspect(root).startsWith("Incomplete"))
+    }
+}
