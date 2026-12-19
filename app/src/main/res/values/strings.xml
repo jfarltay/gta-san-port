@@ -1,7 +1,0 @@
-<resources>
-    <string name="app_name">GTA SAN</string>
-    <string name="tagline">SAN ANDREAS • ANDROID PROJECT</string>
-    <string name="import_folder">Import game folder</string>
-    <string name="import_zip">Import ZIP archive</string>
-    <string name="not_ready">Game runtime is not integrated yet.</string>
-</resources>

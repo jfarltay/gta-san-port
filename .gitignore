@@ -2,7 +2,6 @@
 .gradle/
 .idea/
 local.properties
-.DS_Store
 /build/
 **/build/
 .externalNativeBuild/
@@ -11,4 +10,3 @@ local.properties
 *.aab
 *.keystore
 *.jks
-captures/
