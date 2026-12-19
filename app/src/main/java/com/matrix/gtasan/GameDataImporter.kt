@@ -55,17 +55,21 @@ object GameDataImporter {
                 }
             }
         }
-        source.listFiles().forEach { copyNode(it, destination, 0) }
-        return commitImport(destination, count, bytes)
+        return ImportStaging.onFailure(destination) {
+            source.listFiles().forEach { copyNode(it, destination, 0) }
+            commitImport(destination, count, bytes)
+        }
     }
 
     fun importZip(context: Context, uri: Uri): String {
         val destination = freshDestination(context)
-        val stats = context.contentResolver.openInputStream(uri).use { raw ->
-            requireNotNull(raw) { "ZIP file could not be opened" }
-            ZipArchiveExtractor.extract(raw, destination)
+        return ImportStaging.onFailure(destination) {
+            val stats = context.contentResolver.openInputStream(uri).use { raw ->
+                requireNotNull(raw) { "ZIP file could not be opened" }
+                ZipArchiveExtractor.extract(raw, destination)
+            }
+            commitImport(destination, stats.fileCount, stats.unpackedBytes)
         }
-        return commitImport(destination, stats.fileCount, stats.unpackedBytes)
     }
 
     /** Keep the current game data intact until the new import is validated. */
