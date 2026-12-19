@@ -138,14 +138,23 @@ object GameDataImporter {
         fun containsDir(name: String): Boolean =
             root.walkTopDown().any { it.isDirectory && it.name.equals(name, ignoreCase = true) }
 
+        fun containsRelativeFile(path: String): Boolean =
+            root.walkTopDown().any { file ->
+                file.isFile && file.relativeTo(root).invariantSeparatorsPath.equals(path, ignoreCase = true)
+            }
+
         val executable = containsFile("gta_sa.exe")
         val data = containsDir("data")
         val models = containsDir("models")
         val audio = containsDir("audio")
+        val gtaDat = containsRelativeFile("data/gta.dat")
+        val gta3Img = containsRelativeFile("models/gta3.img")
         val missing = mutableListOf<String>()
         if (!executable) missing += "gta_sa.exe"
         if (!data) missing += "data/"
+        if (!gtaDat) missing += "data/gta.dat"
         if (!models) missing += "models/"
+        if (!gta3Img) missing += "models/gta3.img"
         if (!audio) missing += "audio/"
 
         return if (missing.isEmpty()) {
