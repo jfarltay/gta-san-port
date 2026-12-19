@@ -1,9 +1,29 @@
 #include <jni.h>
+#include <atomic>
+#include <cstdio>
 
-extern "C"
-JNIEXPORT jstring JNICALL
-Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject /* thiz */) {
-    constexpr const char* status =
-        "ARM64 native bridge loaded. GTA SA game engine is not integrated yet.";
+namespace {
+std::atomic<int> g_width{0};
+std::atomic<int> g_height{0};
+std::atomic<int> g_touch_count{0};
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
+    char status[160];
+    std::snprintf(status, sizeof(status),
+        "ARM64 bridge ready | surface=%dx%d | touch events=%d | GTA engine not integrated",
+        g_width.load(), g_height.load(), g_touch_count.load());
     return env->NewStringUTF(status);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_onSurfaceChanged(JNIEnv*, jobject, jint width, jint height) {
+    g_width.store(width);
+    g_height.store(height);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_onTouch(JNIEnv*, jobject, jint, jfloat, jfloat) {
+    g_touch_count.fetch_add(1);
 }
