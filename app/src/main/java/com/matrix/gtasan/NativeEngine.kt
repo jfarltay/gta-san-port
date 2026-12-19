@@ -1,5 +1,7 @@
 package com.matrix.gtasan
 
+import android.view.Surface
+
 /**
  * JNI boundary for the Android ARM64 runtime bootstrap.
  * Surface and touch telemetry are forwarded here; this is not the GTA game engine.
@@ -14,4 +16,5 @@ object NativeEngine {
     external fun onAppResume()
     external fun onAppPause()
     external fun onGlContextChanged(ready: Boolean)
+    external fun setSurface(surface: Surface?)
 }
