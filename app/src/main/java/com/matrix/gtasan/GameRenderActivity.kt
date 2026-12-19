@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
 import android.view.MotionEvent
+import android.view.SurfaceHolder
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -40,6 +41,11 @@ class GameRenderActivity : Activity() {
         val framePacing = graphics.getBoolean("frame_pacing", true)
         val dynamicResolution = graphics.getBoolean("dynamic_resolution", false)
         scene = LosSantosGLView(this, internalWidth, internalHeight, scale, targetFps, framePacing, dynamicResolution)
+        scene.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) { NativeEngine.setSurface(holder.surface) }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { NativeEngine.setSurface(holder.surface) }
+            override fun surfaceDestroyed(holder: SurfaceHolder) { NativeEngine.setSurface(null) }
+        })
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
@@ -55,7 +61,7 @@ class GameRenderActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); NativeEngine.onAppResume(); if (::scene.isInitialized) scene.onResume(); immersive() }
-    override fun onPause() { NativeEngine.onAppPause(); if (::scene.isInitialized) scene.onPause(); super.onPause() }
+    override fun onPause() { NativeEngine.onAppPause(); NativeEngine.setSurface(null); if (::scene.isInitialized) scene.onPause(); super.onPause() }
 
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
