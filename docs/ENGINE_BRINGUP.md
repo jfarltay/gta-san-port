@@ -36,3 +36,10 @@ The JNI bootstrap receives the GLSurfaceView Surface through `ANativeWindow_from
 ## Pause-safe native host — phase 4
 
 Activity pause now clears the native virtual joystick axes and button mask, marks the GL context unavailable, and releases the retained `ANativeWindow` while holding the same mutex used by surface replacement. This prevents stale held controls and avoids keeping a native window reference after the render Activity is backgrounded. The Kotlin Activity delegates pause cleanup to the native lifecycle method; surface destruction may still safely call `setSurface(null)` afterward. This is lifecycle hardening only, not gameplay or engine integration.
+
+
+## Android host contract — phase 5
+
+The JNI glue has been separated from the Android host-state implementation. The host contract now owns native-window reference replacement/release, surface dimensions, lifecycle state, GL-context readiness, touch telemetry and virtual-input state. JNI functions only translate Java calls into host API calls. The interface is deliberately engine-neutral so a future Android renderer/audio/input adapter can consume it without depending on JNI symbols.
+
+This is still a host adapter scaffold: no upstream GTA engine source is linked, no game assets are loaded, and the status string explicitly reports that the engine is not integrated.
