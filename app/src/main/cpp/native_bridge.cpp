@@ -17,14 +17,24 @@ std::atomic<bool> g_gl_ready{false};
 std::atomic<int> g_lifecycle_events{0};
 std::mutex g_window_mutex;
 ANativeWindow* g_window = nullptr;
+
+void releaseWindowLocked() {
+    if (g_window) {
+        ANativeWindow_release(g_window);
+        g_window = nullptr;
+    }
+    g_width.store(0);
+    g_height.store(0);
+}
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
-    char status[160];
+    char status[192];
     std::snprintf(status, sizeof(status),
-        "ARM64 bridge ready | surface=%dx%d | touches=%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
+        "ARM64 bridge ready | surface=%dx%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
         g_width.load(), g_height.load(), g_touch_count.load(),
+        g_move_x.load(), g_move_y.load(), g_buttons.load(),
         g_app_resumed.load() ? "resumed" : "paused",
         g_gl_ready.load() ? "ready" : "waiting", g_lifecycle_events.load());
     return env->NewStringUTF(status);
@@ -58,6 +68,13 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
     g_app_resumed.store(false);
     g_gl_ready.store(false);
+    g_move_x.store(0.0f);
+    g_move_y.store(0.0f);
+    g_buttons.store(0);
+    {
+        std::lock_guard<std::mutex> lock(g_window_mutex);
+        releaseWindowLocked();
+    }
     g_lifecycle_events.fetch_add(1);
 }
 
@@ -70,14 +87,12 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_setSurface(JNIEnv* env, jobject, jobject surface) {
     ANativeWindow* next = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
     std::lock_guard<std::mutex> lock(g_window_mutex);
-    if (g_window) ANativeWindow_release(g_window);
+    releaseWindowLocked();
     g_window = next;
     if (g_window) {
         g_width.store(ANativeWindow_getWidth(g_window));
         g_height.store(ANativeWindow_getHeight(g_window));
     } else {
-        g_width.store(0);
-        g_height.store(0);
         g_gl_ready.store(false);
     }
 }
