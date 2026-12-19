@@ -14,6 +14,10 @@ ARM64 Android port project for user-supplied GTA San Andreas PC game data, targe
 
 **Important:** selecting a high FPS cap does not make the device render at that rate. Actual FPS is limited by the renderer, CPU/GPU, thermal state, display refresh rate and game workload. Values above supported hardware refresh/render rates are only requested caps, not performance promises.
 
+## Low-resolution render-path prototype
+
+The OpenGL ES diagnostic scene now renders into an off-screen 360-pixel-high framebuffer (width follows the device aspect ratio, bounded to 320–960 pixels), then linearly upscales that texture across the full device surface. This verifies the low-resolution-to-fullscreen render path only. It is not yet connected to the launcher resolution/render-scale preferences and does not represent GTA gameplay.
+
 ## Planned optimization work
 Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. Preset FPS values are targets only and will be clamped to what the display and renderer can actually sustain. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
 
