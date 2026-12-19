@@ -10,4 +10,5 @@ object NativeEngine {
     external fun getStatus(): String
     external fun onSurfaceChanged(width: Int, height: Int)
     external fun onTouch(action: Int, x: Float, y: Float)
+    external fun setVirtualInput(x: Float, y: Float, buttons: Int)
 }
