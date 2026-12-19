@@ -40,7 +40,7 @@ class GameRenderActivity : Activity() {
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
         val status = TextView(this).apply {
-            text = "GTA SAN • NATIVE EGL TEST • GAME ENGINE NOT LINKED"
+            text = "GTA SAN • GLES2 3D TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
             setTextColor(Color.WHITE)
             setPadding(18, 12, 18, 12)
