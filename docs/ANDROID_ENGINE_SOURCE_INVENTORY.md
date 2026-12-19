@@ -103,3 +103,43 @@ behind an explicit opt-in CMake option, so it cannot silently change the
 working JNI bootstrap. It must be enabled only after the pinned upstream
 checkout and its submodules are available in CI. A successful bootstrap APK
 alone must never be reported as an engine-source compile.
+
+
+## Exact upstream GL ES 2 renderer selection
+
+The pinned upstream `port/linux/CMakeLists.txt` was inspected through its
+renderer target definition. With the GL ES 2 backend selected, its renderer
+source families are:
+
+- `renderer/RWMBR/SDK/driver/mbr/*.cpp`
+- `renderer/RWMBR/SDK/rq/*.cpp`, excluding the dispatch/backend table units
+  from the generic renderer target; the GL ES 2 backend sources are selected
+  separately from `rq/es2/*.cpp`.
+- `renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp`
+- `renderer/RWMBR/SDK/gl2toes2/*.cpp`
+- `renderer/RWMBR/SDK/world/pipe/p2/mbr/*.cpp`
+- `renderer/RWMBR/SDK/src/pipe/p2/mbr/*.cpp`
+- `renderer/RWMBR/SDK/plugin/skin2/mbr/*.cpp`
+- `renderer/RWMBR/SDK/plugin/matfx/mbr/*.cpp`
+- `renderer/glue/*.cpp`, with `glue/rwmbr_gl.cpp` included in the GLES2
+  render-queue backend source set.
+
+The upstream target also compiles the game-specific custom pipeline files
+from `renderer/pipes/` with game flags, and links the RenderWare core,
+vendored GLAD loader and SDL2. The GL ES 2 backend is the relevant first
+Android graphics path; Vulkan is not part of the first Android bring-up.
+
+## Android-specific adaptation boundary
+
+The upstream renderer's requirement for SDL2 is not a requirement to use SDL2
+as Android's window owner. The Android host already receives the
+`ANativeWindow` and GL lifecycle notifications through the JNI contract.
+The Android renderer adapter must therefore provide a current EGL/GLES
+context and renderer-facing context/window hooks without allowing SDL2 to
+create or own a competing window. The source families above still need a
+compile audit for SDL includes, GL loader assumptions, POSIX calls, and
+platform-specific headers before any are enabled in the Android target.
+
+The renderer source list is now known, but it has **not** been compiled with
+the Android NDK in this repository. Do not treat source-list discovery as a
+successful renderer build.
