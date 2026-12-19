@@ -61,7 +61,7 @@ class GameRenderActivity : Activity() {
             baseX = radius * 1.55f
             baseY = height - radius * 1.55f
             paint.style = Paint.Style.FILL
-            paint.color = 0x553FFFFFF
+            paint.color = 0x553FFFFFF.toInt()
             canvas.drawCircle(baseX, baseY, radius, paint)
             paint.color = 0x99FFFFFF.toInt()
             canvas.drawCircle(baseX + dx, baseY + dy, radius * 0.42f, paint)
@@ -71,7 +71,7 @@ class GameRenderActivity : Activity() {
         }
 
         private fun drawButton(canvas: Canvas, x: Float, y: Float, label: String, id: Int) {
-            paint.color = if (id in active) 0xCCF4A340.toInt() else 0x668FFFFFF
+            paint.color = if (id in active) 0xCCF4A340.toInt() else 0x668FFFFFF.toInt()
             canvas.drawCircle(x, y, radius * 0.52f, paint)
             paint.color = Color.WHITE
             paint.textAlign = Paint.Align.CENTER
