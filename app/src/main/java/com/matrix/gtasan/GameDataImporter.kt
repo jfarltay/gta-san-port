@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /**
@@ -65,7 +64,7 @@ object GameDataImporter {
             ZipInputStream(raw.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val name = entry.name.replace('\\\\', '/')
+                    val name = entry.name.replace('\\', '/')
                     check(!name.startsWith("/") && !name.split('/').any { it == ".." }) {
                         "ZIP contains an unsafe path"
                     }
