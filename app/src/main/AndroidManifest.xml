@@ -3,6 +3,7 @@
     <application
         android:allowBackup="false"
         android:label="GTA SAN"
+        android:icon="@drawable/gta_app_icon"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
