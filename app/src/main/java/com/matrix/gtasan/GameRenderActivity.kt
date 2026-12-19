@@ -61,7 +61,8 @@ class GameRenderActivity : Activity() {
     }
 
     override fun onResume() { super.onResume(); NativeEngine.onAppResume(); if (::scene.isInitialized) scene.onResume(); immersive() }
-    override fun onPause() { NativeEngine.onAppPause(); NativeEngine.setSurface(null); if (::scene.isInitialized) scene.onPause(); super.onPause() }
+    // Native pause owns cleanup: it clears held controls and releases ANativeWindow.
+    override fun onPause() { NativeEngine.onAppPause(); if (::scene.isInitialized) scene.onPause(); super.onPause() }
 
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
