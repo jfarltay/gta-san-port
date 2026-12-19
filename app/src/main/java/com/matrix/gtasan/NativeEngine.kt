@@ -1,13 +1,13 @@
 package com.matrix.gtasan
 
 /**
- * JNI boundary for the future native GTA SA runtime.
- * The current native library is only a bootstrap probe; it is NOT the game engine.
+ * JNI boundary for the Android ARM64 runtime bootstrap.
+ * Surface and touch telemetry are forwarded here; this is not the GTA game engine.
  */
 object NativeEngine {
-    init {
-        System.loadLibrary("gtasan_native")
-    }
+    init { System.loadLibrary("gtasan_native") }
 
     external fun getStatus(): String
+    external fun onSurfaceChanged(width: Int, height: Int)
+    external fun onTouch(action: Int, x: Float, y: Float)
 }
