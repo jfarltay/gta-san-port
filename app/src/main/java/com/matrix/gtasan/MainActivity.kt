@@ -21,7 +21,7 @@ class MainActivity : Activity() {
     private lateinit var shadows: Switch
     private lateinit var reflections: Switch
     private lateinit var effects: Switch
-    private val resolutions = listOf("Device native", "640 × 360", "854 × 480", "960 × 540", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3840 × 2160")
+    private val resolutions = listOf("Device native", "426 × 240", "512 × 288", "640 × 360", "854 × 480", "960 × 540", "1280 × 720", "1600 × 900", "1920 × 1080", "2560 × 1440", "3840 × 2160")
     private val scales = listOf("0.50×", "0.60×", "0.70×", "0.75×", "0.85×", "0.90×", "1.00×", "1.10×", "1.25×", "1.50×", "1.75×", "2.00×")
     private val fpsCaps = listOf("10", "15", "20", "24", "30", "40", "45", "50", "60", "72", "90", "120", "144", "165", "180", "240", "300", "360", "480", "600", "Device maximum")
     private data class Profile(val scale: String, val fps: String, val shadows: Boolean, val reflections: Boolean, val effects: Boolean, val distance: String)
@@ -63,7 +63,8 @@ class MainActivity : Activity() {
         }
     }
     private fun pick(spinner: Spinner, value: String) {
-        val i = (spinner.adapter as ArrayAdapter<*>).getPosition(value)
+        val adapter = spinner.adapter as ArrayAdapter<String>
+        val i = adapter.getPosition(value)
         if (i >= 0) spinner.setSelection(i)
     }
     private fun applyProfile(name: String) {
