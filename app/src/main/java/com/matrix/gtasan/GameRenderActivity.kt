@@ -54,8 +54,8 @@ class GameRenderActivity : Activity() {
         setContentView(frame)
     }
 
-    override fun onResume() { super.onResume(); if (::scene.isInitialized) scene.onResume(); immersive() }
-    override fun onPause() { if (::scene.isInitialized) scene.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); NativeEngine.onAppResume(); if (::scene.isInitialized) scene.onResume(); immersive() }
+    override fun onPause() { NativeEngine.onAppPause(); if (::scene.isInitialized) scene.onPause(); super.onPause() }
 
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
