@@ -43,3 +43,29 @@ Activity pause now clears the native virtual joystick axes and button mask, mark
 The JNI glue has been separated from the Android host-state implementation. The host contract now owns native-window reference replacement/release, surface dimensions, lifecycle state, GL-context readiness, touch telemetry and virtual-input state. JNI functions only translate Java calls into host API calls. The interface is deliberately engine-neutral so a future Android renderer/audio/input adapter can consume it without depending on JNI symbols.
 
 This is still a host adapter scaffold: no upstream GTA engine source is linked, no game assets are loaded, and the status string explicitly reports that the engine is not integrated.
+
+
+## Android renderer source mapping — phase 6
+
+The pinned upstream Linux CMake renderer block has now been inspected in
+detail. Its GL ES 2 path is made from the RWMBR MBR driver, render queue
+dispatch, the `rq/es2` backend, `gl2toes2`, RWMBR world/Im3D and skin2/matfx
+pipelines, renderer glue, and the game's custom pipeline units. The exact
+source families and the distinction between the generic renderer target and
+the GL ES 2 backend target are recorded in
+`docs/ANDROID_ENGINE_SOURCE_INVENTORY.md`.
+
+Android will reuse the GLES2 renderer path, but not the Linux SDL2 window
+owner. The Android EGL context and `ANativeWindow` lifecycle must be supplied
+by the existing Android host boundary. No renderer translation unit has yet
+been added to the Android library, and no NDK renderer compile is claimed.
+
+Next gates:
+1. Audit the exact renderer source families for Android-incompatible headers,
+   symbols, and compile definitions.
+2. Add the minimum Android EGL/GLES context adapter required by the audited
+   glue layer.
+3. Introduce a separate opt-in CMake object target for the audited renderer
+   source list, preserving the current bootstrap target when the option is off.
+4. Enable it in CI only when the pinned engine checkout and required
+   submodules are present, then fix compile failures from actual NDK output.
