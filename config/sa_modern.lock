@@ -1,0 +1,22 @@
+# sa_modern source lock
+# Reviewed upstream tree: Almamu/sa_modern @ 31319d32a8189b4870c819669834ed42b75c428a
+# Values below are gitlink commit IDs from that exact tree, not branch names.
+upstream_repository=https://github.com/Almamu/sa_modern
+upstream_commit=31319d32a8189b4870c819669834ed42b75c428a
+license=GPL-3.0
+
+[submodule.scm/compiler]
+url=https://github.com/Almamu/sa_script_compiler.git
+commit=4fbdb842bffa1896f02dbc8f38c0fa750d264d52
+
+[submodule.scm/sources]
+url=https://github.com/Almamu/sa_scm_sources.git
+commit=518fc02aaee9ddaabc4be7882a6ada96f6730007
+
+[submodule.datafiles/sources]
+url=https://github.com/Almamu/sa_data_files.git
+commit=05d3f430ea64d0855a9690c05b92798b513e38fd
+
+[submodule.thirdparty/gtasamf]
+url=https://github.com/Almamu/gtasa-multiplatform-modding.git
+commit=af93ee4125d72ca2d5af43bb07910b85184fb645
