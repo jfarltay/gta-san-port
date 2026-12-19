@@ -38,7 +38,8 @@ class GameRenderActivity : Activity() {
         val fpsChoice = graphics.getString("fps", "60") ?: "60"
         val targetFps = fpsChoice.toIntOrNull()?.coerceIn(1, 600)
         val framePacing = graphics.getBoolean("frame_pacing", true)
-        scene = LosSantosGLView(this, internalWidth, internalHeight, scale, targetFps, framePacing)
+        val dynamicResolution = graphics.getBoolean("dynamic_resolution", false)
+        scene = LosSantosGLView(this, internalWidth, internalHeight, scale, targetFps, framePacing, dynamicResolution)
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
