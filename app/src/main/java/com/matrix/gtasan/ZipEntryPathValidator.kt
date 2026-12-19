@@ -16,7 +16,7 @@ internal object ZipEntryPathValidator {
         }
         require(segments.all { segment ->
             segment.isNotEmpty() && segment != "." && segment != ".." &&
-                !segment.contains(':') && !segment.contains('\\u0000')
+                !segment.contains(':') && !segment.contains('\u0000')
         }) {
             "ZIP contains an unsafe path component"
         }
