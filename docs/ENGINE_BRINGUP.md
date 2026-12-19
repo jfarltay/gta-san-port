@@ -69,3 +69,22 @@ Next gates:
    source list, preserving the current bootstrap target when the option is off.
 4. Enable it in CI only when the pinned engine checkout and required
    submodules are present, then fix compile failures from actual NDK output.
+
+## Android EGL adapter contract audit — phase 7
+
+The pinned GLES2 renderer glue calls a platform window contract rather than
+SDL directly. The required Android boundary is now documented in
+`docs/ANDROID_EGL_ADAPTER_AUDIT.md`: EGL context creation, per-thread
+make-current/unbind, drawable pixel size, GL procedure lookup, swap/present,
+refresh-rate reporting and actionable EGL errors.
+
+The audit also confirms an important threading constraint: the renderer
+transfers its GL context to the render-queue thread. Android pause/surface
+replacement must therefore synchronize renderer work before EGL surface or
+context teardown. The current JNI host only tracks lifecycle and
+`ANativeWindow`; it does not yet own EGL or initialize GLAD.
+
+Next gate: implement this EGL adapter against the verified upstream loader
+and Android lifecycle contract, then compile it with the NDK before adding
+the upstream renderer source list. No renderer source compile or gameplay is
+claimed in this phase.
