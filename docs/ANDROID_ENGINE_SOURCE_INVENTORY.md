@@ -1,0 +1,62 @@
+# Android engine source inventory
+
+## Scope and pinned upstream
+
+This inventory is based on `Almamu/sa_modern` at
+`31319d32a8189b4870c819669834ed42b75c428a`, the revision recorded in
+`config/sa_modern.lock`.
+
+The inspected upstream tree contains `port/linux/CMakeLists.txt` and
+`port/linux/platform-units.cmake`, but no `port/android/` directory.
+Therefore, the Linux port is a useful source and compatibility reference,
+not an Android build target that can simply be enabled by selecting ARM64.
+
+## Source groups
+
+| Group | Upstream location | Android treatment |
+|---|---|---|
+| Shared game logic | `src/Game/` | Keep shared units where possible; compile failures and OS assumptions must be audited individually. |
+| RenderWare core | `src/RenderWare/` | Reuse shared core and GLES2-capable renderer code after verifying Android headers, ABI and driver assumptions. |
+| GLES2 renderer implementation | `port/linux/renderer/` | Candidate source for the Android renderer; do not assume every Linux renderer unit is Android-ready. |
+| Linux window and event loop | `port/linux/platform/window_sdl2.cpp`, `osw_linux.cpp` and related platform files | Do not use as Android window owner. Android Activity/Surface lifecycle must own the native window and feed the engine host contract. |
+| Linux input | `port/linux/platform/pads_sdl2.cpp`, `dinput_port.cpp` | Replace SDL event ownership with Android touch/gamepad input bridge; preserve engine-facing input semantics. |
+| Linux paths/settings | `port/linux/platform/paths.cpp`, `settings.cpp`, `win32.cpp` | Implement Android app-private storage and user-selected game-data paths; avoid Linux home/XDG assumptions. |
+| Audio device | `port/linux/audio/dsound_openal.cpp` | Candidate adaptation using Android-compatible OpenAL Soft or another supported audio backend; validate device lifecycle and threading. |
+| Movies/user tracks | `port/linux/movie/`, `port/linux/audio/usertracks_ffmpeg.cpp` | Defer from the first compile slice; optional dependencies and codecs should not block core bring-up. |
+| Linux-only platform replacements | Listed in `port/linux/platform-units.cmake` | Treat as a map of units that Linux replaces, not as an Android exclusion list. Each replacement needs an Android-specific decision. |
+
+## Important build findings
+
+1. `port/linux/CMakeLists.txt` builds the shared game and RenderWare sources,
+   then adds Linux platform code, renderer code, audio and optional media
+   integrations. Its target is not a ready-made Android target.
+2. The Linux renderer includes GLES2-oriented code under
+   `port/linux/renderer/RWMBR/SDK/gl2toes2/` and the RenderWare MBR driver.
+   This is the most relevant rendering source family to inspect for an
+   Android compile-only slice.
+3. The Linux platform layer includes SDL2 window and controller handling.
+   Android must not create a second competing owner for the Activity surface.
+4. The Linux audio implementation uses OpenAL and POSIX/Win32 compatibility
+   code. It needs an Android NDK dependency and lifecycle review before use.
+5. The source lock pins submodules. Android integration must preserve those
+   exact revisions and the upstream GPL-3.0 obligations.
+
+## First integration boundary
+
+The next implementation should be a small Android-only CMake target that
+compiles a carefully selected, dependency-light source slice and links it to
+the existing JNI host contract. It should not yet compile the complete game,
+SDL2 window layer, FFmpeg movie/user-track code, or proprietary game assets.
+
+Before adding each upstream translation unit, record:
+- its exact upstream path and pinned revision;
+- its required include directories and compile definitions;
+- any Linux/Windows API assumptions;
+- whether it is shared, needs a thin Android adapter, or must be replaced;
+- a real NDK compile result.
+
+## Explicitly not claimed
+
+This inventory does not mean the GTA engine is integrated or playable.
+The current app remains a launcher/diagnostic host until the engine sources
+are integrated, linked, and tested with compatible user-supplied game data.
