@@ -179,6 +179,54 @@ class MainActivity : Activity() {
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
         content.addView(Button(this).apply { text = tr("play"); setOnClickListener { Toast.makeText(this@MainActivity, nativeStatus, Toast.LENGTH_LONG).show() } }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(label(tr("about"), 11f, Color.GRAY))
+
+        // Independent native menu controls, no text baked into the background artwork.
+        val menuPanel = vertical().apply {
+            background = GradientDrawable().apply {
+                setColor(0xB80A0712.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xAAE040FB.toInt())
+            }
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        menuPanel.addView(label("LOS SANTOS  •  MATRIX PORT", 13f, Color.rgb(255, 205, 90), true))
+        fun menuButton(caption: String, target: View, accent: Int, symbol: String) {
+            val b = Button(this).apply {
+                text = symbol + "   " + caption
+                textSize = 14f
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                background = GradientDrawable().apply {
+                    setColor(0xCC160F20.toInt())
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(2), accent)
+                }
+                elevation = dp(5).toFloat()
+                setOnClickListener {
+                    root.post { root.smoothScrollTo(0, target.top.coerceAtLeast(0)) }
+                    animate().scaleX(0.96f).scaleY(0.94f).setDuration(90).withEndAction {
+                        animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator(2.0f)).start()
+                    }.start()
+                }
+            }
+            menuPanel.addView(b, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(5) })
+            ObjectAnimator.ofFloat(b, View.TRANSLATION_X, -dp(3).toFloat(), dp(3).toFloat()).apply {
+                duration = 2400L + menuPanel.childCount * 170L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                start()
+            }
+        }
+        menuButton("PLAY / START", importCard, Color.rgb(40, 255, 90), "▶")
+        menuButton("GRAPHICS PRESETS", profileCard, Color.rgb(0, 210, 255), "◈")
+        menuButton("PERFORMANCE", performanceCard, Color.rgb(255, 190, 40), "⚡")
+        menuButton("ADVANCED OPTIONS", detailCard, Color.rgb(210, 40, 255), "⚙")
+        content.addView(menuPanel, 6)
+        menuPanel.alpha = 0f
+        menuPanel.translationY = dp(26).toFloat()
+        menuPanel.animate().alpha(1f).translationY(0f).setDuration(900).setInterpolator(OvershootInterpolator(0.7f)).start()
+
         setContentView(stage)
         root.alpha = 0f; root.animate().alpha(1f).setDuration(650).start()
         animateEntrance(content)
