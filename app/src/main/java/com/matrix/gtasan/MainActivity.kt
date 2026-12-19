@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var prefs: SharedPreferences
     private var language = "en"
     private lateinit var heroArt: ImageView
+    private lateinit var gameDataStatus: TextView
     private fun tr(key: String): String {
         val all = mapOf(
             "ar" to mapOf("title" to "GTA SAN", "subtitle" to "نسخة أندرويد • الرسومات والأداء", "language" to "اللغة", "presets" to "إعدادات الرسومات", "choose" to "اختر جودة الرسومات", "resolution" to "دقة العرض", "output" to "دقة الشاشة", "scale" to "مقياس التصيير", "fps" to "معدل الإطارات والسلاسة", "cap" to "حد معدل الإطارات", "advanced" to "إعدادات الرسومات المتقدمة", "game" to "ملفات اللعبة", "folder" to "استيراد مجلد", "zip" to "استيراد ZIP", "play" to "ابدأ اللعبة • المحرك قيد الدمج", "about" to "المحرك غير مدمج بعد"),
@@ -172,6 +173,8 @@ class MainActivity : Activity() {
         val importCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }; content.addView(importCard)
         importCard.addView(label(tr("game"), 17f, Color.rgb(240, 185, 72), true))
         importCard.addView(label("Import your own compatible PC game folder or ZIP. Native runtime integration is still in progress.", 13f, Color.LTGRAY))
+        gameDataStatus = label("GAME DATA: Not imported", 12f, Color.rgb(255, 205, 90), true)
+        importCard.addView(gameDataStatus)
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
         importRow.addView(Button(this).apply { text = tr("folder"); setOnClickListener { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 71) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
         importRow.addView(Button(this).apply { text = tr("zip"); setOnClickListener { val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/zip"; addCategory(Intent.CATEGORY_OPENABLE) }; startActivityForResult(i, 72) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
@@ -232,6 +235,27 @@ class MainActivity : Activity() {
         root.alpha = 0f; root.animate().alpha(1f).setDuration(650).start()
         animateEntrance(content)
         ObjectAnimator.ofFloat(shade, View.ALPHA, 0.82f, 1f).apply { duration = 4200; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE; interpolator = AccelerateDecelerateInterpolator(); start() }
+    }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        gameDataStatus.text = "GAME DATA: Importing..."
+        Thread {
+            val result = try {
+                when (requestCode) {
+                    71 -> GameDataImporter.importFolder(this, uri)
+                    72 -> GameDataImporter.importZip(this, uri)
+                    else -> "Unsupported import type"
+                }
+            } catch (error: Exception) {
+                "Import failed: ${error.message ?: error.javaClass.simpleName}"
+            }
+            runOnUiThread {
+                gameDataStatus.text = "GAME DATA: " + result
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
 }
