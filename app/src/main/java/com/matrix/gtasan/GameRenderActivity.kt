@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -14,7 +15,7 @@ import android.widget.TextView
 import kotlin.math.hypot
 
 class GameRenderActivity : Activity() {
-    private lateinit var scene: LosSantosGLView
+    private lateinit var scene: SurfaceView
 
     @Suppress("DEPRECATION")
     private fun immersive() {
@@ -28,19 +29,8 @@ class GameRenderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         immersive()
-        val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
-        val selectedResolution = graphics.getString("resolution", "Device native") ?: "Device native"
-        val dimensions = Regex("""(\d+)\s*[×xX]\s*(\d+)""").find(selectedResolution)
-        val internalWidth = dimensions?.groupValues?.get(1)?.toIntOrNull()
-        val internalHeight = dimensions?.groupValues?.get(2)?.toIntOrNull()
-        val selectedScale = graphics.getString("scale", "0.75×") ?: "0.75×"
-        val scale = Regex("""[0-9]+(?:\.[0-9]+)?""").find(selectedScale)?.value?.toFloatOrNull()
-            ?.coerceIn(0.5f, 2f) ?: 0.75f
-        val fpsChoice = graphics.getString("fps", "60") ?: "60"
-        val targetFps = fpsChoice.toIntOrNull()?.coerceIn(1, 600)
-        val framePacing = graphics.getBoolean("frame_pacing", true)
-        val dynamicResolution = graphics.getBoolean("dynamic_resolution", false)
-        scene = LosSantosGLView(this, internalWidth, internalHeight, scale, targetFps, framePacing, dynamicResolution)
+        scene = SurfaceView(this)
+        scene.holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         scene.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) { NativeEngine.setSurface(holder.surface) }
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { NativeEngine.setSurface(holder.surface) }
@@ -50,7 +40,7 @@ class GameRenderActivity : Activity() {
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
         val status = TextView(this).apply {
-            text = "GTA SAN • TOUCH CONTROL TEST • ENGINE NOT INTEGRATED"
+            text = "GTA SAN • NATIVE EGL TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
             setTextColor(Color.WHITE)
             setPadding(18, 12, 18, 12)
@@ -60,9 +50,9 @@ class GameRenderActivity : Activity() {
         setContentView(frame)
     }
 
-    override fun onResume() { super.onResume(); NativeEngine.onAppResume(); if (::scene.isInitialized) scene.onResume(); immersive() }
-    // Native pause owns cleanup: it clears held controls and releases ANativeWindow.
-    override fun onPause() { NativeEngine.onAppPause(); if (::scene.isInitialized) scene.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); NativeEngine.onAppResume(); immersive() }
+    // The native render worker owns EGL on its dedicated thread.
+    override fun onPause() { NativeEngine.onAppPause(); super.onPause() }
 
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
