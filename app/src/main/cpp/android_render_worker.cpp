@@ -35,7 +35,9 @@ void render_loop() {
         const bool resumed = android_host::is_resumed();
         const std::uint64_t generation = android_host::surface_generation();
 
-        if (!resumed || !android_host::acquire_surface()) {
+        ANativeWindow* probe = resumed ? android_host::acquire_surface() : nullptr;
+        if (!resumed || !probe) {
+            if (probe) ANativeWindow_release(probe);
             if (egl_ready) {
                 android_egl::destroy();
                 egl_ready = false;
@@ -43,11 +45,7 @@ void render_loop() {
             }
             continue;
         }
-
-        // acquire_surface() above is only a presence check and returns a reference.
-        // Release it immediately; create() acquires its own reference.
-        ANativeWindow* probe = android_host::acquire_surface();
-        if (probe) ANativeWindow_release(probe);
+        ANativeWindow_release(probe);
 
         if (egl_ready && generation != active_generation) {
             android_egl::destroy();
