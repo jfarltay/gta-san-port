@@ -110,18 +110,33 @@ class GameRenderActivity : Activity() {
                         pointer = id
                         updateStick(x, y)
                     } else {
+                        // Track non-stick pointers even when they start outside a button.
                         val button = buttonAt(x, y)
-                        if (button != 0) {
-                            pressedPointers[id] = button
-                            active.add(button)
-                            sendInput()
-                        }
+                        pressedPointers[id] = button
+                        if (button != 0) active.add(button)
+                        sendInput()
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (pointer != -1) {
-                        val index = event.findPointerIndex(pointer)
-                        if (index >= 0) updateStick(event.getX(index), event.getY(index))
+                    var buttonsChanged = false
+                    for (index in 0 until event.pointerCount) {
+                        val id = event.getPointerId(index)
+                        val x = event.getX(index)
+                        val y = event.getY(index)
+                        if (id == pointer) {
+                            updateStick(x, y)
+                        } else if (id in pressedPointers) {
+                            val nextButton = buttonAt(x, y)
+                            if (pressedPointers[id] != nextButton) {
+                                pressedPointers[id] = nextButton
+                                buttonsChanged = true
+                            }
+                        }
+                    }
+                    if (buttonsChanged) {
+                        active.clear()
+                        active.addAll(pressedPointers.values.filter { it != 0 })
+                        sendInput()
                     }
                 }
                 MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
@@ -133,7 +148,7 @@ class GameRenderActivity : Activity() {
                     }
                     pressedPointers.remove(id)
                     active.clear()
-                    active.addAll(pressedPointers.values)
+                    active.addAll(pressedPointers.values.filter { it != 0 })
                     sendInput()
                 }
                 MotionEvent.ACTION_CANCEL -> {
