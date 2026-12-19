@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         language = prefs.getString("language", "en") ?: "en"
         val stage = FrameLayout(this)
-        val backdrop = ImageView(this).apply { setImageResource(R.drawable.gta_san_cover); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "Los Santos animated launcher backdrop" }
+        val backdrop = ImageView(this).apply { setImageResource(R.drawable.gta_san_clean_bg); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "Los Santos animated launcher backdrop" }
         stage.addView(backdrop, FrameLayout.LayoutParams(-1, -1))
         val shade = View(this).apply { background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x44060012, 0x99060012.toInt(), 0xDD05030A.toInt())) }
         stage.addView(shade, FrameLayout.LayoutParams(-1, -1))
