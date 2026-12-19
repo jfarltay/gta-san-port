@@ -65,7 +65,7 @@ object GameDataImporter {
             ZipInputStream(raw.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val name = normalizeZipEntryName(entry.name)
+                    val name = ZipEntryPathValidator.normalize(entry.name)
                     val out = File(destination, name).canonicalFile
                     check(out.path.startsWith(destination.canonicalPath + File.separator)) {
                         "ZIP path escapes import folder"
@@ -132,29 +132,6 @@ object GameDataImporter {
         }
         if (backup.exists()) backup.deleteRecursively()
         return report
-    }
-
-    /**
-     * Accepts ordinary relative ZIP paths while rejecting traversal, drive/ADS
-     * syntax, empty components, and excessively deep directory trees.
-     */
-    private fun normalizeZipEntryName(entryName: String): String {
-        val raw = entryName.replace('\\', '/')
-        check(raw.isNotBlank() && !raw.startsWith('/')) {
-            "ZIP contains an empty or absolute path"
-        }
-        val withoutTrailingSlash = if (raw.endsWith('/')) raw.dropLast(1) else raw
-        val segments = withoutTrailingSlash.split('/')
-        check(segments.isNotEmpty() && segments.size <= 32) {
-            "ZIP path nesting is too deep"
-        }
-        check(segments.all { segment ->
-            segment.isNotEmpty() && segment != "." && segment != ".." &&
-                !segment.contains(':') && !segment.contains('\u0000')
-        }) {
-            "ZIP contains an unsafe path component"
-        }
-        return segments.joinToString("/")
     }
 
     private fun cleanName(name: String): String {
