@@ -15,15 +15,15 @@ import kotlin.math.sin
  * Diagnostic OpenGL ES scene rendered to a low-resolution framebuffer and
  * upscaled to the full device surface. This is a render-path test, not GTA gameplay.
  */
-class LosSantosGLView(context: Context, private val requestedWidth: Int? = null, private val requestedHeight: Int? = null, private val renderScale: Float = 1f, private val targetFps: Int? = null, private val framePacing: Boolean = true) : GLSurfaceView(context) {
+class LosSantosGLView(context: Context, private val requestedWidth: Int? = null, private val requestedHeight: Int? = null, private val renderScale: Float = 1f, private val targetFps: Int? = null, private val framePacing: Boolean = true, private val dynamicResolution: Boolean = false) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
         preserveEGLContextOnPause = true
-        setRenderer(SceneRenderer(requestedWidth, requestedHeight, renderScale, targetFps, framePacing))
+        setRenderer(SceneRenderer(requestedWidth, requestedHeight, renderScale, targetFps, framePacing, dynamicResolution))
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
-    private class SceneRenderer(private val requestedWidth: Int?, private val requestedHeight: Int?, private val renderScale: Float, private val targetFps: Int?, private val framePacing: Boolean) : Renderer {
+    private class SceneRenderer(private val requestedWidth: Int?, private val requestedHeight: Int?, private val renderScale: Float, private val targetFps: Int?, private val framePacing: Boolean, private val dynamicResolution: Boolean) : Renderer {
         private var program = 0
         private var position = 0
         private var color = 0
@@ -37,6 +37,11 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
         private var surfaceHeight = 1
         private var targetWidth = 640
         private var targetHeight = 360
+        private var baseWidth = 640
+        private var baseHeight = 360
+        private var currentScale = renderScale.coerceIn(0.5f, 2f)
+        private var frameSamples = 0
+        private var averageWorkNs = 0.0
         private var phase = 0f
         private var nextFrameNs = 0L
 
@@ -102,10 +107,11 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
             surfaceWidth = width.coerceAtLeast(1)
             surfaceHeight = height.coerceAtLeast(1)
             // Use the selected launcher resolution; Device native follows the surface.
-            val baseWidth = requestedWidth ?: surfaceWidth
-            val baseHeight = requestedHeight ?: surfaceHeight
-            targetWidth = (baseWidth * renderScale).roundToInt().coerceIn(64, 4096)
-            targetHeight = (baseHeight * renderScale).roundToInt().coerceIn(64, 4096)
+            baseWidth = requestedWidth ?: surfaceWidth
+            baseHeight = requestedHeight ?: surfaceHeight
+            currentScale = renderScale.coerceIn(0.5f, 2f)
+            targetWidth = (baseWidth * currentScale).roundToInt().coerceIn(64, 4096)
+            targetHeight = (baseHeight * currentScale).roundToInt().coerceIn(64, 4096)
             createFramebuffer()
             NativeEngine.onSurfaceChanged(surfaceWidth, surfaceHeight)
         }
@@ -167,6 +173,31 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
             GLES20.glDisableVertexAttribArray(textureUv)
         }
 
+        private fun updateDynamicResolution(workNs: Long) {
+            if (!dynamicResolution) return
+            averageWorkNs = if (frameSamples == 0) workNs.toDouble()
+                else averageWorkNs * 0.85 + workNs.toDouble() * 0.15
+            frameSamples++
+            if (frameSamples < 30) return
+            frameSamples = 0
+            val fps = (targetFps ?: 60).coerceIn(1, 600)
+            val budgetNs = 1_000_000_000.0 / fps
+            val nextScale = when {
+                averageWorkNs > budgetNs * 0.90 -> (currentScale * 0.90f).coerceAtLeast(0.5f)
+                averageWorkNs < budgetNs * 0.65 -> (currentScale * 1.05f).coerceAtMost(renderScale.coerceIn(0.5f, 2f))
+                else -> currentScale
+            }
+            if (kotlin.math.abs(nextScale - currentScale) < 0.015f) return
+            val nextWidth = (baseWidth * nextScale).roundToInt().coerceIn(64, 4096)
+            val nextHeight = (baseHeight * nextScale).roundToInt().coerceIn(64, 4096)
+            currentScale = nextScale
+            if (nextWidth != targetWidth || nextHeight != targetHeight) {
+                targetWidth = nextWidth
+                targetHeight = nextHeight
+                createFramebuffer()
+            }
+        }
+
         override fun onDrawFrame(gl: GL10?) {
             // Optional CPU-side frame pacing for the diagnostic renderer.
             val fps = targetFps
@@ -186,6 +217,7 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
                 }
                 nextFrameNs += frameNs
             }
+            val workStartNs = System.nanoTime()
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, framebuffer)
             GLES20.glViewport(0, 0, targetWidth, targetHeight)
             phase += 0.008f
@@ -207,6 +239,7 @@ class LosSantosGLView(context: Context, private val requestedWidth: Int? = null,
             rect(-1f,-1f,1f,-0.57f,0.035f,0.025f,0.07f)
             rect(-0.06f,-0.98f,0.06f,-0.62f,1f,0.62f,0.18f)
             drawUpscaledTexture()
+            updateDynamicResolution(System.nanoTime() - workStartNs)
         }
 
         companion object {
