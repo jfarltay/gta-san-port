@@ -2,6 +2,7 @@
 #include <android/native_window_jni.h>
 
 #include "android_host.h"
+#include "android_render_worker.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
@@ -28,11 +29,13 @@ Java_com_matrix_gtasan_NativeEngine_setVirtualInput(JNIEnv*, jobject, jfloat x, 
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppResume(JNIEnv*, jobject) {
     gtasan::android_host::on_resume();
+    gtasan::android_render_worker::start();
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
     gtasan::android_host::on_pause();
+    gtasan::android_render_worker::stop();
 }
 
 extern "C" JNIEXPORT void JNICALL
