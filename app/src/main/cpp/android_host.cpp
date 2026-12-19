@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstdint>
 #include <mutex>
 
 namespace gtasan::android_host {
@@ -15,6 +16,7 @@ std::atomic<int> buttons{0};
 std::atomic<bool> app_resumed{false};
 std::atomic<bool> gl_ready{false};
 std::atomic<int> lifecycle_events{0};
+std::atomic<std::uint64_t> surface_revision{0};
 std::mutex window_mutex;
 ANativeWindow* window = nullptr;
 
@@ -32,12 +34,28 @@ void replace_surface(ANativeWindow* owned_window) {
     std::lock_guard<std::mutex> lock(window_mutex);
     release_window_locked();
     window = owned_window;
+    surface_revision.fetch_add(1);
     if (window != nullptr) {
         width.store(ANativeWindow_getWidth(window));
         height.store(ANativeWindow_getHeight(window));
     } else {
         gl_ready.store(false);
     }
+}
+
+ANativeWindow* acquire_surface() {
+    std::lock_guard<std::mutex> lock(window_mutex);
+    if (window == nullptr) return nullptr;
+    ANativeWindow_acquire(window);
+    return window;
+}
+
+std::uint64_t surface_generation() {
+    return surface_revision.load();
+}
+
+bool is_resumed() {
+    return app_resumed.load();
 }
 
 void on_surface_changed(int new_width, int new_height) {
@@ -69,6 +87,7 @@ void on_pause() {
     {
         std::lock_guard<std::mutex> lock(window_mutex);
         release_window_locked();
+        surface_revision.fetch_add(1);
     }
     lifecycle_events.fetch_add(1);
 }
