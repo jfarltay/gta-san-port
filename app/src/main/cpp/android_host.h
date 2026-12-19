@@ -1,6 +1,7 @@
 #pragma once
 
 #include <android/native_window.h>
+#include <cstdint>
 
 namespace gtasan::android_host {
 
@@ -8,6 +9,10 @@ namespace gtasan::android_host {
 // ANativeWindow_fromSurface. Replacing or clearing the surface releases the
 // previous reference.
 void replace_surface(ANativeWindow* owned_window);
+// Returns an independently acquired reference; caller must release it.
+ANativeWindow* acquire_surface();
+std::uint64_t surface_generation();
+bool is_resumed();
 void on_surface_changed(int width, int height);
 void on_touch();
 void set_virtual_input(float x, float y, int buttons);
