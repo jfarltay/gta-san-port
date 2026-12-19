@@ -51,6 +51,7 @@ class LosSantosGLView(context: Context) : GLSurfaceView(context) {
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
             GLES20.glViewport(0, 0, width, height)
+            NativeEngine.onSurfaceChanged(width, height)
         }
 
         private fun rect(left: Float, bottom: Float, right: Float, top: Float, r: Float, g: Float, b: Float) {
