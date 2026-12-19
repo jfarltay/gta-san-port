@@ -97,3 +97,10 @@ The render Activity now uses a plain Android SurfaceView instead of GLSurfaceVie
 The worker currently clears the GLES2 framebuffer to a diagnostic background and presents it; this validates the native EGL ownership path only. It is not the GTA renderer, and no gameplay, game asset loading, or upstream renderer integration is claimed. The previous Java diagnostic LosSantosGLView source remains in the project but is no longer attached by GameRenderActivity.
 
 The next gate is to verify the Android NDK build and lifecycle behavior on CI, then add a small native GLES2 diagnostic scene and runtime error reporting before attempting to compile the pinned upstream renderer units.
+
+
+## Native GLES2 diagnostic scene — phase 9
+
+The native EGL worker now compiles and links a minimal GLES2 shader program and draws a continuously rotating, colored 3D pyramid with depth testing. Shader compilation and program-link failures are sent to Android logcat under the GTASAN_Render tag. GPU objects are deleted while the EGL context is still current, including on pause, surface replacement and swap failure. The Activity status label now identifies this as a GLES2 3D diagnostic scene.
+
+This scene is a renderer bring-up test only. It does not contain GTA San Andreas geometry, textures, RenderWare pipelines, game logic, or loaded game data. The next gate is to verify NDK CI and then start compiling a narrowly selected, pinned upstream GLES2 renderer unit behind an opt-in CMake target.
