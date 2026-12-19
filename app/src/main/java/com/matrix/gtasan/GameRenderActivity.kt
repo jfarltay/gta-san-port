@@ -53,6 +53,7 @@ class GameRenderActivity : Activity() {
         private var baseX = 0f
         private var baseY = 0f
         private var radius = 0f
+        private val pressedPointers = mutableMapOf<Int, Int>()
         private val active = mutableSetOf<Int>()
 
         override fun onDraw(canvas: Canvas) {
@@ -80,17 +81,22 @@ class GameRenderActivity : Activity() {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            val x = event.x
-            val y = event.y
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                    val id = event.getPointerId(event.actionIndex)
-                    if (x < width * 0.48f) {
+                    val index = event.actionIndex
+                    val id = event.getPointerId(index)
+                    val x = event.getX(index)
+                    val y = event.getY(index)
+                    if (x < width * 0.48f && pointer == -1) {
                         pointer = id
                         updateStick(x, y)
                     } else {
                         val button = buttonAt(x, y)
-                        if (button != 0) active.add(button)
+                        if (button != 0) {
+                            pressedPointers[id] = button
+                            active.add(button)
+                            sendInput()
+                        }
                     }
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -99,14 +105,25 @@ class GameRenderActivity : Activity() {
                         if (index >= 0) updateStick(event.getX(index), event.getY(index))
                     }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP -> {
                     val id = event.getPointerId(event.actionIndex)
                     if (id == pointer) {
                         pointer = -1
-                        dx = 0f; dy = 0f
-                        NativeEngine.setVirtualInput(0f, 0f, 0)
+                        dx = 0f
+                        dy = 0f
                     }
+                    pressedPointers.remove(id)
                     active.clear()
+                    active.addAll(pressedPointers.values)
+                    sendInput()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    pointer = -1
+                    dx = 0f
+                    dy = 0f
+                    pressedPointers.clear()
+                    active.clear()
+                    sendInput()
                 }
             }
             invalidate()
@@ -114,13 +131,20 @@ class GameRenderActivity : Activity() {
         }
 
         private fun updateStick(x: Float, y: Float) {
+            if (radius <= 0f) return
             var xAxis = (x - baseX) / radius
             var yAxis = (y - baseY) / radius
             val length = hypot(xAxis, yAxis)
             if (length > 1f) { xAxis /= length; yAxis /= length }
             dx = xAxis * radius * 0.58f
             dy = yAxis * radius * 0.58f
-            NativeEngine.setVirtualInput(xAxis, yAxis, active.fold(0) { acc, value -> acc or (1 shl (value - 1)) })
+            sendInput(xAxis, yAxis)
+        }
+
+        private fun sendInput(xAxis: Float = if (radius > 0f) dx / (radius * 0.58f) else 0f,
+                              yAxis: Float = if (radius > 0f) dy / (radius * 0.58f) else 0f) {
+            val mask = active.fold(0) { acc, value -> acc or (1 shl (value - 1)) }
+            NativeEngine.setVirtualInput(xAxis, yAxis, mask)
         }
 
         private fun buttonAt(x: Float, y: Float): Int {
@@ -132,4 +156,5 @@ class GameRenderActivity : Activity() {
             return buttons.firstOrNull { hypot(x - it.first, y - it.second) < radius * 0.65f }?.third ?: 0
         }
     }
+}
 }
