@@ -83,19 +83,7 @@ object GameDataImporter {
         check(report.startsWith("Validated:")) { report }
         val current = File(staging.parentFile, "game-data")
         val backup = File(staging.parentFile, "game-data.previous")
-        if (backup.exists()) check(backup.deleteRecursively()) {
-            "Could not clear previous backup"
-        }
-
-        val hadCurrent = current.exists()
-        if (hadCurrent) check(current.renameTo(backup)) {
-            "Could not preserve current game data"
-        }
-        if (!staging.renameTo(current)) {
-            if (hadCurrent) backup.renameTo(current)
-            error("Could not activate imported game data; previous data was restored")
-        }
-        if (backup.exists()) backup.deleteRecursively()
+        GameDataCommitter.activate(staging, current, backup)
         return report
     }
 
