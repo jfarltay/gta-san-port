@@ -1,3 +1,4 @@
+[DEFAULT]
 # sa_modern source lock
 # Reviewed upstream tree: Almamu/sa_modern @ 31319d32a8189b4870c819669834ed42b75c428a
 # Values below are gitlink commit IDs from that exact tree, not branch names.
