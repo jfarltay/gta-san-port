@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+dependencies { implementation("androidx.documentfile:documentfile:1.0.1") }
+
 android {
     namespace = "com.matrix.gtasan"
     compileSdk = 35
