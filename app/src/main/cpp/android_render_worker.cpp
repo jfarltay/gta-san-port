@@ -77,6 +77,7 @@ void render_loop() {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         if (!android_egl::swap(true)) {
             android_egl::destroy();
+            android_host::set_gl_context_ready(false);
             egl_ready = false;
             active_generation = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
