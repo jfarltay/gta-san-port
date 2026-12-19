@@ -32,7 +32,7 @@ class ZipEntryPathValidatorTest {
 
     @Test
     fun rejectsWindowsTraversalAndAbsolutePaths() {
-        assertRejected("..\outside", "\\absolute\\file")
+        assertRejected("..\\outside", "\\absolute\\file")
     }
 
     @Test
