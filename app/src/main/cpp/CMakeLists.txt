@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_host.cpp
     android_egl.cpp
+    android_render_worker.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
