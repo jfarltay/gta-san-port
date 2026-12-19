@@ -110,6 +110,8 @@ object GameDataImporter {
 
     private fun commitImport(staging: File, count: Int, bytes: Long): String {
         val report = validate(staging, count, bytes)
+        // Never replace a previously valid installation with a partial selection.
+        check(report.startsWith("Validated:")) { report }
         val current = File(staging.parentFile, "game-data")
         val backup = File(staging.parentFile, "game-data.previous")
         if (backup.exists()) check(backup.deleteRecursively()) { "Could not clear previous backup" }
