@@ -36,6 +36,7 @@ object GameDataImporter {
                 check(count <= MAX_FILES) { "Too many files" }
                 val out = File(target, cleanName(node.name ?: "file"))
                 check(out.canonicalPath.startsWith(destination.canonicalPath + File.separator)) { "Invalid file path" }
+                check(!out.exists()) { "Import contains duplicate file names" }
                 context.contentResolver.openInputStream(node.uri).use { input ->
                     requireNotNull(input) { "Cannot read selected file" }
                     FileOutputStream(out).use { output ->
@@ -52,7 +53,7 @@ object GameDataImporter {
             }
         }
         source.listFiles().forEach { copyNode(it, destination, 0) }
-        return validate(destination, count, bytes)
+        return commitImport(destination, count, bytes)
     }
 
     fun importZip(context: Context, uri: Uri): String {
@@ -76,6 +77,7 @@ object GameDataImporter {
                     } else {
                         count++
                         check(count <= MAX_FILES) { "ZIP contains too many files" }
+                        check(!out.exists()) { "ZIP contains duplicate paths" }
                         out.parentFile?.mkdirs()
                         FileOutputStream(out).use { output ->
                             val buffer = ByteArray(64 * 1024)
@@ -92,14 +94,34 @@ object GameDataImporter {
                 }
             }
         }
-        return validate(destination, count, bytes)
+        return commitImport(destination, count, bytes)
     }
 
+    /**
+     * Import into a staging directory. The current game-data folder is kept intact
+     * until the new copy has completed, so an interrupted import cannot erase it.
+     */
     private fun freshDestination(context: Context): File {
-        val dir = File(context.filesDir, "game-data")
-        if (dir.exists()) dir.deleteRecursively()
-        check(dir.mkdirs() || dir.isDirectory) { "Could not create game-data folder" }
+        val dir = File(context.filesDir, "game-data.importing")
+        if (dir.exists()) check(dir.deleteRecursively()) { "Could not clear previous temporary import" }
+        check(dir.mkdirs() || dir.isDirectory) { "Could not create temporary import folder" }
         return dir.canonicalFile
+    }
+
+    private fun commitImport(staging: File, count: Int, bytes: Long): String {
+        val report = validate(staging, count, bytes)
+        val current = File(staging.parentFile, "game-data")
+        val backup = File(staging.parentFile, "game-data.previous")
+        if (backup.exists()) check(backup.deleteRecursively()) { "Could not clear previous backup" }
+
+        val hadCurrent = current.exists()
+        if (hadCurrent) check(current.renameTo(backup)) { "Could not preserve current game data" }
+        if (!staging.renameTo(current)) {
+            if (hadCurrent) backup.renameTo(current)
+            error("Could not activate imported game data; previous data was restored")
+        }
+        if (backup.exists()) backup.deleteRecursively()
+        return report
     }
 
     private fun cleanName(name: String): String {
