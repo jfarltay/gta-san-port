@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
+#include <thread>
 
 namespace gtasan::android_egl {
 namespace {
@@ -18,6 +19,8 @@ int surface_width = 0;
 int surface_height = 0;
 int refresh_hz = 0;
 char error_text[192] = "EGL not initialized";
+std::thread::id context_thread;
+bool context_thread_set = false;
 
 void set_error(const char* operation) {
     const EGLint code = eglGetError();
@@ -40,12 +43,18 @@ void reset_locked() {
     surface = EGL_NO_SURFACE;
     native_window = nullptr;
     surface_width = surface_height = refresh_hz = 0;
+    context_thread = std::thread::id{};
+    context_thread_set = false;
 }
 
 }  // namespace
 
 bool create(ANativeWindow* window) {
     std::lock_guard<std::mutex> lock(state_mutex);
+    if (context_thread_set && context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL create must run on the context owner thread");
+        return false;
+    }
     reset_locked();
     if (!window) {
         std::snprintf(error_text, sizeof(error_text), "no Android native window");
@@ -54,6 +63,8 @@ bool create(ANativeWindow* window) {
     ANativeWindow_acquire(window);
     native_window = window;
 
+    context_thread = std::this_thread::get_id();
+    context_thread_set = true;
     display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) {
         set_error("eglInitialize");
@@ -119,6 +130,10 @@ bool make_current(bool current) {
         std::snprintf(error_text, sizeof(error_text), "EGL context is not created");
         return false;
     }
+    if (!context_thread_set || context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL make_current called from non-owner thread");
+        return false;
+    }
     const EGLBoolean ok = current
         ? eglMakeCurrent(display, surface, surface, context)
         : eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -129,6 +144,10 @@ bool make_current(bool current) {
 bool swap(bool vsync) {
     std::lock_guard<std::mutex> lock(state_mutex);
     if (display == EGL_NO_DISPLAY || surface == EGL_NO_SURFACE) return false;
+    if (!context_thread_set || context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL swap called from non-owner thread");
+        return false;
+    }
     eglSwapInterval(display, vsync ? 1 : 0);
     if (!eglSwapBuffers(display, surface)) {
         set_error("eglSwapBuffers");
@@ -155,18 +174,32 @@ void drawable_size(int* width, int* height) {
 
 void* get_proc_address(const char* name) {
     if (!name) return nullptr;
+    std::lock_guard<std::mutex> lock(state_mutex);
     return reinterpret_cast<void*>(eglGetProcAddress(name));
 }
 
-int refresh_rate_hz() { return refresh_hz; }
-
-void destroy() {
+int refresh_rate_hz() {
     std::lock_guard<std::mutex> lock(state_mutex);
-    reset_locked();
-    std::snprintf(error_text, sizeof(error_text), "EGL resources destroyed");
+    return refresh_hz;
 }
 
-const char* last_error() { return error_text; }
+bool destroy() {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    if (context_thread_set && context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL destroy rejected: call from context owner thread");
+        return false;
+    }
+    reset_locked();
+    std::snprintf(error_text, sizeof(error_text), "EGL resources destroyed");
+    return true;
+}
+
+const char* last_error() {
+    thread_local char copy[192];
+    std::lock_guard<std::mutex> lock(state_mutex);
+    std::snprintf(copy, sizeof(copy), "%s", error_text);
+    return copy;
+}
 
 bool ready() {
     std::lock_guard<std::mutex> lock(state_mutex);
