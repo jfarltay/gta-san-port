@@ -65,20 +65,28 @@ object GameDataImporter {
             ZipInputStream(raw.buffered()).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    val name = entry.name.replace('\\', '/')
-                    check(!name.startsWith("/") && !name.split('/').any { it == ".." }) {
-                        "ZIP contains an unsafe path"
-                    }
+                    val name = normalizeZipEntryName(entry.name)
                     val out = File(destination, name).canonicalFile
-                    check(out.path.startsWith(destination.canonicalPath + File.separator) ||
-                        out.path == destination.canonicalPath) { "ZIP path escapes import folder" }
+                    check(out.path.startsWith(destination.canonicalPath + File.separator)) {
+                        "ZIP path escapes import folder"
+                    }
                     if (entry.isDirectory) {
-                        out.mkdirs()
+                        check(!out.exists() || out.isDirectory) {
+                            "ZIP path conflicts with an existing file"
+                        }
+                        check(out.mkdirs() || out.isDirectory) {
+                            "Could not create ZIP directory"
+                        }
                     } else {
                         count++
                         check(count <= MAX_FILES) { "ZIP contains too many files" }
-                        check(!out.exists()) { "ZIP contains duplicate paths" }
-                        out.parentFile?.mkdirs()
+                        check(!out.exists()) { "ZIP contains duplicate paths or a file/directory conflict" }
+                        val parent = out.parentFile
+                            ?: error("ZIP entry has no parent directory")
+                        check(parent.mkdirs() || parent.isDirectory) {
+                            "ZIP path conflicts with an existing file"
+                        }
+                        check(parent.isDirectory) { "ZIP parent is not a directory" }
                         FileOutputStream(out).use { output ->
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
@@ -124,6 +132,29 @@ object GameDataImporter {
         }
         if (backup.exists()) backup.deleteRecursively()
         return report
+    }
+
+    /**
+     * Accepts ordinary relative ZIP paths while rejecting traversal, drive/ADS
+     * syntax, empty components, and excessively deep directory trees.
+     */
+    private fun normalizeZipEntryName(entryName: String): String {
+        val raw = entryName.replace('\\', '/')
+        check(raw.isNotBlank() && !raw.startsWith('/')) {
+            "ZIP contains an empty or absolute path"
+        }
+        val withoutTrailingSlash = if (raw.endsWith('/')) raw.dropLast(1) else raw
+        val segments = withoutTrailingSlash.split('/')
+        check(segments.isNotEmpty() && segments.size <= 32) {
+            "ZIP path nesting is too deep"
+        }
+        check(segments.all { segment ->
+            segment.isNotEmpty() && segment != "." && segment != ".." &&
+                !segment.contains(':') && !segment.contains('\u0000')
+        }) {
+            "ZIP contains an unsafe path component"
+        }
+        return segments.joinToString("/")
     }
 
     private fun cleanName(name: String): String {
