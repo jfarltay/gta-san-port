@@ -1,13 +1,15 @@
 # Graphics profiles and performance settings
 
-The launcher stores these profiles as preferences. They are configuration targets, not active renderer settings until the native engine adapter is implemented.
+The profiles intentionally trade image quality for smoothness as requested. They are preferences only until connected to the native renderer.
 
-| Profile | Render scale default | Frame cap default | Shadows | Reflections | Effects | View distance |
-|---|---:|---:|---|---|---|---|
-| Very Low | 0.50× | 30 | Off | Off | Off | Short |
-| Low | 0.75× | 45 | Off | Off | On | Low |
-| Medium | 1.00× | 60 | On | Off | On | Medium |
-| High | 1.25× | 60 | On | On | On | High |
+| Profile | Priority | Render scale default | Frame-cap target | Shadows | Reflections | Effects | View distance |
+|---|---|---:|---:|---|---|---|---|
+| Very Low | Maximum practical smoothness, lowest image quality | 0.50× | Device maximum | Off | Off | Off | Short |
+| Low | Normal smoothness, low image quality | 0.65× | 60 FPS | Off | Off | On | Low |
+| Medium | Medium image quality and medium smoothness | 0.85× | 45 FPS | On | Off | On | Medium |
+| High | High image quality and medium smoothness | 1.25× | 45 FPS | On | On | On | High |
+
+The cap is an upper target, not a guarantee. Very Low uses the device maximum option so the runtime can select a sustainable cap after detecting the screen refresh rate and performance. It must not force an unsupported frame rate or cause thermal throttling.
 
 ## Resolution
 Device native, 640×360, 854×480, 960×540, 1280×720, 1600×900, 1920×1080, 2560×1440 and 3840×2160.

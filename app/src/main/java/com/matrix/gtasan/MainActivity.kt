@@ -26,10 +26,10 @@ class MainActivity : Activity() {
     private val fpsCaps = listOf("10", "15", "20", "24", "30", "40", "45", "50", "60", "72", "90", "120", "144", "165", "180", "240", "300", "360", "480", "600", "Device maximum")
     private data class Profile(val scale: String, val fps: String, val shadows: Boolean, val reflections: Boolean, val effects: Boolean, val distance: String)
     private val profiles = mapOf(
-        "Very Low" to Profile("0.50×", "30", false, false, false, "Short"),
-        "Low" to Profile("0.75×", "45", false, false, true, "Low"),
-        "Medium" to Profile("1.00×", "60", true, false, true, "Medium"),
-        "High" to Profile("1.25×", "60", true, true, true, "High")
+        "Very Low" to Profile("0.50×", "Device maximum", false, false, false, "Short"),
+        "Low" to Profile("0.65×", "60", false, false, true, "Low"),
+        "Medium" to Profile("0.85×", "45", true, false, true, "Medium"),
+        "High" to Profile("1.25×", "45", true, true, true, "High")
     )
     @Suppress("DEPRECATION")
     private fun immersive() {

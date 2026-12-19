@@ -5,7 +5,7 @@ ARM64 Android port project for user-supplied GTA San Andreas PC game data, targe
 **Status: launcher and graphics-settings prototype; not playable yet.** The current app stores graphics preferences locally and presents four presets. These settings are not connected to a native renderer until the game engine is integrated.
 
 ## Graphics controls in the launcher
-- Four presets: Very Low, Low, Medium, High.
+- Four presets with the intended trade-off: Very Low prioritizes smoothness at low resolution; Low uses low resolution with normal smoothness; Medium balances medium resolution and smoothness; High prioritizes image quality while keeping a medium smoothness target.
 - Output resolution choices from 640×360 through 3840×2160, plus device-native.
 - Render scale from 0.50× to 2.00×.
 - Frame-cap choices from 10 through 600 FPS and device maximum.
@@ -15,7 +15,7 @@ ARM64 Android port project for user-supplied GTA San Andreas PC game data, targe
 **Important:** selecting a high FPS cap does not make the device render at that rate. Actual FPS is limited by the renderer, CPU/GPU, thermal state, display refresh rate and game workload. Values above supported hardware refresh/render rates are only requested caps, not performance promises.
 
 ## Planned optimization work
-Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
+Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. Preset FPS values are targets only and will be clamped to what the display and renderer can actually sustain. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
 
 ## Game files and licensing
 No Rockstar game assets or executable files are included. Supply game data you are legally entitled to use. Structural validation does not prove ownership or guarantee compatibility.
