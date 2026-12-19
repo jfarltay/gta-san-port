@@ -33,3 +33,17 @@ remain to be integrated after a current context is established.
 The Android CI build is the first compile check for the new NDK-facing source
 and EGL/GLES2 link dependencies. A successful bootstrap build does not prove
 that the upstream renderer is linked or that the game is playable.
+
+
+## Android surface handoff primitives
+
+The Android host now exposes `acquire_surface()`, which returns an
+independently acquired `ANativeWindow` reference that the caller must release
+with `ANativeWindow_release()`. It also exposes a monotonically increasing
+surface revision and the app-resumed state. The revision changes whenever the
+host surface is replaced or cleared, allowing a future render worker to detect
+stale surface snapshots without borrowing the host's internal pointer.
+
+These primitives are not yet a render worker and do not start EGL themselves.
+The current Java diagnostic view still owns its GLSurfaceView EGL context;
+the native adapter must not create a second competing context on that thread.
