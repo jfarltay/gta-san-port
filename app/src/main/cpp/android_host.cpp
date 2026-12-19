@@ -1,0 +1,90 @@
+#include "android_host.h"
+
+#include <atomic>
+#include <cstdio>
+#include <mutex>
+
+namespace gtasan::android_host {
+namespace {
+std::atomic<int> width{0};
+std::atomic<int> height{0};
+std::atomic<int> touch_count{0};
+std::atomic<float> move_x{0.0f};
+std::atomic<float> move_y{0.0f};
+std::atomic<int> buttons{0};
+std::atomic<bool> app_resumed{false};
+std::atomic<bool> gl_ready{false};
+std::atomic<int> lifecycle_events{0};
+std::mutex window_mutex;
+ANativeWindow* window = nullptr;
+
+void release_window_locked() {
+    if (window != nullptr) {
+        ANativeWindow_release(window);
+        window = nullptr;
+    }
+    width.store(0);
+    height.store(0);
+}
+}  // namespace
+
+void replace_surface(ANativeWindow* owned_window) {
+    std::lock_guard<std::mutex> lock(window_mutex);
+    release_window_locked();
+    window = owned_window;
+    if (window != nullptr) {
+        width.store(ANativeWindow_getWidth(window));
+        height.store(ANativeWindow_getHeight(window));
+    } else {
+        gl_ready.store(false);
+    }
+}
+
+void on_surface_changed(int new_width, int new_height) {
+    width.store(new_width);
+    height.store(new_height);
+}
+
+void on_touch() {
+    touch_count.fetch_add(1);
+}
+
+void set_virtual_input(float x, float y, int button_mask) {
+    move_x.store(x);
+    move_y.store(y);
+    buttons.store(button_mask);
+}
+
+void on_resume() {
+    app_resumed.store(true);
+    lifecycle_events.fetch_add(1);
+}
+
+void on_pause() {
+    app_resumed.store(false);
+    gl_ready.store(false);
+    move_x.store(0.0f);
+    move_y.store(0.0f);
+    buttons.store(0);
+    {
+        std::lock_guard<std::mutex> lock(window_mutex);
+        release_window_locked();
+    }
+    lifecycle_events.fetch_add(1);
+}
+
+void set_gl_context_ready(bool ready) {
+    gl_ready.store(ready);
+}
+
+void get_status(char* output, unsigned long output_size) {
+    if (output == nullptr || output_size == 0) return;
+    std::snprintf(output, output_size,
+        "ARM64 host ready | surface=%dx%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
+        width.load(), height.load(), touch_count.load(),
+        move_x.load(), move_y.load(), buttons.load(),
+        app_resumed.load() ? "resumed" : "paused",
+        gl_ready.load() ? "ready" : "waiting", lifecycle_events.load());
+}
+
+}  // namespace gtasan::android_host
