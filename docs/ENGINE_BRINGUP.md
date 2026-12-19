@@ -28,3 +28,8 @@ The JNI bridge now receives Activity resume/pause and OpenGL context-ready notif
 
 ## Performance policy
 Do not claim a profile improves gameplay until renderer-side settings are implemented and measured. Record average FPS, 1% low, frame-time variance, memory use and thermal behavior. A frame-cap value is only a requested ceiling and must be clamped to the display and sustainable runtime.
+
+
+## Android native surface bridge — phase 3
+
+The JNI bootstrap now receives the GLSurfaceView Surface through `ANativeWindow_fromSurface`, retains/releases the native window safely, and records its pixel dimensions. CMake links the Android `android` and `log` system libraries. This establishes an Android surface hand-off for future engine integration; the diagnostic OpenGL renderer still owns drawing, and the GTA engine is not yet connected. Surface ownership is reference-counted by the NDK bridge and cleared on surface destruction or Activity pause.
