@@ -123,7 +123,9 @@ class MainActivity : Activity() {
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
         importRow.addView(Button(this).apply { text = "Import folder"; setOnClickListener { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 71) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
         importRow.addView(Button(this).apply { text = "Import ZIP"; setOnClickListener { val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/zip"; addCategory(Intent.CATEGORY_OPENABLE) }; startActivityForResult(i, 72) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        content.addView(Button(this).apply { text = "PLAY  •  ENGINE NOT INTEGRATED"; setOnClickListener { Toast.makeText(this@MainActivity, "Settings saved. Native game engine is not integrated yet.", Toast.LENGTH_LONG).show() } }, LinearLayout.LayoutParams(-1, dp(58)))
+        val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
+        content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
+        content.addView(Button(this).apply { text = "PLAY  •  GAME ENGINE NOT INTEGRATED"; setOnClickListener { Toast.makeText(this@MainActivity, nativeStatus, Toast.LENGTH_LONG).show() } }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(label("Preferences are stored locally. They become active in-game after the native renderer is connected and tested.", 11f, Color.GRAY))
         setContentView(root)
     }

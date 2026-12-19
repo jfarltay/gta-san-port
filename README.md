@@ -2,7 +2,7 @@
 
 ARM64 Android port project for user-supplied GTA San Andreas PC game data, targeting lower and mid-range devices with 4–8 GB RAM.
 
-**Status: launcher and graphics-settings prototype; not playable yet.** The current app stores graphics preferences locally and presents four presets. These settings are not connected to a native renderer until the game engine is integrated.
+**Status: launcher + first ARM64 JNI/CMake bootstrap; not playable yet.** The app stores graphics preferences locally and presents four presets. It now builds a minimal ARM64 native shared library and calls it through JNI as an integration probe. This is not the GTA game engine: it draws no game frames and the graphics settings are not connected to a renderer.
 
 ## Graphics controls in the launcher
 - Four presets with the intended trade-off: Very Low prioritizes smoothness at low resolution; Low uses low resolution with normal smoothness; Medium balances medium resolution and smoothness; High prioritizes image quality while keeping a medium smoothness target.

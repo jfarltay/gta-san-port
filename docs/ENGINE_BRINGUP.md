@@ -1,0 +1,25 @@
+# Native engine bring-up — phase 1
+
+## What this phase delivers
+- Android Gradle external-native-build configuration using CMake 3.22.1.
+- First ARM64-only ABI target: `arm64-v8a`.
+- A minimal C++ shared library and Kotlin/JNI boundary.
+- A native status probe that confirms the shared library can load in the Android app.
+
+This is a bootstrap bridge, **not** a port of GTA San Andreas. It draws no game frames, loads no PC assets, and does not improve FPS yet.
+
+## Engine candidate review
+The project is evaluating [Almamu/sa_modern](https://github.com/Almamu/sa_modern), a GPL-3.0 C++ modernization of GTA San Andreas PC 1.0. Its documented platforms include Windows, Linux (including AArch64) and macOS, but its published build matrix does not currently list Android. Linux AArch64 is not interchangeable with Android ARM64: Android needs an NDK toolchain, Android-compatible platform/audio/input/window adapters, and Android packaging.
+
+The upstream repository also uses git submodules. Any integration must pin exact revisions and include all required submodules; a shallow copy of the top-level repository is not a complete engine checkout.
+
+## Next technical gates
+1. Build and load this JNI bootstrap in CI.
+2. Bring in upstream source as a pinned submodule or reviewed vendored source, including its license and notices.
+3. Audit Linux platform dependencies and replace them with Android NDK equivalents.
+4. Build an Android ARM64 native library.
+5. Implement Android lifecycle, surface, input, audio and user-data paths.
+6. Only then connect graphics presets to actual renderer settings and benchmark on physical 4 GB / 6 GB / 8 GB devices.
+
+## Performance policy
+Do not claim a profile improves gameplay until renderer-side settings are implemented and measured. Record average FPS, 1% low, frame-time variance, memory use and thermal behavior. A frame-cap value is only a requested ceiling and must be clamped to the display and sustainable runtime.
