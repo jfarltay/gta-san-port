@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.io.FileOutputStream
-import java.util.zip.ZipInputStream
 
 /**
  * Copies user-selected PC game data into app-private storage.
@@ -58,51 +57,11 @@ object GameDataImporter {
 
     fun importZip(context: Context, uri: Uri): String {
         val destination = freshDestination(context)
-        var count = 0
-        var bytes = 0L
-        context.contentResolver.openInputStream(uri).use { raw ->
+        val stats = context.contentResolver.openInputStream(uri).use { raw ->
             requireNotNull(raw) { "ZIP file could not be opened" }
-            ZipInputStream(raw.buffered()).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    val name = ZipEntryPathValidator.normalize(entry.name)
-                    val out = File(destination, name).canonicalFile
-                    check(out.path.startsWith(destination.canonicalPath + File.separator)) {
-                        "ZIP path escapes import folder"
-                    }
-                    if (entry.isDirectory) {
-                        check(!out.exists() || out.isDirectory) {
-                            "ZIP path conflicts with an existing file"
-                        }
-                        check(out.mkdirs() || out.isDirectory) {
-                            "Could not create ZIP directory"
-                        }
-                    } else {
-                        count++
-                        check(count <= MAX_FILES) { "ZIP contains too many files" }
-                        check(!out.exists()) { "ZIP contains duplicate paths or a file/directory conflict" }
-                        val parent = out.parentFile
-                            ?: error("ZIP entry has no parent directory")
-                        check(parent.mkdirs() || parent.isDirectory) {
-                            "ZIP path conflicts with an existing file"
-                        }
-                        check(parent.isDirectory) { "ZIP parent is not a directory" }
-                        FileOutputStream(out).use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            while (true) {
-                                val n = zip.read(buffer)
-                                if (n < 0) break
-                                bytes += n
-                                check(bytes <= MAX_UNPACKED_BYTES) { "ZIP expands beyond 12 GB safety limit" }
-                                output.write(buffer, 0, n)
-                            }
-                        }
-                    }
-                    zip.closeEntry()
-                }
-            }
+            ZipArchiveExtractor.extract(raw, destination)
         }
-        return commitImport(destination, count, bytes)
+        return commitImport(destination, stats.fileCount, stats.unpackedBytes)
     }
 
     /**
