@@ -3,15 +3,18 @@ package com.matrix.gtasan
 import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
-import android.opengl.Matrix
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Continuous OpenGL ES 2.0 renderer bootstrap. This is a diagnostic scene, not GTA gameplay. */
+/**
+ * Diagnostic OpenGL ES scene rendered to a low-resolution framebuffer and
+ * upscaled to the full device surface. This is a render-path test, not GTA gameplay.
+ */
 class LosSantosGLView(context: Context) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(2)
@@ -24,9 +27,24 @@ class LosSantosGLView(context: Context) : GLSurfaceView(context) {
         private var program = 0
         private var position = 0
         private var color = 0
+        private var textureProgram = 0
+        private var texturePosition = 0
+        private var textureUv = 0
+        private var textureSampler = 0
+        private var framebuffer = 0
+        private var colorTexture = 0
+        private var surfaceWidth = 1
+        private var surfaceHeight = 1
+        private var targetWidth = 640
+        private var targetHeight = 360
         private var phase = 0f
-        private val vertices: FloatBuffer = ByteBuffer.allocateDirect(12 * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+
+        private val vertices: FloatBuffer = floatBuffer(floatArrayOf(
+            -1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f
+        ))
+        private val uvs: FloatBuffer = floatBuffer(floatArrayOf(
+            0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f
+        ))
 
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             GLES20.glClearColor(0.08f, 0.02f, 0.16f, 1f)
@@ -34,49 +52,130 @@ class LosSantosGLView(context: Context) : GLSurfaceView(context) {
                 "attribute vec2 aPosition; void main(){ gl_Position=vec4(aPosition,0.0,1.0); }")
             val fragmentShader = compile(GLES20.GL_FRAGMENT_SHADER,
                 "precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor=uColor; }")
-            program = GLES20.glCreateProgram()
-            GLES20.glAttachShader(program, vertexShader)
-            GLES20.glAttachShader(program, fragmentShader)
-            GLES20.glLinkProgram(program)
+            program = link(vertexShader, fragmentShader)
             position = GLES20.glGetAttribLocation(program, "aPosition")
             color = GLES20.glGetUniformLocation(program, "uColor")
+
+            val textureVertex = compile(GLES20.GL_VERTEX_SHADER,
+                "attribute vec2 aPosition; attribute vec2 aUv; varying vec2 vUv; void main(){ vUv=aUv; gl_Position=vec4(aPosition,0.0,1.0); }")
+            val textureFragment = compile(GLES20.GL_FRAGMENT_SHADER,
+                "precision mediump float; varying vec2 vUv; uniform sampler2D uTexture; void main(){ gl_FragColor=texture2D(uTexture,vUv); }")
+            textureProgram = link(textureVertex, textureFragment)
+            texturePosition = GLES20.glGetAttribLocation(textureProgram, "aPosition")
+            textureUv = GLES20.glGetAttribLocation(textureProgram, "aUv")
+            textureSampler = GLES20.glGetUniformLocation(textureProgram, "uTexture")
         }
 
         private fun compile(type: Int, source: String): Int {
             val shader = GLES20.glCreateShader(type)
             GLES20.glShaderSource(shader, source)
             GLES20.glCompileShader(shader)
+            val status = IntArray(1)
+            GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
+            if (status[0] == 0) {
+                val message = GLES20.glGetShaderInfoLog(shader)
+                GLES20.glDeleteShader(shader)
+                throw IllegalStateException("Shader compilation failed: $message")
+            }
             return shader
         }
 
-        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-            GLES20.glViewport(0, 0, width, height)
-            NativeEngine.onSurfaceChanged(width, height)
+        private fun link(vertex: Int, fragment: Int): Int {
+            val result = GLES20.glCreateProgram()
+            GLES20.glAttachShader(result, vertex)
+            GLES20.glAttachShader(result, fragment)
+            GLES20.glLinkProgram(result)
+            val status = IntArray(1)
+            GLES20.glGetProgramiv(result, GLES20.GL_LINK_STATUS, status, 0)
+            if (status[0] == 0) {
+                val message = GLES20.glGetProgramInfoLog(result)
+                GLES20.glDeleteProgram(result)
+                throw IllegalStateException("Program link failed: $message")
+            }
+            GLES20.glDeleteShader(vertex)
+            GLES20.glDeleteShader(fragment)
+            return result
         }
 
-        private fun rect(left: Float, bottom: Float, right: Float, top: Float, r: Float, g: Float, b: Float) {
+        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            surfaceWidth = width.coerceAtLeast(1)
+            surfaceHeight = height.coerceAtLeast(1)
+            // Keep the device aspect ratio while limiting the internal height to 360 px.
+            targetHeight = 360
+            targetWidth = (targetHeight.toFloat() * surfaceWidth / surfaceHeight)
+                .roundToInt().coerceIn(320, 960)
+            createFramebuffer()
+            NativeEngine.onSurfaceChanged(surfaceWidth, surfaceHeight)
+        }
+
+        private fun createFramebuffer() {
+            if (framebuffer != 0) GLES20.glDeleteFramebuffers(1, intArrayOf(framebuffer), 0)
+            if (colorTexture != 0) GLES20.glDeleteTextures(1, intArrayOf(colorTexture), 0)
+
+            val textures = IntArray(1)
+            GLES20.glGenTextures(1, textures, 0)
+            colorTexture = textures[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, colorTexture)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA,
+                targetWidth, targetHeight, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
+
+            val buffers = IntArray(1)
+            GLES20.glGenFramebuffers(1, buffers, 0)
+            framebuffer = buffers[0]
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, framebuffer)
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                GLES20.GL_TEXTURE_2D, colorTexture, 0)
+            val status = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER)
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            if (status != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+                throw IllegalStateException("Low-resolution framebuffer is incomplete: $status")
+            }
+        }
+
+        private fun rect(left: Float, bottom: Float, right: Float, top: Float,
+                         r: Float, g: Float, b: Float) {
             val data = floatArrayOf(left,bottom, right,bottom, left,top, right,top)
-            vertices.clear(); vertices.put(data); vertices.position(0)
+            val buffer = floatBuffer(data)
             GLES20.glUseProgram(program)
             GLES20.glEnableVertexAttribArray(position)
-            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, vertices)
+            GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, buffer)
             GLES20.glUniform4f(color, r, g, b, 1f)
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             GLES20.glDisableVertexAttribArray(position)
         }
 
+        private fun drawUpscaledTexture() {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+            GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            GLES20.glUseProgram(textureProgram)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, colorTexture)
+            GLES20.glUniform1i(textureSampler, 0)
+            GLES20.glEnableVertexAttribArray(texturePosition)
+            GLES20.glVertexAttribPointer(texturePosition, 2, GLES20.GL_FLOAT, false, 0, vertices)
+            GLES20.glEnableVertexAttribArray(textureUv)
+            GLES20.glVertexAttribPointer(textureUv, 2, GLES20.GL_FLOAT, false, 0, uvs)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GLES20.glDisableVertexAttribArray(texturePosition)
+            GLES20.glDisableVertexAttribArray(textureUv)
+        }
+
         override fun onDrawFrame(gl: GL10?) {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, framebuffer)
+            GLES20.glViewport(0, 0, targetWidth, targetHeight)
             phase += 0.008f
             val glow = (sin(phase.toDouble()).toFloat() + 1f) * 0.5f
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-            // Sunset sky bands.
             rect(-1f,-1f,1f,1f,0.28f,0.025f,0.32f)
             rect(-1f,-1f,1f,0.05f,0.95f,0.20f,0.07f)
             rect(-1f,-1f,1f,-0.42f,0.12f,0.025f,0.18f)
-            // Sun glow and sun disk.
             rect(-0.34f,0.10f,0.34f,0.78f,1f,0.30f + glow*0.12f,0.10f)
             rect(-0.27f,0.17f,0.27f,0.71f,1f,0.72f,0.24f)
-            // Stylized Los Santos skyline.
             rect(-0.95f,-0.55f,-0.78f,0.02f,0.12f,0.08f,0.25f)
             rect(-0.72f,-0.55f,-0.54f,0.28f,0.10f,0.07f,0.23f)
             rect(-0.48f,-0.55f,-0.31f,0.10f,0.16f,0.08f,0.27f)
@@ -85,9 +184,15 @@ class LosSantosGLView(context: Context) : GLSurfaceView(context) {
             rect(0.22f,-0.55f,0.39f,0.33f,0.10f,0.06f,0.22f)
             rect(0.46f,-0.55f,0.64f,0.12f,0.16f,0.07f,0.25f)
             rect(0.70f,-0.55f,0.91f,0.25f,0.11f,0.06f,0.22f)
-            // Road / foreground.
             rect(-1f,-1f,1f,-0.57f,0.035f,0.025f,0.07f)
             rect(-0.06f,-0.98f,0.06f,-0.62f,1f,0.62f,0.18f)
+            drawUpscaledTexture()
+        }
+
+        companion object {
+            private fun floatBuffer(values: FloatArray): FloatBuffer =
+                ByteBuffer.allocateDirect(values.size * 4)
+                    .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(values); position(0) }
         }
     }
 }
