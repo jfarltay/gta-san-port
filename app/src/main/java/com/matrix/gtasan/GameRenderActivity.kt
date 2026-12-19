@@ -3,6 +3,7 @@ package com.matrix.gtasan
 import android.app.Activity
 import android.os.Bundle
 import android.view.View
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -25,6 +26,10 @@ class GameRenderActivity : Activity() {
         immersive()
         scene = LosSantosGLView(this)
         val frame = FrameLayout(this)
+        frame.setOnTouchListener { _, event ->
+            NativeEngine.onTouch(event.actionMasked, event.x, event.y)
+            true
+        }
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         val status = TextView(this).apply {
             text = "GTA SAN • OpenGL ES 2.0 renderer test\nDiagnostic scene only — game engine not integrated"
