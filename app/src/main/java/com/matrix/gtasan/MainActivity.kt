@@ -22,6 +22,9 @@ class MainActivity : Activity() {
     private var language = "en"
     private lateinit var heroArt: ImageView
     private lateinit var gameDataStatus: TextView
+    private lateinit var folderImportButton: Button
+    private lateinit var zipImportButton: Button
+    private var importInProgress = false
     private fun tr(key: String): String {
         val all = mapOf(
             "ar" to mapOf("title" to "GTA SAN", "subtitle" to "نسخة أندرويد • الرسومات والأداء", "language" to "اللغة", "presets" to "إعدادات الرسومات", "choose" to "اختر جودة الرسومات", "resolution" to "دقة العرض", "output" to "دقة الشاشة", "scale" to "مقياس التصيير", "fps" to "معدل الإطارات والسلاسة", "cap" to "حد معدل الإطارات", "advanced" to "إعدادات الرسومات المتقدمة", "game" to "ملفات اللعبة", "folder" to "استيراد مجلد", "zip" to "استيراد ZIP", "play" to "ابدأ اللعبة • المحرك قيد الدمج", "about" to "المحرك غير مدمج بعد"),
@@ -176,8 +179,26 @@ class MainActivity : Activity() {
         gameDataStatus = label("GAME DATA: Not imported", 12f, Color.rgb(255, 205, 90), true)
         importCard.addView(gameDataStatus)
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
-        importRow.addView(Button(this).apply { text = tr("folder"); setOnClickListener { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 71) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        importRow.addView(Button(this).apply { text = tr("zip"); setOnClickListener { val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "application/zip"; addCategory(Intent.CATEGORY_OPENABLE) }; startActivityForResult(i, 72) } }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        folderImportButton = Button(this).apply {
+            text = tr("folder")
+            setOnClickListener {
+                if (!importInProgress) startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 71)
+            }
+        }
+        zipImportButton = Button(this).apply {
+            text = tr("zip")
+            setOnClickListener {
+                if (!importInProgress) {
+                    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        type = "application/zip"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                    startActivityForResult(i, 72)
+                }
+            }
+        }
+        importRow.addView(folderImportButton, LinearLayout.LayoutParams(0, dp(52), 1f))
+        importRow.addView(zipImportButton, LinearLayout.LayoutParams(0, dp(52), 1f))
         val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
         content.addView(Button(this).apply { text = tr("play"); setOnClickListener { startActivity(Intent(this@MainActivity, GameRenderActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(58)))
@@ -240,7 +261,11 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data?.data == null) return
         val uri = data.data!!
-        gameDataStatus.text = "GAME DATA: Importing..."
+        if (importInProgress) return
+        importInProgress = true
+        folderImportButton.isEnabled = false
+        zipImportButton.isEnabled = false
+        gameDataStatus.text = "GAME DATA: Importing... Please wait"
         Thread {
             val result = try {
                 when (requestCode) {
@@ -252,6 +277,9 @@ class MainActivity : Activity() {
                 "Import failed: ${error.message ?: error.javaClass.simpleName}"
             }
             runOnUiThread {
+                importInProgress = false
+                folderImportButton.isEnabled = true
+                zipImportButton.isEnabled = true
                 gameDataStatus.text = "GAME DATA: " + result
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
             }
