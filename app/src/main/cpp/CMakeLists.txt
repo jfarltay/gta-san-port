@@ -5,6 +5,7 @@ add_library(
     gtasan_native
     SHARED
     native_bridge.cpp
+    android_host.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
