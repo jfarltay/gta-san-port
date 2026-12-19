@@ -40,6 +40,7 @@ void render_loop() {
             if (probe) ANativeWindow_release(probe);
             if (egl_ready) {
                 android_egl::destroy();
+                android_host::set_gl_context_ready(false);
                 egl_ready = false;
                 active_generation = 0;
             }
@@ -49,6 +50,7 @@ void render_loop() {
 
         if (egl_ready && generation != active_generation) {
             android_egl::destroy();
+            android_host::set_gl_context_ready(false);
             egl_ready = false;
             active_generation = 0;
         }
@@ -63,6 +65,7 @@ void render_loop() {
                 continue;
             }
             egl_ready = true;
+            android_host::set_gl_context_ready(true);
             active_generation = generation;
         }
 
@@ -81,6 +84,7 @@ void render_loop() {
     }
 
     if (egl_ready) android_egl::destroy();
+    android_host::set_gl_context_ready(false);
     {
         std::lock_guard<std::mutex> lock(worker_mutex);
         running = false;
