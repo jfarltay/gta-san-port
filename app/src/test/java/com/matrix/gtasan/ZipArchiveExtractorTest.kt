@@ -100,6 +100,56 @@ class ZipArchiveExtractorTest {
         assertTrue(File(destination, "folder/a.txt").isFile)
     }
 
+    @Test
+    fun rejectsCorruptedStoredEntryAndCleansPartialExtraction() {
+        val destination = temporaryFolder.newFolder("corrupt-crc")
+        val archive = storedArchive("game/data.bin", "payload")
+        val corrupted = archive.copyOf()
+        val nameLength = (corrupted[26].toInt() and 0xff) or
+            ((corrupted[27].toInt() and 0xff) shl 8)
+        val extraLength = (corrupted[28].toInt() and 0xff) or
+            ((corrupted[29].toInt() and 0xff) shl 8)
+        val dataOffset = 30 + nameLength + extraLength
+        corrupted[dataOffset] = (corrupted[dataOffset].toInt() xor 0x01).toByte()
+
+        try {
+            ZipArchiveExtractor.extract(ByteArrayInputStream(corrupted), destination)
+            throw AssertionError("Expected corrupted ZIP entry to be rejected")
+        } catch (_: java.util.zip.ZipException) {
+            // CRC mismatch is expected.
+        }
+
+        assertTrue(destination.listFiles()?.isEmpty() == true)
+    }
+
+    @Test
+    fun rejectsNonZipInputAndLeavesStagingEmpty() {
+        val destination = temporaryFolder.newFolder("not-a-zip")
+        try {
+            ZipArchiveExtractor.extract(
+                ByteArrayInputStream("not a zip archive".toByteArray()),
+                destination
+            )
+            throw AssertionError("Expected non-ZIP input to be rejected")
+        } catch (_: IllegalStateException) {
+            // Expected.
+        }
+        assertTrue(destination.listFiles()?.isEmpty() == true)
+    }
+
+    @Test
+    fun rejectsNonEmptyDestinationBeforeExtraction() {
+        val destination = temporaryFolder.newFolder("not-empty")
+        File(destination, "keep.txt").writeText("keep")
+        try {
+            ZipArchiveExtractor.extract(ByteArrayInputStream(archive("a.txt" to "a")), destination)
+            throw AssertionError("Expected non-empty staging folder to be rejected")
+        } catch (_: IllegalStateException) {
+            // Expected; existing files must not be touched.
+        }
+        assertEquals("keep", File(destination, "keep.txt").readText())
+    }
+
     private fun assertRejected(destination: File, entries: List<Pair<String, String>>) {
         try {
             ZipArchiveExtractor.extract(ByteArrayInputStream(archive(*entries.toTypedArray())), destination)
@@ -122,6 +172,24 @@ class ZipArchiveExtractorTest {
                 zip.write(content.toByteArray())
                 zip.closeEntry()
             }
+        }
+        return output.toByteArray()
+    }
+
+    private fun storedArchive(name: String, content: String): ByteArray {
+        val data = content.toByteArray()
+        val crc = java.util.zip.CRC32().apply { update(data) }.value
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            val entry = ZipEntry(name).apply {
+                method = ZipEntry.STORED
+                size = data.size.toLong()
+                compressedSize = data.size.toLong()
+                this.crc = crc
+            }
+            zip.putNextEntry(entry)
+            zip.write(data)
+            zip.closeEntry()
         }
         return output.toByteArray()
     }
