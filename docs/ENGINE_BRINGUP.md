@@ -88,3 +88,12 @@ Next gate: implement this EGL adapter against the verified upstream loader
 and Android lifecycle contract, then compile it with the NDK before adding
 the upstream renderer source list. No renderer source compile or gameplay is
 claimed in this phase.
+
+
+## Dedicated Android EGL render worker — phase 8
+
+The render Activity now uses a plain Android SurfaceView instead of GLSurfaceView, removing the Java-managed EGL context from the game surface. A dedicated native worker thread owns the EGL context from creation through destruction. It polls the host's resume state and surface-generation counter, recreates EGL after surface replacement, and tears it down on pause or worker shutdown on the same owner thread. The JNI lifecycle bridge starts and stops that worker, and CMake includes the worker source.
+
+The worker currently clears the GLES2 framebuffer to a diagnostic background and presents it; this validates the native EGL ownership path only. It is not the GTA renderer, and no gameplay, game asset loading, or upstream renderer integration is claimed. The previous Java diagnostic LosSantosGLView source remains in the project but is no longer attached by GameRenderActivity.
+
+The next gate is to verify the Android NDK build and lifecycle behavior on CI, then add a small native GLES2 diagnostic scene and runtime error reporting before attempting to compile the pinned upstream renderer units.
