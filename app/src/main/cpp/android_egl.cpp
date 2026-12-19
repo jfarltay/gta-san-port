@@ -1,0 +1,183 @@
+#include "android_egl.h"
+
+#include <EGL/eglext.h>
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+
+namespace gtasan::android_egl {
+namespace {
+std::mutex state_mutex;
+EGLDisplay display = EGL_NO_DISPLAY;
+EGLConfig config = nullptr;
+EGLContext context = EGL_NO_CONTEXT;
+EGLSurface surface = EGL_NO_SURFACE;
+ANativeWindow* native_window = nullptr;
+int surface_width = 0;
+int surface_height = 0;
+int refresh_hz = 0;
+char error_text[192] = "EGL not initialized";
+
+void set_error(const char* operation) {
+    const EGLint code = eglGetError();
+    std::snprintf(error_text, sizeof(error_text), "%s failed (EGL error 0x%04x)",
+                  operation, static_cast<unsigned>(code));
+}
+
+void reset_locked() {
+    if (display != EGL_NO_DISPLAY) {
+        // The caller must have released this context on its owning thread.
+        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
+        if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
+        eglTerminate(display);
+    }
+    if (native_window) ANativeWindow_release(native_window);
+    display = EGL_NO_DISPLAY;
+    config = nullptr;
+    context = EGL_NO_CONTEXT;
+    surface = EGL_NO_SURFACE;
+    native_window = nullptr;
+    surface_width = surface_height = refresh_hz = 0;
+}
+
+}  // namespace
+
+bool create(ANativeWindow* window) {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    reset_locked();
+    if (!window) {
+        std::snprintf(error_text, sizeof(error_text), "no Android native window");
+        return false;
+    }
+    ANativeWindow_acquire(window);
+    native_window = window;
+
+    display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) {
+        set_error("eglInitialize");
+        reset_locked();
+        return false;
+    }
+
+    const EGLint attributes[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
+        EGL_NONE
+    };
+    EGLint count = 0;
+    if (!eglChooseConfig(display, attributes, &config, 1, &count) || count < 1) {
+        set_error("eglChooseConfig");
+        reset_locked();
+        return false;
+    }
+
+    const EGLint format_attr[] = {EGL_NATIVE_VISUAL_ID, EGL_NONE};
+    EGLint visual = 0;
+    if (!eglGetConfigAttrib(display, config, EGL_NATIVE_VISUAL_ID, &visual)) {
+        set_error("eglGetConfigAttrib");
+        reset_locked();
+        return false;
+    }
+    (void)format_attr;
+    ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
+
+    const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+    context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr);
+    if (context == EGL_NO_CONTEXT) {
+        set_error("eglCreateContext");
+        reset_locked();
+        return false;
+    }
+
+    surface = eglCreateWindowSurface(display, config, window, nullptr);
+    if (surface == EGL_NO_SURFACE) {
+        set_error("eglCreateWindowSurface");
+        reset_locked();
+        return false;
+    }
+    if (!eglMakeCurrent(display, surface, surface, context)) {
+        set_error("eglMakeCurrent");
+        reset_locked();
+        return false;
+    }
+
+    EGLint w = 0, h = 0;
+    eglQuerySurface(display, surface, EGL_WIDTH, &w);
+    eglQuerySurface(display, surface, EGL_HEIGHT, &h);
+    surface_width = std::max(0, static_cast<int>(w));
+    surface_height = std::max(0, static_cast<int>(h));
+    EGLint rate = 0;
+    if (eglGetConfigAttrib(display, config, EGL_MAX_PBUFFER_WIDTH, &rate)) {
+        (void)rate;
+    }
+    refresh_hz = 0; // Android display refresh is supplied by the Java host.
+    std::snprintf(error_text, sizeof(error_text), "EGL ES2 context ready");
+    return true;
+}
+
+bool make_current(bool current) {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    if (display == EGL_NO_DISPLAY || context == EGL_NO_CONTEXT) {
+        std::snprintf(error_text, sizeof(error_text), "EGL context is not created");
+        return false;
+    }
+    const EGLBoolean ok = current
+        ? eglMakeCurrent(display, surface, surface, context)
+        : eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (!ok) set_error("eglMakeCurrent");
+    return ok == EGL_TRUE;
+}
+
+bool swap(bool vsync) {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    if (display == EGL_NO_DISPLAY || surface == EGL_NO_SURFACE) return false;
+    eglSwapInterval(display, vsync ? 1 : 0);
+    if (!eglSwapBuffers(display, surface)) {
+        set_error("eglSwapBuffers");
+        return false;
+    }
+    return true;
+}
+
+void drawable_size(int* width, int* height) {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    if (width) *width = surface_width;
+    if (height) *height = surface_height;
+    if (display != EGL_NO_DISPLAY && surface != EGL_NO_SURFACE) {
+        EGLint w = 0, h = 0;
+        if (eglQuerySurface(display, surface, EGL_WIDTH, &w) &&
+            eglQuerySurface(display, surface, EGL_HEIGHT, &h)) {
+            surface_width = std::max(0, static_cast<int>(w));
+            surface_height = std::max(0, static_cast<int>(h));
+            if (width) *width = surface_width;
+            if (height) *height = surface_height;
+        }
+    }
+}
+
+void* get_proc_address(const char* name) {
+    if (!name) return nullptr;
+    return reinterpret_cast<void*>(eglGetProcAddress(name));
+}
+
+int refresh_rate_hz() { return refresh_hz; }
+
+void destroy() {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    reset_locked();
+    std::snprintf(error_text, sizeof(error_text), "EGL resources destroyed");
+}
+
+const char* last_error() { return error_text; }
+
+bool ready() {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    return display != EGL_NO_DISPLAY && context != EGL_NO_CONTEXT &&
+           surface != EGL_NO_SURFACE;
+}
+
+}  // namespace gtasan::android_egl
