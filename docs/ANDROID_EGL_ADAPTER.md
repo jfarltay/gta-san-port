@@ -14,12 +14,14 @@ This is an independently buildable adapter layer, not yet wired into
 `android_host` or the upstream RenderWare platform contract. The JNI bridge
 remains unchanged. No upstream renderer sources are compiled by this change.
 
-The renderer must call `make_current(false)` on the thread currently owning
-the context before another thread calls `make_current(true)`. Surface/context
-destruction must be coordinated with the render thread; do not destroy EGL
-resources while renderer work may still be using them. The current adapter
-does not itself implement the full pause/resume and surface-replacement
-handshake.
+The adapter records the thread that creates the context. `make_current`,
+`swap`, replacement via `create`, and `destroy` are restricted to that owner
+thread; calls from another thread fail instead of attempting unsafe EGL
+teardown. The renderer must call `make_current(false)` on the owner thread
+before relinquishing the context. Surface/context destruction must still be
+coordinated with the render thread; do not destroy EGL resources while
+renderer work may still be using them. The current adapter does not itself
+implement the full pause/resume and surface-replacement handshake.
 
 The refresh-rate function currently returns 0 because the Android Java host
 does not yet pass a verified display refresh rate. GL procedure lookup is
