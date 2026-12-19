@@ -151,17 +151,30 @@ class GameRenderActivity : Activity() {
                     active.addAll(pressedPointers.values.filter { it != 0 })
                     sendInput()
                 }
-                MotionEvent.ACTION_CANCEL -> {
-                    pointer = -1
-                    dx = 0f
-                    dy = 0f
-                    pressedPointers.clear()
-                    active.clear()
-                    sendInput()
-                }
+                MotionEvent.ACTION_CANCEL -> clearAllControls()
             }
             invalidate()
             return true
+        }
+
+        private fun clearAllControls() {
+            pointer = -1
+            dx = 0f
+            dy = 0f
+            pressedPointers.clear()
+            active.clear()
+            sendInput(0f, 0f)
+            invalidate()
+        }
+
+        override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+            super.onWindowFocusChanged(hasWindowFocus)
+            if (!hasWindowFocus) clearAllControls()
+        }
+
+        override fun onDetachedFromWindow() {
+            clearAllControls()
+            super.onDetachedFromWindow()
         }
 
         private fun updateStick(x: Float, y: Float) {
