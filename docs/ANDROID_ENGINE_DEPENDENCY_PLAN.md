@@ -8,6 +8,8 @@ This document turns the upstream `Almamu/sa_modern` Linux build into an Android-
 
 Reviewed upstream snapshot: `31319d32a8189b4870c819669834ed42b75c428a` (GPL-3.0). The upstream README states that the game is not included and a compatible user-owned PC 1.0 game folder is required.
 
+Exact upstream source and submodule revisions are recorded in [`config/sa_modern.lock`](../config/sa_modern.lock). The four gitlink commits were read from the reviewed upstream Git tree; branch names are not used as pins.
+
 ## Dependency map
 
 | Upstream component | Linux port use | Android decision | Initial milestone |
@@ -40,7 +42,7 @@ The next engine work must consume this boundary rather than importing Linux's SD
 1. Keep the Android target in its own CMake directory/target. Do not point Gradle at `port/linux/CMakeLists.txt` or simply set `GTASA_PORT_ARCH=aarch64`.
 2. Preserve upstream's distinct language modes: the Linux target compiles most legacy game code as GNU C++98 with no exceptions/RTTI, while renderer and selected dependencies use newer standards. Android must match the source-specific requirements rather than applying C++17 globally.
 3. Preserve upstream compile definitions, include ordering, patched third-party source generation and platform-unit exclusions. These affect compatibility and must be derived from the pinned source snapshot.
-4. Pin all four declared submodules to their recorded gitlink commits: `scm/compiler`, `scm/sources`, `datafiles/sources`, and `thirdparty/gtasamf`. A source archive without those exact dependencies is incomplete.
+4. Pin all four declared submodules to the exact gitlink commits in `config/sa_modern.lock`. A source archive without those exact dependencies is incomplete.
 5. Do not import Linux-only headers, pkg-config host paths, Linux shared libraries, SDL window glue, or host-built binaries into the Android ABI.
 6. Keep Rockstar executables, game data, audio, textures and other proprietary assets out of the repository and APK. The user selects their own compatible PC 1.0 game folder.
 7. Retain GPL-3.0 notices and provide the corresponding source and modifications when distributing a derivative.
@@ -75,4 +77,4 @@ The next engine work must consume this boundary rather than importing Linux's SD
 
 ## Acceptance criteria for the next code change
 
-The next code change should be a source-integrity and submodule-pin audit, not a broad engine import. It must record each submodule's exact commit and fail clearly if a required source tree is absent. CI must continue to build the existing ARM64 launcher while that audit is added.
+The next code change should verify the lock file's structure and report missing/mismatched submodule checkouts clearly. It must not download or execute unreviewed code. CI must continue to build the existing ARM64 launcher while that audit is added.
