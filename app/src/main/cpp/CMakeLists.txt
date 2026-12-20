@@ -108,6 +108,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/matfx/mbr/effectPipesMBR.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/skin2/mbr/skinmbr.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/skin2/mbr/x86matbl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/src/pipe/p2/mbr/nodeOpenGLSubmitNoLight.cpp"
     foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
         if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
             message(FATAL_ERROR
@@ -185,6 +186,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/matfx/mbr/effectPipesMBR.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/skin2/mbr/skinmbr.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/plugin/skin2/mbr/x86matbl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/src/pipe/p2/mbr/nodeOpenGLSubmitNoLight.cpp"
         PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
     message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
