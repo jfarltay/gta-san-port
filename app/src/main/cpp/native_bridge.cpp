@@ -3,6 +3,7 @@
 
 #include "android_host.h"
 #include "android_render_worker.h"
+#include "game_data_mount.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
@@ -47,4 +48,19 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_setSurface(JNIEnv* env, jobject, jobject surface) {
     ANativeWindow* next = surface ? ANativeWindow_fromSurface(env, surface) : nullptr;
     gtasan::android_host::replace_surface(next);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_matrix_gtasan_NativeEngine_mountGameData(JNIEnv* env, jobject, jstring path) {
+    if (path == nullptr) return JNI_FALSE;
+    const char* chars = env->GetStringUTFChars(path, nullptr);
+    if (chars == nullptr) return JNI_FALSE;
+    const bool mounted = gtasan::game_data_mount::mount(chars);
+    env->ReleaseStringUTFChars(path, chars);
+    return mounted ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_unmountGameData(JNIEnv*, jobject) {
+    gtasan::game_data_mount::unmount();
 }
