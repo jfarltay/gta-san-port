@@ -157,7 +157,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
     set(GTASAN_RQ_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/gtasan_rq")
     file(MAKE_DIRECTORY "${GTASAN_RQ_GENERATED_DIR}")
     file(WRITE "${GTASAN_RQ_GENERATED_DIR}/rq_backends.h"
-        "// Generated for the Android compile-only GLES2 backend gate.\\n#define GTASA_RQ_BACKENDS RQ_BACKEND(\\"gles2\\", gles2_)\\n")
+        "// Generated for the Android compile-only GLES2 backend gate.\n#define GTASA_RQ_BACKENDS RQ_BACKEND(\"gles2\", gles2_)\n")
 
     add_library(gtasan_upstream_rq_dispatch OBJECT "${GTASAN_RQ_DIR}/RQBackend.cpp")
     target_compile_features(gtasan_upstream_rq_dispatch PRIVATE cxx_std_11)
