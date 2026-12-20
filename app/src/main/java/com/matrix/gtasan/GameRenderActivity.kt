@@ -44,6 +44,7 @@ class GameRenderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         immersive()
+        NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
         scene = SurfaceView(this)
         scene.holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         scene.holder.addCallback(object : SurfaceHolder.Callback {
