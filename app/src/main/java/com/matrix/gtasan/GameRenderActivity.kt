@@ -58,6 +58,8 @@ class GameRenderActivity : Activity() {
         status = TextView(this).apply {
             text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
+            maxLines = 4
+            setLineSpacing(2f, 1.05f)
             setTextColor(Color.WHITE)
             setPadding(18, 12, 18, 12)
             setBackgroundColor(0x88090018.toInt())
