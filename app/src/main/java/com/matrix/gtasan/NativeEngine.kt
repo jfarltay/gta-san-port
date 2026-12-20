@@ -13,6 +13,7 @@ object NativeEngine {
     external fun onSurfaceChanged(width: Int, height: Int)
     external fun onTouch(action: Int, x: Float, y: Float)
     external fun setVirtualInput(x: Float, y: Float, buttons: Int)
+    external fun setMotionInput(yawRate: Float, pitchRate: Float)
     external fun onAppResume()
     external fun onAppPause()
     external fun onGlContextChanged(ready: Boolean)
