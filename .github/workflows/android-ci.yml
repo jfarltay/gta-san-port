@@ -59,9 +59,10 @@ jobs:
           python3 tools/test_engine_services.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
-      - name: Build debug APK with upstream GLES2 compile slice
+      - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
+          GTASAN_BUILD_UPSTREAM_GAME_CORE: '1'
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
