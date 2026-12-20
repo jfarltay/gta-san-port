@@ -22,6 +22,12 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17")
+                if (System.getenv("GTASAN_BUILD_UPSTREAM_RENDERER_SLICE") == "1") {
+                    arguments += listOf(
+                        "-DGTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON",
+                        "-DGTASAN_SA_MODERN_ROOT=${rootProject.projectDir}/../sa_modern"
+                    )
+                }
             }
         }
     }
