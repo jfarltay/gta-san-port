@@ -202,6 +202,7 @@ class MainActivity : Activity() {
         val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
         content.addView(Button(this).apply { text = tr("play"); setOnClickListener { startActivity(Intent(this@MainActivity, GameRenderActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(58)))
+        content.addView(Button(this).apply { text = if (language == "ar") "إعدادات أزرار التحكم والجيروسكوب" else "TOUCH & GYROSCOPE CONTROLS"; setOnClickListener { startActivity(Intent(this@MainActivity, ControlsActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(54)))
         content.addView(label(tr("about"), 11f, Color.GRAY))
 
         // Independent native menu controls, no text baked into the background artwork.
