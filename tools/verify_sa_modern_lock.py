@@ -88,12 +88,18 @@ def verify_checkout(checkout: Path, upstream_commit: str, pins: dict[str, tuple[
             raise ValueError(f"{subpath}: .gitmodules URL is {url}, expected {expected_url}")
 
         submodule_dir = checkout / subpath
-        if (submodule_dir / ".git").exists() or (submodule_dir / "HEAD").exists():
+        # A recursive checkout must materialize every pinned submodule. Do not
+        # silently accept an empty directory or a missing worktree.
+        if not submodule_dir.is_dir():
+            raise ValueError(f"{subpath}: submodule worktree is missing")
+        try:
             actual_submodule = git(submodule_dir, "rev-parse", "HEAD")
-            if actual_submodule != expected_commit:
-                raise ValueError(
-                    f"{subpath}: checked-out commit is {actual_submodule}, expected {expected_commit}"
-                )
+        except subprocess.CalledProcessError as error:
+            raise ValueError(f"{subpath}: submodule is not initialized") from error
+        if actual_submodule != expected_commit:
+            raise ValueError(
+                f"{subpath}: checked-out commit is {actual_submodule}, expected {expected_commit}"
+            )
 
 
 def main() -> int:
