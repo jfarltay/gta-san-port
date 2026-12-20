@@ -115,8 +115,10 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
 
     add_library(gtasan_upstream_es2_renderer OBJECT ${GTASAN_ES2_SOURCES})
     target_compile_features(gtasan_upstream_es2_renderer PRIVATE cxx_std_17)
+    target_compile_definitions(gtasan_upstream_es2_renderer PRIVATE __int64="long long")
     target_include_directories(gtasan_upstream_es2_renderer PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
         "${GTASAN_SA_MODERN_ROOT}/src/Game"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes"
@@ -251,7 +253,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
             "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
             "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
             "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include")
-        target_compile_definitions(${GTASAN_CORE_TARGET} PRIVATE PLATFORM_LINUX NOASM)
+        target_compile_definitions(${GTASAN_CORE_TARGET} PRIVATE PLATFORM_LINUX NOASM __int64="long long")
         target_compile_options(${GTASAN_CORE_TARGET} PRIVATE
             -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti)
     endforeach()
