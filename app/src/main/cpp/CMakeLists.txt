@@ -139,6 +139,12 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         RQ_BACKEND_PREFIX=gles2_)
     target_compile_options(gtasan_upstream_es2_renderer PRIVATE
         -include "${GTASAN_RQ_DIR}/RQBackendNames.h")
+
+    # RenderQueue.cpp is shared dispatcher code, not a prefixed GLES2 backend unit.
+    # Keep its common RQBuffer member names unprefixed while backend units use gles2_.
+    set_source_files_properties(
+        "${GTASAN_RQ_DIR}/RenderQueue.cpp"
+        PROPERTIES COMPILE_OPTIONS "-URQ_BACKEND_PREFIX")
     # Match the upstream renderer's C++11 translation-unit mode for gl2toes2.
     # Match upstream's C++11 mode only for GL2-to-GLES2 compatibility units.
     set_source_files_properties(
