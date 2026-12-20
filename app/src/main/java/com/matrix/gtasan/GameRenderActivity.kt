@@ -118,11 +118,29 @@ class GameRenderActivity : Activity(), SensorEventListener {
         KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> 1 shl 0
         KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X -> 1 shl 1
         KeyEvent.KEYCODE_BUTTON_Y -> 1 shl 2
-        KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_SHIFT_LEFT -> 1 shl 3
-        KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_CTRL_LEFT -> 1 shl 4
+        KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_SHIFT_LEFT -> 1 shl 3
+        KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_CTRL_LEFT -> 1 shl 4
         KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_ENTER -> 1 shl 5
         KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BACK -> 1 shl 6
+        KeyEvent.KEYCODE_BUTTON_THUMBL -> 1 shl 7
+        KeyEvent.KEYCODE_BUTTON_THUMBR -> 1 shl 8
         else -> 0
+    }
+
+
+    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.source and android.view.InputDevice.SOURCE_JOYSTICK == android.view.InputDevice.SOURCE_JOYSTICK &&
+            event.action == MotionEvent.ACTION_MOVE) {
+            fun axis(axis: Int): Float {
+                val value = event.getAxisValue(axis)
+                return if (kotlin.math.abs(value) < 0.16f) 0f else value
+            }
+            val rightX = axis(MotionEvent.AXIS_Z).takeIf { it != 0f } ?: axis(MotionEvent.AXIS_RX)
+            val rightY = axis(MotionEvent.AXIS_RZ).takeIf { it != 0f } ?: axis(MotionEvent.AXIS_RY)
+            NativeEngine.setMotionInput(rightX, rightY)
+            return true
+        }
+        return super.onGenericMotionEvent(event)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
