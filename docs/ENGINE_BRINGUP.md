@@ -194,3 +194,24 @@ These sources are still built as an object-library compile gate only. They are n
 Added `engine_runtime.h/.cpp` as a dedicated Android-facing lifecycle contract with explicit host-ready, surface-ready, surface-lost, and stopped states. The native render worker now notifies this boundary when EGL is created, recreated, lost, and shut down, and forwards validated frame delta times. Native diagnostics expose the runtime boundary state.
 
 This is the first runtime integration seam, not the upstream game engine itself. It deliberately contains no game simulation, asset loading, RenderWare initialization, audio, or player input mapping. The app remains a diagnostic renderer and reports `engine=not-linked`. The next work must port the upstream platform services and call the actual game initialization/tick/render/shutdown entry points only after their dependencies and ownership are verified.
+
+
+## Android engine services and game-data handoff — phase 18
+
+This batch adds a first set of Android-facing services behind the engine boundary:
+
+1. A game-data mount service accepts only an existing directory, resolves it to a canonical path, bounds path length, and exposes mounted/unmounted state.
+2. JNI now mounts the app-private imported `filesDir/game-data` directory when the render Activity opens and can explicitly unmount it.
+3. The Kotlin native API declares the mount and unmount calls.
+4. Native host diagnostics report game-data mount state separately from engine linkage.
+5. A thread-safe input snapshot service stores normalized joystick axes, a masked button state, and an update sequence.
+6. Invalid non-finite input is rejected to neutral values; pause and runtime startup/shutdown reset input.
+7. A bounded 30 Hz fixed-step clock clamps long frame gaps, limits catch-up work, and reports interpolation.
+8. The runtime boundary advances that clock and counts fixed simulation ticks; no gameplay update is called yet.
+9. A graphics configuration service sanitizes output dimensions, frame cap, and render scale.
+10. The render worker consumes the configured FPS cap and render scale, with a non-zero viewport guard.
+11. The render Activity forwards saved resolution, scale, FPS, shadow and reflection preferences to native code.
+12. Native C++ host-side tests exercise input bounds, NaN handling, reset behavior, graphics setting bounds, fixed-step timing, and game-data mount/unmount.
+13. Android CI now runs these native service tests in addition to the runtime-boundary checks.
+
+The remaining settings for shadows/reflections are stored and transported but are not implemented by the diagnostic scene. Likewise, mounting the directory does not yet mean upstream asset archives are being parsed: the current upstream renderer source slice is still an opt-in compile-only object target and is not linked into the app. The app still draws the diagnostic pyramid. This phase establishes platform services and verified data handoff, not a playable GTA engine.
