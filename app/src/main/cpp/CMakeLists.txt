@@ -51,6 +51,9 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_pipes.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_custompipes.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomBuildingDNPipeline.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomBuildingPipeline.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomCarEnvMapPipeline.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQBuffer.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQDraw.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQMath.cpp"
@@ -110,6 +113,8 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
     target_include_directories(gtasan_upstream_es2_renderer PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/src"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
@@ -142,6 +147,9 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShaderCache.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_pipes.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_custompipes.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomBuildingDNPipeline.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomBuildingPipeline.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomCarEnvMapPipeline.cpp"
         PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
     message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
