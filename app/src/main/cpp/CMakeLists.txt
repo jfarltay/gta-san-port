@@ -264,8 +264,8 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_compile_options(gtasan_upstream_game_core PRIVATE
         -funsigned-char
         -D_stricmp=strcasecmp
-        -include strings.h
-        -include "${GTASAN_SA_MODERN_ROOT}/src/Game/precompiled.h")
+        "SHELL:-include strings.h"
+        "SHELL:-include ${GTASAN_SA_MODERN_ROOT}/src/Game/precompiled.h")
     target_compile_options(gtasan_upstream_renderware_core PRIVATE
         -std=gnu99)
 
