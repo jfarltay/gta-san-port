@@ -62,13 +62,6 @@ jobs:
               script11_source = script11_source.replace(anchor, task_car_include + "\n" + anchor)
               script11.write_text(script11_source)
           print("Patched script11.cpp: include TaskCar declarations for drive-route and enter-car tasks")
-          frontend = Path("sa_modern/src/Game/FrontEnd/Frontend_PC.cpp")
-          frontend_source = frontend.read_text()
-          if "strupr(" in frontend_source:
-              helper = """#include <ctype.h>\nstatic inline char *gtasan_strupr(char *value) {\n    if (value == nullptr) return value;\n    for (char *p = value; *p != '\\\\0'; ++p) *p = (char)toupper((unsigned char)*p);\n    return value;\n}\n"""
-              frontend_source = helper + frontend_source.replace("strupr(", "gtasan_strupr(")
-              frontend.write_text(frontend_source)
-          print("Patched Frontend_PC.cpp: provide portable Android implementation for strupr")
           PY
       - uses: actions/setup-java@v4
         with:
