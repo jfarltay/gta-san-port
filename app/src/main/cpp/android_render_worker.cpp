@@ -97,6 +97,7 @@ GLuint create_scene_program() {
 }
 
 void render_loop() {
+    android_host::set_render_stats(0, 0, 0);
     bool egl_ready = false;
     GLuint scene_program = 0;
     std::uint64_t active_generation = 0;
@@ -163,6 +164,7 @@ void render_loop() {
             const bool created = android_egl::create(window);
             ANativeWindow_release(window);
             if (!created) {
+                android_host::set_render_stats(0, 0, 0);
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 continue;
             }
@@ -173,6 +175,8 @@ void render_loop() {
             egl_ready = true;
             android_host::set_gl_context_ready(true);
             active_generation = generation;
+            frames_in_window = 0;
+            fps_window_start = std::chrono::steady_clock::now();
             glEnable(GL_DEPTH_TEST);
         }
 
@@ -226,6 +230,7 @@ void render_loop() {
     if (scene_program) glDeleteProgram(scene_program);
     if (egl_ready) android_egl::destroy();
     android_host::set_gl_context_ready(false);
+    android_host::set_render_stats(0, 0, 0);
     {
         std::lock_guard<std::mutex> lock(worker_mutex);
         running = false;
