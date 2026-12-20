@@ -37,16 +37,37 @@ class SaModernLockTests(unittest.TestCase):
                 load_lock(path)
 
     def test_checkout_verification_rejects_missing_submodule_worktree(self):
+        import subprocess
         from verify_sa_modern_lock import verify_checkout
 
         with tempfile.TemporaryDirectory() as directory:
             checkout = Path(directory)
-            # The verifier must reject a missing checkout before trying to
-            # inspect the submodule's HEAD.
+            subprocess.run(["git", "init", str(checkout)], check=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            (checkout / ".gitmodules").write_text(
+                '[submodule "compiler"]\\n'
+                '\\tpath = scm/compiler\\n'
+                '\\turl = https://github.com/Almamu/sa_script_compiler.git\\n',
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "-C", str(checkout), "add", ".gitmodules"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            subprocess.run(
+                ["git", "-C", str(checkout), "update-index", "--add", "--cacheinfo",
+                 "160000", "1" * 40, "scm/compiler"],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            subprocess.run(["git", "-C", str(checkout), "-c", "user.name=CI",
+                            "-c", "user.email=ci@example.invalid", "commit", "-m", "fixture"],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            upstream = subprocess.run(
+                ["git", "-C", str(checkout), "rev-parse", "HEAD"], check=True,
+                text=True, stdout=subprocess.PIPE,
+            ).stdout.strip()
             with self.assertRaisesRegex(ValueError, "worktree is missing"):
                 verify_checkout(
                     checkout,
-                    "0" * 40,
+                    upstream,
                     {"scm/compiler": (EXPECTED["scm/compiler"], "1" * 40)},
                 )
 
