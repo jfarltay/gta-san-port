@@ -2,7 +2,7 @@
 
 ## Pinned source
 
-This gate targets the pinned GLES2 render-queue translation units:
+This gate targets the pinned GLES2 render-queue backend, renderer glue, and shared queue translation units:
 
 - `RQES2ATCConversion.cpp`
 - `RQES2Buffer.cpp`
@@ -13,6 +13,8 @@ This gate targets the pinned GLES2 render-queue translation units:
 - `RQES2State.cpp`
 - `RQES2Texture.cpp`
 
+The same object target also compiles the platform glue files `port/linux/renderer/glue/rwmbr_gl.cpp` and `rwmbr_os.cpp`, plus shared render-queue files `RQBuffer.cpp`, `RQDraw.cpp`, `RQMath.cpp`, `RQTexture.cpp`, and `RenderQueue.cpp` under `port/linux/renderer/RWMBR/SDK/rq/`.
+
 All eight files are under `port/linux/renderer/RWMBR/SDK/rq/es2/`
 
 from `Almamu/sa_modern` revision
@@ -22,7 +24,7 @@ subject to the upstream license and notice requirements.
 
 ## Why this is the first slice
 
-These eight files form the GLES2 render-queue backend slice. They cover shader construction, shader state, buffers, textures and small conversion/debug helpers. They remain an object-library compile target only: the slice is not yet linked into the app, and it does not draw a game frame by itself.
+Together, the GLES2 files, renderer glue, and shared queue files form a broader compile-only slice. They cover shader construction/state, buffers, textures, queue commands, and the OS/render-queue boundary. They remain an object-library target only: they are not linked into the app and do not draw a game frame by themselves.
 
 The sources include renderer SDK, RenderWare, GL and OS-wrapper headers. Their include paths use the upstream source tree, RenderWare public headers, vendored GLAD headers, renderer SDK and OS wrapper directories. The Android
 host's GLES2 link remains separate from this compile-only object target.
@@ -34,8 +36,8 @@ The Android CMake project now has two opt-in settings:
 - `GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE` (default `OFF`);
 - `GTASAN_SA_MODERN_ROOT` (path to the pinned upstream checkout).
 
-When enabled, CMake checks that the exact source file exists and creates
-`gtasan_upstream_es2_shader_builder` as an object-library target. It does
+When enabled, CMake checks that every requested source file exists and creates
+`gtasan_upstream_es2_renderer` as an object-library target. It does
 not add the object to `gtasan_native`, so the existing JNI/EGL diagnostic
 host remains unchanged. A missing source path produces a clear configure
 error instead of silently skipping the requested compile.
@@ -46,12 +48,12 @@ The normal Android CI build still uses the default option (`OFF`), because
 the workflow does not currently check out the pinned upstream source and its
 submodules. A successful normal APK build therefore verifies that the new
 opt-in gate does not disturb the bootstrap; it does **not** verify compilation
-of the upstream shader builder.
+of the upstream renderer slice.
 
-The next gate is to provide the pinned upstream checkout to CI, enable this
-option in a separate compile job, and fix issues reported by the actual NDK
-compiler. Only after this object compiles should the next renderer source
-family be considered.
+The CI workflow now checks out the pinned upstream tree and enables this
+compile gate in the debug APK build. The next gate is to resolve compiler
+issues as the shared queue and glue coverage grows, then audit the remaining
+renderer driver and pipeline dependencies before attempting runtime linking.
 
 ## Not claimed
 
