@@ -5,6 +5,7 @@
 #include "android_render_worker.h"
 #include "game_data_mount.h"
 #include "engine_graphics_config.h"
+#include "engine_input.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
@@ -25,7 +26,13 @@ Java_com_matrix_gtasan_NativeEngine_onTouch(JNIEnv*, jobject, jint, jfloat, jflo
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_setVirtualInput(JNIEnv*, jobject, jfloat x, jfloat y, jint buttons) {
+    gtasan::engine_input::update(x, y, buttons);
     gtasan::android_host::set_virtual_input(x, y, buttons);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_setMotionInput(JNIEnv*, jobject, jfloat yawRate, jfloat pitchRate) {
+    gtasan::engine_input::update_motion(yawRate, pitchRate);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -36,6 +43,7 @@ Java_com_matrix_gtasan_NativeEngine_onAppResume(JNIEnv*, jobject) {
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppPause(JNIEnv*, jobject) {
+    gtasan::engine_input::reset();
     gtasan::android_host::on_pause();
     gtasan::android_render_worker::stop();
 }
