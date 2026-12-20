@@ -173,3 +173,10 @@ This remains compile-only coverage: none of these object files is linked into th
 The pinned compile-only GL2 compatibility slice now includes three additional translation units: `ImplArrays.cpp`, `ImplEnvMap.cpp`, and `ImplPCPipes.cpp`. These extend source coverage to stored vertex/index arrays and draw submission, environment-map and fog state, and PC-specific environment/specular pipeline constants. The units remain in the opt-in object target and use the upstream C++11 compile mode.
 
 This is not runtime integration. The renderer object target is still not linked into `gtasan_native`; the native app continues to run only its GLES2 diagnostic scene. The Android CI compile result is the next acceptance gate, after which the remaining shader implementation and render-target units can be audited individually.
+
+
+## Render-target and shader implementation compile expansion — phase 15
+
+The pinned opt-in GL2 compatibility compile slice now includes four additional upstream translation units: `EmuRenderTarget.cpp`, `ImplDebugging.cpp`, `ImplShader.cpp`, and `ImplShaderCache.cpp`. This extends compile coverage to render-target emulation, debug implementation hooks, shader implementation, and shader-cache implementation. They use the same upstream C++11 translation-unit compile settings as the other GL2 compatibility sources.
+
+The expanded source set remains compile-only and is not linked into `gtasan_native`. The next acceptance gate is the Android NDK CI result for these four units. Even if the build succeeds, this does not mean the GTA engine is linked or playable; renderer driver, pipeline, runtime dependencies, and Android-specific engine integration remain outstanding.
