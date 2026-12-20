@@ -13,7 +13,7 @@ This gate targets the pinned GLES2 render-queue backend, renderer glue, and shar
 - `RQES2State.cpp`
 - `RQES2Texture.cpp`
 
-The same object target now includes fifteen selected GL2 compatibility units from `port/linux/renderer/RWMBR/SDK/gl2toes2/`: `EmuMisc.cpp`, `EmuTextureUsage.cpp`, `EmuMatrices.cpp`, `EmuRenderState.cpp`, `EmuBufferReading.cpp`, `EmuImmRendering.cpp`, `EmuLighting.cpp`, `ImplState.cpp`, `EmuCustomShader.cpp`, `EmuDebug.cpp`, `ImplInternal.cpp`, `ImplSkinning.cpp`, `ImplArrays.cpp`, `ImplEnvMap.cpp`, and `ImplPCPipes.cpp`. They cover fixed-function emulation, custom shader state, debug toggles, internal shutdown hooks, skinning, stored vertex/index arrays, environment mapping, and PC-specific shader pipeline state; they are compile-only and are not linked into the Android app.
+The same object target now includes nineteen selected GL2 compatibility units from `port/linux/renderer/RWMBR/SDK/gl2toes2/`: `EmuMisc.cpp`, `EmuTextureUsage.cpp`, `EmuMatrices.cpp`, `EmuRenderState.cpp`, `EmuBufferReading.cpp`, `EmuImmRendering.cpp`, `EmuLighting.cpp`, `ImplState.cpp`, `EmuCustomShader.cpp`, `EmuDebug.cpp`, `ImplInternal.cpp`, `ImplSkinning.cpp`, `ImplArrays.cpp`, `ImplEnvMap.cpp`, and `ImplPCPipes.cpp`, plus `EmuRenderTarget.cpp`, `ImplDebugging.cpp`, `ImplShader.cpp`, and `ImplShaderCache.cpp`. They cover fixed-function emulation, custom shader state, debug toggles, internal shutdown hooks, skinning, stored vertex/index arrays, environment mapping, and PC-specific shader pipeline state; they are compile-only and are not linked into the Android app.
 
 The same object target also compiles the platform glue files `port/linux/renderer/glue/rwmbr_gl.cpp` and `rwmbr_os.cpp`, plus shared render-queue files `RQBuffer.cpp`, `RQDraw.cpp`, `RQMath.cpp`, `RQTexture.cpp`, and `RenderQueue.cpp` under `port/linux/renderer/RWMBR/SDK/rq/`.
 
@@ -46,7 +46,7 @@ error instead of silently skipping the requested compile.
 
 ## Current verification boundary
 
-The Android CI workflow checks out the pinned upstream tree and enables this compile gate in the debug APK build. The compile-only coverage currently includes eight GLES2 backend files, two renderer glue files, five shared render-queue files, and fifteen GL2 compatibility files. The next gate is to resolve compiler
+The Android CI workflow checks out the pinned upstream tree and enables this compile gate in the debug APK build. The compile-only coverage currently includes eight GLES2 backend files, two renderer glue files, five shared render-queue files, and nineteen GL2 compatibility files. The next gate is to resolve compiler
 issues as the shared queue and glue coverage grows, then audit the remaining
 renderer driver and pipeline dependencies before attempting runtime linking.
 
