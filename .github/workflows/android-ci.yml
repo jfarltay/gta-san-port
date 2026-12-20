@@ -18,6 +18,19 @@ jobs:
           ref: 31319d32a8189b4870c819669834ed42b75c428a
           path: sa_modern
           submodules: recursive
+      - name: Apply Android 64-bit compatibility patch to pinned source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          header = Path("sa_modern/src/Game/Core/dma.h")
+          source = header.read_text()
+          if "__int64" not in source:
+              raise SystemExit("Expected upstream dma.h __int64 declarations were not found")
+          header.write_text(source.replace("__int64", "long long"))
+          print("Patched dma.h: MSVC __int64 aliases now use portable C++ long long")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
