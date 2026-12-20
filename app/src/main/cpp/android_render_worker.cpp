@@ -2,6 +2,7 @@
 
 #include "android_egl.h"
 #include "android_host.h"
+#include "engine_runtime.h"
 
 #include <GLES2/gl2.h>
 #include <android/log.h>
@@ -97,6 +98,7 @@ GLuint create_scene_program() {
 }
 
 void render_loop() {
+    engine_runtime::on_host_ready();
     android_host::set_render_stats(0, 0, 0);
     bool egl_ready = false;
     GLuint scene_program = 0;
@@ -140,6 +142,7 @@ void render_loop() {
             if (egl_ready) {
                 if (scene_program) glDeleteProgram(scene_program);
                 scene_program = 0;
+                engine_runtime::on_surface_lost();
                 android_egl::destroy();
                 android_host::set_gl_context_ready(false);
                 egl_ready = false;
@@ -152,6 +155,7 @@ void render_loop() {
         if (egl_ready && generation != active_generation) {
             if (scene_program) glDeleteProgram(scene_program);
             scene_program = 0;
+            engine_runtime::on_surface_lost();
             android_egl::destroy();
             android_host::set_gl_context_ready(false);
             egl_ready = false;
@@ -178,6 +182,10 @@ void render_loop() {
             frames_in_window = 0;
             fps_window_start = std::chrono::steady_clock::now();
             glEnable(GL_DEPTH_TEST);
+            int surface_width = 0;
+            int surface_height = 0;
+            android_egl::drawable_size(&surface_width, &surface_height);
+            engine_runtime::on_surface_ready(surface_width, surface_height);
         }
 
         int width = 0;
@@ -203,6 +211,7 @@ void render_loop() {
         }
 
         if (!android_egl::swap(true)) {
+            engine_runtime::on_surface_lost();
             if (scene_program) glDeleteProgram(scene_program);
             scene_program = 0;
             android_egl::destroy();
@@ -211,6 +220,11 @@ void render_loop() {
             active_generation = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         } else {
+            const auto frame_now = std::chrono::steady_clock::now();
+            static auto previous_frame = frame_now;
+            const float delta_seconds = std::chrono::duration<float>(frame_now - previous_frame).count();
+            previous_frame = frame_now;
+            engine_runtime::on_frame(delta_seconds);
             ++frames_in_window;
             const auto now = std::chrono::steady_clock::now();
             const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - fps_window_start).count();
@@ -227,6 +241,7 @@ void render_loop() {
         }
     }
 
+    engine_runtime::shutdown();
     if (scene_program) glDeleteProgram(scene_program);
     if (egl_ready) android_egl::destroy();
     android_host::set_gl_context_ready(false);
