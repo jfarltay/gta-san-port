@@ -42,6 +42,16 @@ jobs:
               raise SystemExit("Expected exactly one IsCarSprayable case -2 sentinel in garages.cpp")
           garages.write_text(garage_source.replace(old_case, new_case))
           print("Patched garages.cpp: preserve the -2 model sentinel as uint32 0xFFFFFFFE")
+          seek = Path("sa_modern/src/Game/Task/TaskSeekEntity.h")
+          seek_source = seek.read_text()
+          include = '#include "TaskBasic.h"'
+          if include not in seek_source:
+              anchor = '#include "Task.h"\n'
+              if seek_source.count(anchor) != 1:
+                  raise SystemExit("Expected TaskSeekEntity.h Task.h include anchor exactly once")
+              seek_source = seek_source.replace(anchor, anchor + include + "\\n")
+              seek.write_text(seek_source)
+          print("Patched TaskSeekEntity.h: include TaskBasic declarations used by template bodies")
           PY
       - uses: actions/setup-java@v4
         with:
