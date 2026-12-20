@@ -45,9 +45,9 @@ class SaModernLockTests(unittest.TestCase):
             subprocess.run(["git", "init", str(checkout)], check=True,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             (checkout / ".gitmodules").write_text(
-                '[submodule "compiler"]\\n'
-                '\\tpath = scm/compiler\\n'
-                '\\turl = https://github.com/Almamu/sa_script_compiler.git\\n',
+                '[submodule "compiler"]\n'
+                '\tpath = scm/compiler\n'
+                '\turl = https://github.com/Almamu/sa_script_compiler.git\n',
                 encoding="utf-8",
             )
             subprocess.run(["git", "-C", str(checkout), "add", ".gitmodules"],
