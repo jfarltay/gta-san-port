@@ -19,6 +19,7 @@ import kotlin.math.hypot
 class GameRenderActivity : Activity() {
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
+    private lateinit var controls: VirtualControlsView
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
@@ -47,12 +48,13 @@ class GameRenderActivity : Activity() {
         scene.holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         scene.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) { NativeEngine.setSurface(holder.surface) }
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { NativeEngine.setSurface(holder.surface) }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { NativeEngine.onSurfaceChanged(width, height); NativeEngine.setSurface(holder.surface) }
             override fun surfaceDestroyed(holder: SurfaceHolder) { NativeEngine.setSurface(null) }
         })
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
-        frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
+        controls = VirtualControlsView(this)
+        frame.addView(controls, FrameLayout.LayoutParams(-1, -1))
         status = TextView(this).apply {
             text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
@@ -62,6 +64,7 @@ class GameRenderActivity : Activity() {
         }
         frame.addView(status, FrameLayout.LayoutParams(-1, -2))
         setContentView(frame)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onResume() {
@@ -75,12 +78,20 @@ class GameRenderActivity : Activity() {
     // The native render worker owns EGL on its dedicated thread.
     override fun onPause() {
         statusHandler.removeCallbacks(statusTicker)
+        controls.resetControls()
         NativeEngine.setVirtualInput(0f, 0f, 0)
         NativeEngine.onAppPause()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()
     }
 
+    override fun onDestroy() {
+        statusHandler.removeCallbacks(statusTicker)
+        super.onDestroy()
+    }
+
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
+        fun resetControls() = clearAllControls()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private var pointer = -1
         private var dx = 0f
