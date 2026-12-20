@@ -166,3 +166,10 @@ CI must verify the NDK compile before the next source family is added.
 The opt-in upstream compile-only target now adds four more pinned GL2 compatibility translation units: `EmuCustomShader.cpp`, `EmuDebug.cpp`, `ImplInternal.cpp`, and `ImplSkinning.cpp`. These extend compile coverage to custom shader state, debug switches, internal shutdown hooks, and skin-matrix storage. They use the same upstream C++11 translation-unit settings as the other GL2 compatibility files.
 
 This remains compile-only coverage: none of these object files is linked into the Android app, and the GTA game engine is still not running. CI must confirm the expanded NDK compile before proceeding to the larger GL2 implementation units.
+
+
+## Vertex arrays and environment pipeline compile expansion — phase 14
+
+The pinned compile-only GL2 compatibility slice now includes three additional translation units: `ImplArrays.cpp`, `ImplEnvMap.cpp`, and `ImplPCPipes.cpp`. These extend source coverage to stored vertex/index arrays and draw submission, environment-map and fog state, and PC-specific environment/specular pipeline constants. The units remain in the opt-in object target and use the upstream C++11 compile mode.
+
+This is not runtime integration. The renderer object target is still not linked into `gtasan_native`; the native app continues to run only its GLES2 diagnostic scene. The Android CI compile result is the next acceptance gate, after which the remaining shader implementation and render-target units can be audited individually.
