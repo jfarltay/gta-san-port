@@ -101,6 +101,8 @@ void render_loop() {
     GLuint scene_program = 0;
     std::uint64_t active_generation = 0;
     const auto start_time = std::chrono::steady_clock::now();
+    auto fps_window_start = start_time;
+    int frames_in_window = 0;
 
     // Four triangular faces form a small rotating pyramid.
     static const GLfloat vertices[] = {
@@ -204,6 +206,20 @@ void render_loop() {
             egl_ready = false;
             active_generation = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        } else {
+            ++frames_in_window;
+            const auto now = std::chrono::steady_clock::now();
+            const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - fps_window_start).count();
+            if (elapsed_ms >= 1000) {
+                int render_width = 0;
+                int render_height = 0;
+                android_egl::drawable_size(&render_width, &render_height);
+                android_host::set_render_stats(
+                    static_cast<int>((frames_in_window * 1000LL) / elapsed_ms),
+                    render_width, render_height);
+                frames_in_window = 0;
+                fps_window_start = now;
+            }
         }
     }
 
