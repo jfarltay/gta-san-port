@@ -29,7 +29,24 @@ jobs:
           echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Install Android build requirements
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.0.12077973"
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=("platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.0.12077973")
+          for attempt in 1 2 3; do
+            echo "Android SDK install attempt $attempt/3"
+            if sdkmanager --install "${packages[@]}"; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo "Android SDK installation failed after three attempts" >&2
+              exit 1
+            fi
+            # sdkmanager can leave a partially extracted NDK after a transient download error.
+            rm -rf "$ANDROID_HOME/ndk/27.0.12077973"
+            sleep $((attempt * 15))
+          done
+          test -x "$ANDROID_HOME/ndk/27.0.12077973/ndk-build"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
