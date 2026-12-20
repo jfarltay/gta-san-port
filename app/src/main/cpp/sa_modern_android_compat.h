@@ -4,8 +4,13 @@
 #include <string.h>
 
 /* MSVC/POSIX string compatibility for the Android NDK. */
-#ifndef stricmp
-#define stricmp strcasecmp
+/* Upstream later aliases strcasecmp to stricmp, so keep stricmp as a real function. */
+#ifndef __cplusplus
+int stricmp(const char *left, const char *right);
+#else
+static inline int stricmp(const char *left, const char *right) {
+    return strcasecmp(left, right);
+}
 #endif
 #ifndef _stricmp
 #define _stricmp strcasecmp
