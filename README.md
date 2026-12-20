@@ -2,7 +2,7 @@
 
 ARM64 Android port project for user-supplied GTA San Andreas PC game data, targeting lower and mid-range devices with 4–8 GB RAM.
 
-**Status: Android launcher and diagnostic renderer; not playable yet.** The app builds an ARM64 JNI/CMake library, forwards Activity and OpenGL lifecycle state to native code, and includes virtual touch controls. The renderer is still a diagnostic scene, not the GTA game engine; virtual input is telemetry only and is not connected to player movement.
+**Status: Android launcher and diagnostic renderer; not playable yet.** The app builds an ARM64 JNI/CMake library, forwards Activity and OpenGL lifecycle state to native code, and includes virtual touch controls. The renderer is still a diagnostic scene, not the GTA game engine; virtual input is telemetry only and is not connected to player movement. A native engine-runtime lifecycle boundary is now wired to the render worker, but it contains no upstream gameplay implementation and reports `not-linked` until the real engine is ported and linked.
 
 ## Graphics controls in the launcher
 - Four presets with the intended trade-off: Very Low prioritizes smoothness at low resolution; Low uses low resolution with normal smoothness; Medium balances medium resolution and smoothness; High prioritizes image quality while keeping a medium smoothness target.
