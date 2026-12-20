@@ -180,3 +180,10 @@ This is not runtime integration. The renderer object target is still not linked 
 The pinned opt-in GL2 compatibility compile slice now includes four additional upstream translation units: `EmuRenderTarget.cpp`, `ImplDebugging.cpp`, `ImplShader.cpp`, and `ImplShaderCache.cpp`. This extends compile coverage to render-target emulation, debug implementation hooks, shader implementation, and shader-cache implementation. They use the same upstream C++11 translation-unit compile settings as the other GL2 compatibility sources.
 
 The expanded source set remains compile-only and is not linked into `gtasan_native`. The next acceptance gate is the Android NDK CI result for these four units. Even if the build succeeds, this does not mean the GTA engine is linked or playable; renderer driver, pipeline, runtime dependencies, and Android-specific engine integration remain outstanding.
+
+
+## MBR driver and world pipeline compile expansion — phase 16
+
+The opt-in Android NDK compile-only target now includes the pinned MBR GLES2 driver family (fourteen translation units), the world and Im3D GLES2 pipeline units (five translation units), and the skin2/matfx plugin units (three translation units). The new source paths are checked at CMake configure time and use the upstream renderer's C++11 compile mode. This extends coverage beyond the render queue and GL2 compatibility layer into the driver, world submission, skinning, and material-effect source families.
+
+These sources are still built as an object-library compile gate only. They are not linked into `gtasan_native`, and this does not mean the GTA game starts or is playable. Android platform glue, renderer runtime dependencies, and the remaining engine source/link integration are still outstanding; the Android CI NDK result is the acceptance gate for this expansion.
