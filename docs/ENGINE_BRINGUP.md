@@ -187,3 +187,10 @@ The expanded source set remains compile-only and is not linked into `gtasan_nati
 The opt-in Android NDK compile-only target now includes the pinned MBR GLES2 driver family (fourteen translation units), the world and Im3D GLES2 pipeline units (five translation units), and the skin2/matfx plugin units (three translation units). The new source paths are checked at CMake configure time and use the upstream renderer's C++11 compile mode. This extends coverage beyond the render queue and GL2 compatibility layer into the driver, world submission, skinning, and material-effect source families.
 
 These sources are still built as an object-library compile gate only. They are not linked into `gtasan_native`, and this does not mean the GTA game starts or is playable. Android platform glue, renderer runtime dependencies, and the remaining engine source/link integration are still outstanding; the Android CI NDK result is the acceptance gate for this expansion.
+
+
+## Android engine runtime boundary — phase 17
+
+Added `engine_runtime.h/.cpp` as a dedicated Android-facing lifecycle contract with explicit host-ready, surface-ready, surface-lost, and stopped states. The native render worker now notifies this boundary when EGL is created, recreated, lost, and shut down, and forwards validated frame delta times. Native diagnostics expose the runtime boundary state.
+
+This is the first runtime integration seam, not the upstream game engine itself. It deliberately contains no game simulation, asset loading, RenderWare initialization, audio, or player input mapping. The app remains a diagnostic renderer and reports `engine=not-linked`. The next work must port the upstream platform services and call the actual game initialization/tick/render/shutdown entry points only after their dependencies and ownership are verified.
