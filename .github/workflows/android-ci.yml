@@ -11,6 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out pinned sa_modern source
+        uses: actions/checkout@v4
+        with:
+          repository: Almamu/sa_modern
+          ref: 31319d32a8189b4870c819669834ed42b75c428a
+          path: sa_modern
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,7 +39,9 @@ jobs:
           python3 tools/test_verify_sa_modern_lock.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
-      - name: Build debug APK
+      - name: Build debug APK with upstream GLES2 compile slice
+        env:
+          GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
