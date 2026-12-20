@@ -70,10 +70,10 @@ jobs:
               ("sprintf(pName, ms_ped_DM_Names[index]);", 'sprintf(pName, "%s", ms_ped_DM_Names[index]);'),
               ("sprintf(pName, ms_grp_DM_Names[index]);", 'sprintf(pName, "%s", ms_grp_DM_Names[index]);'),
           ):
-              if new_call not in intelligence_source:
-                  if intelligence_source.count(old_call) != 1:
-                      raise SystemExit("Expected exactly one unsafe decision-maker sprintf call")
+              occurrences = intelligence_source.count(old_call)
+              if occurrences:
                   intelligence_source = intelligence_source.replace(old_call, new_call)
+                  print(f"Replaced {occurrences} unsafe {old_call} call(s)")
           if "sprintf(pName, ms_ped_DM_Names[index]);" in intelligence_source or "sprintf(pName, ms_grp_DM_Names[index]);" in intelligence_source:
               raise SystemExit("Unsafe non-literal sprintf format remains in PedIntelligence.cpp")
           intelligence.write_text(intelligence_source)
