@@ -34,6 +34,14 @@ jobs:
           ogg.parent.mkdir(parents=True, exist_ok=True)
           ogg.write_text("#pragma once\n#include <stdint.h>\ntypedef int16_t ogg_int16_t;\ntypedef uint16_t ogg_uint16_t;\ntypedef int32_t ogg_int32_t;\ntypedef uint32_t ogg_uint32_t;\ntypedef int64_t ogg_int64_t;\ntypedef uint64_t ogg_uint64_t;\n")
           print("Generated Android ogg/config_types.h using fixed-width stdint types")
+          garages = Path("sa_modern/src/Game/Control/garages.cpp")
+          garage_source = garages.read_text()
+          old_case = "    case -2:  // the original compares with -2 as well"
+          new_case = "    case 0xFFFFFFFEu:  // uint32 representation of the original -2 sentinel"
+          if garage_source.count(old_case) != 1:
+              raise SystemExit("Expected exactly one IsCarSprayable case -2 sentinel in garages.cpp")
+          garages.write_text(garage_source.replace(old_case, new_case))
+          print("Patched garages.cpp: preserve the -2 model sentinel as uint32 0xFFFFFFFE")
           PY
       - uses: actions/setup-java@v4
         with:
