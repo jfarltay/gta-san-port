@@ -28,11 +28,10 @@ target_compile_options(
 )
 target_link_options(gtasan_native PRIVATE -Wl,--gc-sections)
 
-# First pinned upstream GLES2 renderer compile gate.
-# Kept opt-in so the working Android host/bootstrap remains independent of the
-# separately checked-out GPL-3.0 sa_modern source tree.
+# Pinned upstream GLES2 renderer compile gate. This remains opt-in and
+# compile-only until Android platform glue and engine dependencies are audited.
 option(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE
-       "Compile the first audited sa_modern GLES2 renderer translation unit" OFF)
+       "Compile the audited sa_modern GLES2 backend and renderer glue slice" OFF)
 set(GTASAN_SA_MODERN_ROOT "" CACHE PATH
     "Path to the pinned Almamu/sa_modern checkout (see config/sa_modern.lock)")
 
@@ -47,18 +46,18 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_ES2_SOURCE_DIR}/RQES2Shader.cpp"
         "${GTASAN_ES2_SOURCE_DIR}/RQES2ShaderBuilder.cpp"
         "${GTASAN_ES2_SOURCE_DIR}/RQES2State.cpp"
-        "${GTASAN_ES2_SOURCE_DIR}/RQES2Texture.cpp")
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Texture.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_gl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp")
     foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
         if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
             message(FATAL_ERROR
-                "Upstream GLES2 slice requested, but a pinned ES2 source is missing: "
+                "Upstream GLES2 slice requested, but a pinned renderer source is missing: "
                 "${GTASAN_ES2_SOURCE}")
         endif()
     endforeach()
 
-    add_library(gtasan_upstream_es2_renderer OBJECT
-        ${GTASAN_ES2_SOURCES}
-    )
+    add_library(gtasan_upstream_es2_renderer OBJECT ${GTASAN_ES2_SOURCES})
     target_compile_features(gtasan_upstream_es2_renderer PRIVATE cxx_std_17)
     target_include_directories(gtasan_upstream_es2_renderer PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/src"
@@ -66,9 +65,9 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS"
-    )
-    message(STATUS "GTA SAN: enabled pinned upstream GLES2 renderer source slice")
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS")
+    message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend and renderer glue compile slice")
 endif()
