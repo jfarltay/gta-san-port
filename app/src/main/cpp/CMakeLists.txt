@@ -53,7 +53,11 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQDraw.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQMath.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQTexture.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RenderQueue.cpp")
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RenderQueue.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuMisc.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuTextureUsage.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuMatrices.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuRenderState.cpp")
     foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
         if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
             message(FATAL_ERROR
@@ -73,6 +77,14 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS")
-    message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, and shared render-queue compile slice")
+    # Match the upstream renderer's C++11 translation-unit mode for gl2toes2.
+    set_source_files_properties(
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuMisc.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuTextureUsage.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuMatrices.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuRenderState.cpp"
+        PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
+    message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
