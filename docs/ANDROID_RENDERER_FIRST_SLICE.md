@@ -17,7 +17,7 @@ The same object target now includes nineteen selected GL2 compatibility units fr
 
 The object target now additionally compiles the pinned MBR GLES2 driver family: `DXTTextureSwizzler.cpp`, `baconvgl.cpp`, `baim2dgl.cpp`, `baintogl.cpp`, `bantexgl.cpp`, `barstate.cpp`, `basprigl.cpp`, `bastdogl.cpp`, `bautilgl.cpp`, `bawines2.cpp`, `d3d8tex.cpp`, `drvequat.cpp`, `texcreate.cpp`, and `xboxtex.cpp`. It also compiles the world/Im3D GLES2 pipeline units `nodeOpenGLAtomicAllInOne.cpp`, `nodeOpenGLWorldSectorAllInOne.cpp`, `opengllights.cpp`, `openglpipe.cpp`, and `nodeOpenGLSubmitNoLight.cpp`, plus the skin2/matfx units `skinmbr.cpp`, `x86matbl.cpp`, and `effectPipesMBR.cpp`. These files are still compile-only and are not linked into the Android app.
 
-The same object target also compiles the platform glue files `port/linux/renderer/glue/rwmbr_gl.cpp` and `rwmbr_os.cpp`, plus shared render-queue files `RQBuffer.cpp`, `RQDraw.cpp`, `RQMath.cpp`, `RQTexture.cpp`, and `RenderQueue.cpp` under `port/linux/renderer/RWMBR/SDK/rq/`.
+The same object target also compiles all four pinned renderer glue files: `port/linux/renderer/glue/rwmbr_gl.cpp`, `rwmbr_os.cpp`, `rwmbr_pipes.cpp`, and `rwmbr_custompipes.cpp`. The two pipeline glue files map the PC D3D9 RenderWare pipeline entry points to the GLES2 world, Im3D, skinning and custom-pipeline implementations. They remain compile-only. It also compiles shared render-queue files `RQBuffer.cpp`, `RQDraw.cpp`, `RQMath.cpp`, `RQTexture.cpp`, and `RenderQueue.cpp` under `port/linux/renderer/RWMBR/SDK/rq/`.
 
 All eight files are under `port/linux/renderer/RWMBR/SDK/rq/es2/`
 
@@ -48,10 +48,15 @@ error instead of silently skipping the requested compile.
 
 ## Current verification boundary
 
-The Android CI workflow checks out the pinned upstream tree and enables this compile gate in the debug APK build. The compile-only coverage currently includes eight GLES2 backend files, two renderer glue files, five shared render-queue files, and nineteen GL2 compatibility files, fourteen MBR driver files, five world/Im3D pipeline files, and three skin2/matfx plugin files. The next gate is to resolve any compiler issues surfaced by the expanded driver and pipeline coverage, then audit platform glue and game-side dependencies before attempting runtime linking.
+The Android CI workflow checks out the pinned upstream tree and enables this compile gate in the debug APK build. The compile-only coverage currently includes eight GLES2 backend files, four renderer glue files, five shared render-queue files, and nineteen GL2 compatibility files, fourteen MBR driver files, five world/Im3D pipeline files, and three skin2/matfx plugin files. The next gate is to resolve any compiler issues surfaced by the expanded driver and pipeline coverage, then audit platform glue and game-side dependencies before attempting runtime linking.
 
 ## Not claimed
 
 This object target is compile-only. It does not link the full RenderWare
 renderer, initialize the GTA game, load user game data, or make the app
 playable.
+
+
+## Remaining renderer glue compile gate
+
+The NDK compile-only slice now includes `rwmbr_pipes.cpp` and `rwmbr_custompipes.cpp` in addition to the existing GL/EGL-facing glue. This checks the upstream RenderWare pipeline-name forwarding and custom pipeline adapter translation units against the pinned Android GLES2 renderer headers. The objects are not linked into the app; the Android host contract and runtime renderer initialization are still separate work.
