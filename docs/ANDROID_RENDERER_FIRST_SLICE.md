@@ -65,3 +65,8 @@ The NDK compile-only slice now includes `rwmbr_pipes.cpp` and `rwmbr_custompipes
 ## Custom game-pipeline compile gate
 
 The compile-only target now includes the three PC custom GLES2 pipeline adapters used for day/night buildings, building materials, and vehicle environment maps. Their source and game-header include roots are explicit in the Android CMake target. This checks source compatibility only; no custom pipeline is registered or executed by the app yet.
+
+
+## Render-queue dispatch compile gate
+
+The Android build now compiles the upstream backend dispatch and the GLES2 backend table as separate object targets. The generated backend list names only `gles2`, matching the intended Android renderer choice, while the table target uses the pinned upstream prefix header. This validates the compile-time boundary between shared RenderQueue code and the selected GLES2 backend; it does not link or start that backend.
