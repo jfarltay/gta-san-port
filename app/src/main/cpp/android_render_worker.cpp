@@ -3,11 +3,13 @@
 #include "android_egl.h"
 #include "android_host.h"
 #include "engine_runtime.h"
+#include "engine_graphics_config.h"
 
 #include <GLES2/gl2.h>
 #include <android/log.h>
 #include <android/native_window.h>
 #include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <condition_variable>
 #include <mutex>
@@ -130,7 +132,7 @@ void render_loop() {
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(worker_mutex);
-            if (worker_cv.wait_for(lock, std::chrono::milliseconds(16), [] {
+            if (worker_cv.wait_for(lock, std::chrono::milliseconds(1000 / engine_graphics_config::get().fps_cap), [] {
                     return stop_requested;
                 })) break;
         }
