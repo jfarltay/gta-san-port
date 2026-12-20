@@ -74,8 +74,10 @@ jobs:
                   if intelligence_source.count(old_call) != 1:
                       raise SystemExit("Expected exactly one unsafe decision-maker sprintf call")
                   intelligence_source = intelligence_source.replace(old_call, new_call)
+          if "sprintf(pName, ms_ped_DM_Names[index]);" in intelligence_source or "sprintf(pName, ms_grp_DM_Names[index]);" in intelligence_source:
+              raise SystemExit("Unsafe non-literal sprintf format remains in PedIntelligence.cpp")
           intelligence.write_text(intelligence_source)
-          print("Patched PedIntelligence.cpp: use literal-safe sprintf format strings")
+          print("Verified PedIntelligence.cpp: both decision-maker names use literal-safe sprintf format strings")
           PY
       - uses: actions/setup-java@v4
         with:
