@@ -36,6 +36,20 @@ class SaModernLockTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "scm/compiler"):
                 load_lock(path)
 
+    def test_checkout_verification_rejects_missing_submodule_worktree(self):
+        from verify_sa_modern_lock import verify_checkout
+
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory)
+            # The verifier must reject a missing checkout before trying to
+            # inspect the submodule's HEAD.
+            with self.assertRaisesRegex(ValueError, "worktree is missing"):
+                verify_checkout(
+                    checkout,
+                    "0" * 40,
+                    {"scm/compiler": (EXPECTED["scm/compiler"], "1" * 40)},
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
