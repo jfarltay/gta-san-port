@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(gtasan_native LANGUAGES CXX)
+project(gtasan_native LANGUAGES C CXX)
 
 add_library(
     gtasan_native
@@ -235,6 +235,10 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
 
     add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
+    set_target_properties(gtasan_upstream_renderware_core PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED YES
+        C_EXTENSIONS YES)
 
     foreach(GTASAN_CORE_TARGET IN ITEMS
         gtasan_upstream_game_core gtasan_upstream_renderware_core)
