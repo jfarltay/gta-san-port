@@ -4,6 +4,7 @@
 #include "android_host.h"
 #include "android_render_worker.h"
 #include "game_data_mount.h"
+#include "engine_graphics_config.h"
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
@@ -63,4 +64,14 @@ Java_com_matrix_gtasan_NativeEngine_mountGameData(JNIEnv* env, jobject, jstring 
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_unmountGameData(JNIEnv*, jobject) {
     gtasan::game_data_mount::unmount();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_configureGraphics(
+        JNIEnv*, jobject, jint width, jint height, jint fps_cap,
+        jfloat render_scale, jboolean shadows, jboolean reflections) {
+    gtasan::engine_graphics_config::set({
+        width, height, fps_cap, render_scale,
+        shadows == JNI_TRUE, reflections == JNI_TRUE
+    });
 }
