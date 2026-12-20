@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -16,6 +18,18 @@ import kotlin.math.hypot
 
 class GameRenderActivity : Activity() {
     private lateinit var scene: SurfaceView
+    private lateinit var status: TextView
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusTicker = object : Runnable {
+        override fun run() {
+            if (::status.isInitialized) {
+                val nativeStatus = runCatching { NativeEngine.getStatus() }
+                    .getOrElse { "Native status unavailable: ${it.message}" }
+                status.text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED\n$nativeStatus"
+            }
+            statusHandler.postDelayed(this, 500L)
+        }
+    }
 
     @Suppress("DEPRECATION")
     private fun immersive() {
@@ -39,8 +53,8 @@ class GameRenderActivity : Activity() {
         val frame = FrameLayout(this)
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         frame.addView(VirtualControlsView(this), FrameLayout.LayoutParams(-1, -1))
-        val status = TextView(this).apply {
-            text = "GTA SAN • GLES2 3D TEST • GAME ENGINE NOT LINKED"
+        status = TextView(this).apply {
+            text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
             setTextColor(Color.WHITE)
             setPadding(18, 12, 18, 12)
@@ -50,9 +64,21 @@ class GameRenderActivity : Activity() {
         setContentView(frame)
     }
 
-    override fun onResume() { super.onResume(); NativeEngine.onAppResume(); immersive() }
+    override fun onResume() {
+        super.onResume()
+        NativeEngine.onAppResume()
+        statusHandler.removeCallbacks(statusTicker)
+        statusHandler.post(statusTicker)
+        immersive()
+    }
+
     // The native render worker owns EGL on its dedicated thread.
-    override fun onPause() { NativeEngine.onAppPause(); super.onPause() }
+    override fun onPause() {
+        statusHandler.removeCallbacks(statusTicker)
+        NativeEngine.setVirtualInput(0f, 0f, 0)
+        NativeEngine.onAppPause()
+        super.onPause()
+    }
 
     private inner class VirtualControlsView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
