@@ -25,6 +25,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
     private lateinit var sensorManager: SensorManager
     private var gyroSensor: Sensor? = null
     private var gyroEnabled = true
+    private var gyroSensitivity = 1.0f
     private var hardwareButtons = 0
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
@@ -55,7 +56,9 @@ class GameRenderActivity : Activity(), SensorEventListener {
         immersive()
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
-        gyroEnabled = getSharedPreferences("gtasan_controls", MODE_PRIVATE).getBoolean("gyro_enabled", true)
+        val controlPrefs = getSharedPreferences("gtasan_controls", MODE_PRIVATE)
+        gyroEnabled = controlPrefs.getBoolean("gyro_enabled", true)
+        gyroSensitivity = controlPrefs.getInt("gyro_sensitivity", 100).coerceIn(10, 300) / 100f
         NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
         val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
@@ -108,7 +111,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_GYROSCOPE && gyroEnabled) {
-            NativeEngine.setMotionInput(event.values[0], event.values[1])
+            NativeEngine.setMotionInput(event.values[0] * gyroSensitivity, event.values[1] * gyroSensitivity)
         }
     }
 
