@@ -129,6 +129,13 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS")
+    # Keep the GLES2 backend symbols distinct from the unprefixed render-queue
+    # dispatcher. Every GLES2 implementation and glue translation unit must use
+    # the same prefix as its RQBackendTable.cpp entry.
+    target_compile_definitions(gtasan_upstream_es2_renderer PRIVATE
+        RQ_BACKEND_PREFIX=gles2_)
+    target_compile_options(gtasan_upstream_es2_renderer PRIVATE
+        -include "${GTASAN_RQ_DIR}/RQBackendNames.h")
     # Match the upstream renderer's C++11 translation-unit mode for gl2toes2.
     # Match upstream's C++11 mode only for GL2-to-GLES2 compatibility units.
     set_source_files_properties(
