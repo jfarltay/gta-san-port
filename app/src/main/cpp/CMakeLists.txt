@@ -72,7 +72,21 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/EmuRenderTarget.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplDebugging.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShader.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShaderCache.cpp")
+                "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/DXTTextureSwizzler.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baconvgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baim2dgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baintogl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bantexgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/barstate.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/basprigl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bastdogl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bautilgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bawines2.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/d3d8tex.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/drvequat.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/texcreate.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/xboxtex.cpp"
+"${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShaderCache.cpp")
     foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
         if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
             message(FATAL_ERROR
@@ -115,6 +129,20 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplDebugging.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShader.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplShaderCache.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/DXTTextureSwizzler.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baconvgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baim2dgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/baintogl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bantexgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/barstate.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/basprigl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bastdogl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bautilgl.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/bawines2.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/d3d8tex.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/drvequat.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/texcreate.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/driver/mbr/xboxtex.cpp"
         PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
     message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
