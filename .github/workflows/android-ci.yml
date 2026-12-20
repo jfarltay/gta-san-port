@@ -53,6 +53,7 @@ jobs:
       - name: Verify pinned sa_modern source lock
         run: |
           python3 tools/verify_sa_modern_lock.py
+          python3 tools/verify_android_source_staging.py sa_modern
           python3 tools/test_verify_sa_modern_lock.py
           python3 tools/test_engine_runtime_boundary.py
           python3 tools/test_engine_services.py
