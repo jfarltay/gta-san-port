@@ -1,4 +1,5 @@
 #pragma once
+#include "engine_input.h"
 
 namespace gtasan::engine_runtime {
 
@@ -18,5 +19,6 @@ void on_frame(float delta_seconds);
 void shutdown();
 State state();
 const char* state_name();
+engine_input::Snapshot latest_input();
 
 }  // namespace gtasan::engine_runtime
