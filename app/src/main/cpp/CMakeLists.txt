@@ -31,7 +31,7 @@ target_link_options(gtasan_native PRIVATE -Wl,--gc-sections)
 # Pinned upstream GLES2 renderer compile gate. This remains opt-in and
 # compile-only until Android platform glue and engine dependencies are audited.
 option(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE
-       "Compile the audited sa_modern GLES2 backend and renderer glue slice" OFF)
+       "Compile the audited sa_modern GLES2 backend, glue, and shared render-queue slice" OFF)
 set(GTASAN_SA_MODERN_ROOT "" CACHE PATH
     "Path to the pinned Almamu/sa_modern checkout (see config/sa_modern.lock)")
 
@@ -48,7 +48,12 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_ES2_SOURCE_DIR}/RQES2State.cpp"
         "${GTASAN_ES2_SOURCE_DIR}/RQES2Texture.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_gl.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp")
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQBuffer.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQDraw.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQMath.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RQTexture.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/RenderQueue.cpp")
     foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
         if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
             message(FATAL_ERROR
@@ -69,5 +74,5 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS")
-    message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend and renderer glue compile slice")
+    message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, and shared render-queue compile slice")
 endif()
