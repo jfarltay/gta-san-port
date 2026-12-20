@@ -9,6 +9,10 @@ add_library(
     android_egl.cpp
     android_render_worker.cpp
     engine_runtime.cpp
+    game_data_mount.cpp
+    engine_input.cpp
+    engine_clock.cpp
+    engine_graphics_config.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
