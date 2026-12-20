@@ -37,19 +37,30 @@ set(GTASAN_SA_MODERN_ROOT "" CACHE PATH
     "Path to the pinned Almamu/sa_modern checkout (see config/sa_modern.lock)")
 
 if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
-    set(GTASAN_ES2_SHADER_BUILDER
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp")
-    if(NOT EXISTS "${GTASAN_ES2_SHADER_BUILDER}")
-        message(FATAL_ERROR
-            "Upstream GLES2 slice requested, but RQES2ShaderBuilder.cpp was not found. "
-            "Set GTASAN_SA_MODERN_ROOT to the pinned sa_modern checkout.")
-    endif()
+    set(GTASAN_ES2_SOURCE_DIR
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2")
+    set(GTASAN_ES2_SOURCES
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2ATCConversion.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Buffer.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Debug.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Misc.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Shader.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2ShaderBuilder.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2State.cpp"
+        "${GTASAN_ES2_SOURCE_DIR}/RQES2Texture.cpp")
+    foreach(GTASAN_ES2_SOURCE IN LISTS GTASAN_ES2_SOURCES)
+        if(NOT EXISTS "${GTASAN_ES2_SOURCE}")
+            message(FATAL_ERROR
+                "Upstream GLES2 slice requested, but a pinned ES2 source is missing: "
+                "${GTASAN_ES2_SOURCE}")
+        endif()
+    endforeach()
 
-    add_library(gtasan_upstream_es2_shader_builder OBJECT
-        "${GTASAN_ES2_SHADER_BUILDER}"
+    add_library(gtasan_upstream_es2_renderer OBJECT
+        ${GTASAN_ES2_SOURCES}
     )
-    target_compile_features(gtasan_upstream_es2_shader_builder PRIVATE cxx_std_17)
-    target_include_directories(gtasan_upstream_es2_shader_builder PRIVATE
+    target_compile_features(gtasan_upstream_es2_renderer PRIVATE cxx_std_17)
+    target_include_directories(gtasan_upstream_es2_renderer PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/src"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include"
@@ -59,5 +70,5 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/OSWrapper/OS_BASE/OS"
     )
-    message(STATUS "GTA SAN: enabled first pinned upstream GLES2 shader-builder compile slice")
+    message(STATUS "GTA SAN: enabled pinned upstream GLES2 renderer source slice")
 endif()
