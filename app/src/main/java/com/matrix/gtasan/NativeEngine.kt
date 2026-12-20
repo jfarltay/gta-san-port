@@ -19,4 +19,5 @@ object NativeEngine {
     external fun setSurface(surface: Surface?)
     external fun mountGameData(path: String): Boolean
     external fun unmountGameData()
+    external fun configureGraphics(width: Int, height: Int, fpsCap: Int, renderScale: Float, shadows: Boolean, reflections: Boolean)
 }
