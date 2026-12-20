@@ -240,6 +240,17 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         CXX_STANDARD_REQUIRED YES
         CXX_EXTENSIONS YES)
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
+
+    # RenderWare's rpdbgerr.h includes a plugin-local rpplugin.h. Those
+    # headers intentionally share a filename, so do NOT add every plugin
+    # directory globally: give each translation unit only its own directory.
+    foreach(GTASAN_RW_SOURCE IN LISTS GTASAN_RENDERWARE_CORE_SOURCES)
+        get_filename_component(GTASAN_RW_SOURCE_DIR "${GTASAN_RW_SOURCE}" DIRECTORY)
+        if(EXISTS "${GTASAN_RW_SOURCE_DIR}/rpplugin.h")
+            set_property(SOURCE "${GTASAN_RW_SOURCE}" APPEND PROPERTY
+                INCLUDE_DIRECTORIES "${GTASAN_RW_SOURCE_DIR}")
+        endif()
+    endforeach()
     set_target_properties(gtasan_upstream_renderware_core PROPERTIES
         C_STANDARD 99
         C_STANDARD_REQUIRED YES
