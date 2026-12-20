@@ -255,7 +255,9 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
             "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
             "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
             "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
-            "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include")
+            "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include"
+            "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
+            "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
         target_compile_definitions(${GTASAN_CORE_TARGET} PRIVATE PLATFORM_LINUX NOASM)
         target_compile_options(${GTASAN_CORE_TARGET} PRIVATE
             -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti -fms-extensions)
