@@ -104,3 +104,24 @@ The next gate is to verify the Android NDK build and lifecycle behavior on CI, t
 The native EGL worker now compiles and links a minimal GLES2 shader program and draws a continuously rotating, colored 3D pyramid with depth testing. Shader compilation and program-link failures are sent to Android logcat under the GTASAN_Render tag. GPU objects are deleted while the EGL context is still current, including on pause, surface replacement and swap failure. The Activity status label now identifies this as a GLES2 3D diagnostic scene.
 
 This scene is a renderer bring-up test only. It does not contain GTA San Andreas geometry, textures, RenderWare pipelines, game logic, or loaded game data. The next gate is to verify NDK CI and then start compiling a narrowly selected, pinned upstream GLES2 renderer unit behind an opt-in CMake target.
+
+## First upstream GLES2 compile gate — phase 10
+
+The first audited upstream renderer translation unit is
+`port/linux/renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp` from the
+pinned `sa_modern` revision. It is a narrow shader-source builder rather
+than the full GLES2 backend, and its include dependencies are documented in
+`docs/ANDROID_RENDERER_FIRST_SLICE.md`.
+
+Android CMake now exposes an opt-in object target,
+`gtasan_upstream_es2_shader_builder`, controlled by
+`GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE` and
+`GTASAN_SA_MODERN_ROOT`. The option defaults off and the object is not
+linked into `gtasan_native`, preserving the working JNI/EGL diagnostic
+bootstrap.
+
+The current Android CI does not check out the pinned upstream source tree, so
+a normal CI success only verifies that the opt-in gate leaves the bootstrap
+build intact. It does not yet prove that the upstream translation unit
+compiles. The next gate is a dedicated CI checkout of the exact locked source
+revision and an NDK compile with the option enabled.
