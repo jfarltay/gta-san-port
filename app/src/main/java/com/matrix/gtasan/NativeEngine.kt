@@ -17,4 +17,6 @@ object NativeEngine {
     external fun onAppPause()
     external fun onGlContextChanged(ready: Boolean)
     external fun setSurface(surface: Surface?)
+    external fun mountGameData(path: String): Boolean
+    external fun unmountGameData()
 }
