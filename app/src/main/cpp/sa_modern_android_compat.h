@@ -33,5 +33,15 @@ static inline char *gtasan_strlwr(char *value) {
 #define strlwr gtasan_strlwr
 #endif
 
+static inline char *gtasan_strupr(char *value) {
+    if (value == 0) return value;
+    for (char *p = value; *p != '\\0'; ++p)
+        *p = (char)toupper((unsigned char)*p);
+    return value;
+}
+#ifndef strupr
+#define strupr gtasan_strupr
+#endif
+
 /* Upstream's Windows-only global conflicts with Bionic's gamma() declaration. */
 #define gamma gtasan_gamma
