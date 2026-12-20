@@ -52,6 +52,16 @@ jobs:
               seek_source = seek_source.replace(anchor, anchor + include + "\\n")
               seek.write_text(seek_source)
           print("Patched TaskSeekEntity.h: include TaskBasic declarations used by template bodies")
+          script11 = Path("sa_modern/src/Game/Control/script11.cpp")
+          script11_source = script11.read_text()
+          task_car_include = '#include "../Task/TaskCar.h"'
+          if task_car_include not in script11_source:
+              anchor = '#include "../Task/TaskSeekEntity.h"\\n'
+              if script11_source.count(anchor) != 1:
+                  raise SystemExit("Expected one TaskSeekEntity include in script11.cpp")
+              script11_source = script11_source.replace(anchor, task_car_include + "\\n" + anchor)
+              script11.write_text(script11_source)
+          print("Patched script11.cpp: include TaskCar declarations for drive-route and enter-car tasks")
           PY
       - uses: actions/setup-java@v4
         with:
