@@ -19,6 +19,7 @@ void set_virtual_input(float x, float y, int buttons);
 void on_resume();
 void on_pause();
 void set_gl_context_ready(bool ready);
+void set_render_stats(int fps, int width, int height);
 
 // Diagnostic only: this reports Android host state, not engine readiness.
 void get_status(char* output, unsigned long output_size);
