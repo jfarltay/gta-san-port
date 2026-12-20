@@ -1,4 +1,5 @@
 #include "android_host.h"
+#include "engine_runtime.h"
 
 #include <atomic>
 #include <algorithm>
@@ -113,11 +114,11 @@ void set_render_stats(int fps, int render_w, int render_h) {
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
     std::snprintf(output, output_size,
-        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
+        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s",
         width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
         touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
-        gl_ready.load() ? "ready" : "waiting", lifecycle_events.load());
+        gl_ready.load() ? "ready" : "waiting", lifecycle_events.load(), engine_runtime::state_name());
 }
 
 }  // namespace gtasan::android_host
