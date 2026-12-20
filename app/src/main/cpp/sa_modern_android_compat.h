@@ -35,7 +35,7 @@ static inline char *gtasan_strlwr(char *value) {
 
 static inline char *gtasan_strupr(char *value) {
     if (value == 0) return value;
-    for (char *p = value; *p != '\\0'; ++p)
+    for (char *p = value; *p != '\0'; ++p)
         *p = (char)toupper((unsigned char)*p);
     return value;
 }
