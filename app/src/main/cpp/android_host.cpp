@@ -1,6 +1,8 @@
 #include "android_host.h"
 
 #include <atomic>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdint>
 #include <mutex>
@@ -71,9 +73,11 @@ void on_touch() {
 }
 
 void set_virtual_input(float x, float y, int button_mask) {
-    move_x.store(x);
-    move_y.store(y);
-    buttons.store(button_mask);
+    const float safe_x = std::isfinite(x) ? std::clamp(x, -1.0f, 1.0f) : 0.0f;
+    const float safe_y = std::isfinite(y) ? std::clamp(y, -1.0f, 1.0f) : 0.0f;
+    move_x.store(safe_x);
+    move_y.store(safe_y);
+    buttons.store(button_mask & 0x7fffffff);
 }
 
 void on_resume() {
