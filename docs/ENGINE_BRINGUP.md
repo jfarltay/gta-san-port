@@ -159,3 +159,10 @@ All eight units use the upstream C++11 translation-unit mode.
 The new files remain in the compile-only object target. No renderer objects
 are linked into the app, and this does not establish runtime readiness.
 CI must verify the NDK compile before the next source family is added.
+
+
+## Shader and skinning compatibility expansion — phase 13
+
+The opt-in upstream compile-only target now adds four more pinned GL2 compatibility translation units: `EmuCustomShader.cpp`, `EmuDebug.cpp`, `ImplInternal.cpp`, and `ImplSkinning.cpp`. These extend compile coverage to custom shader state, debug switches, internal shutdown hooks, and skin-matrix storage. They use the same upstream C++11 translation-unit settings as the other GL2 compatibility files.
+
+This remains compile-only coverage: none of these object files is linked into the Android app, and the GTA game engine is still not running. CI must confirm the expanded NDK compile before proceeding to the larger GL2 implementation units.
