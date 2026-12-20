@@ -13,7 +13,7 @@ This gate targets the pinned GLES2 render-queue backend, renderer glue, and shar
 - `RQES2State.cpp`
 - `RQES2Texture.cpp`
 
-The same object target now includes four initial GL2 compatibility units from `port/linux/renderer/RWMBR/SDK/gl2toes2/`: `EmuMisc.cpp`, `EmuTextureUsage.cpp`, `EmuMatrices.cpp`, and `EmuRenderState.cpp`. They provide the initial fixed-function emulation and renderer-state coverage; they are compile-only and are not linked into the Android app.
+The same object target now includes eight selected GL2 compatibility units from `port/linux/renderer/RWMBR/SDK/gl2toes2/`: `EmuMisc.cpp`, `EmuTextureUsage.cpp`, `EmuMatrices.cpp`, `EmuRenderState.cpp`, `EmuBufferReading.cpp`, `EmuImmRendering.cpp`, `EmuLighting.cpp`, and `ImplState.cpp`. They provide the initial fixed-function emulation and renderer-state coverage; they are compile-only and are not linked into the Android app.
 
 The same object target also compiles the platform glue files `port/linux/renderer/glue/rwmbr_gl.cpp` and `rwmbr_os.cpp`, plus shared render-queue files `RQBuffer.cpp`, `RQDraw.cpp`, `RQMath.cpp`, `RQTexture.cpp`, and `RenderQueue.cpp` under `port/linux/renderer/RWMBR/SDK/rq/`.
 
@@ -28,7 +28,7 @@ subject to the upstream license and notice requirements.
 
 Together, the GLES2 files, renderer glue, and shared queue files form a broader compile-only slice. They cover shader construction/state, buffers, textures, queue commands, and the OS/render-queue boundary. They remain an object-library target only: they are not linked into the app and do not draw a game frame by themselves.
 
-The sources include renderer SDK, RenderWare, GL and OS-wrapper headers. The four GL2 compatibility units use the upstream C++11 translation-unit mode (`-std=gnu++11`) and the upstream warning suppression for this renderer layer. Their include paths use the upstream source tree, RenderWare public headers, vendored GLAD headers, renderer SDK and OS wrapper directories. The Android
+The sources include renderer SDK, RenderWare, GL and OS-wrapper headers. The eight GL2 compatibility units use the upstream C++11 translation-unit mode (`-std=gnu++11`) and the upstream warning suppression for this renderer layer. Their include paths use the upstream source tree, RenderWare public headers, vendored GLAD headers, renderer SDK and OS wrapper directories. The Android
 host's GLES2 link remains separate from this compile-only object target.
 
 ## CMake gate
@@ -46,14 +46,7 @@ error instead of silently skipping the requested compile.
 
 ## Current verification boundary
 
-The normal Android CI build still uses the default option (`OFF`), because
-the workflow does not currently check out the pinned upstream source and its
-submodules. A successful normal APK build therefore verifies that the new
-opt-in gate does not disturb the bootstrap; it does **not** verify compilation
-of the upstream renderer slice.
-
-The CI workflow now checks out the pinned upstream tree and enables this
-compile gate in the debug APK build. The next gate is to resolve compiler
+The Android CI workflow checks out the pinned upstream tree and enables this compile gate in the debug APK build. The compile-only coverage currently includes eight GLES2 backend files, two renderer glue files, five shared render-queue files, and eight GL2 compatibility files. The next gate is to resolve compiler
 issues as the shared queue and glue coverage grows, then audit the remaining
 renderer driver and pipeline dependencies before attempting runtime linking.
 
