@@ -54,6 +54,7 @@ jobs:
         run: |
           python3 tools/verify_sa_modern_lock.py
           python3 tools/test_verify_sa_modern_lock.py
+          python3 tools/test_engine_runtime_boundary.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Build debug APK with upstream GLES2 compile slice
