@@ -2,9 +2,18 @@
 
 ## Pinned source
 
-This gate targets only:
+This gate targets the pinned GLES2 render-queue translation units:
 
-`port/linux/renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp`
+- `RQES2ATCConversion.cpp`
+- `RQES2Buffer.cpp`
+- `RQES2Debug.cpp`
+- `RQES2Misc.cpp`
+- `RQES2Shader.cpp`
+- `RQES2ShaderBuilder.cpp`
+- `RQES2State.cpp`
+- `RQES2Texture.cpp`
+
+All eight files are under `port/linux/renderer/RWMBR/SDK/rq/es2/`
 
 from `Almamu/sa_modern` revision
 `31319d32a8189b4870c819669834ed42b75c428a`, as recorded in
@@ -13,17 +22,9 @@ subject to the upstream license and notice requirements.
 
 ## Why this is the first slice
 
-The upstream GLES2 renderer CMake block includes the shader builder as a
-shared renderer source, while the other GLES2 backend files and
-`renderer/glue/rwmbr_gl.cpp` bring in context, GL loader, render-queue,
-window and platform dependencies. The shader builder is a narrower first
-translation unit: it builds GLSL source strings and uses the renderer's
-shader flags and RenderQueue declarations. It is not a complete renderer
-backend and does not draw a game frame by itself.
+These eight files form the GLES2 render-queue backend slice. They cover shader construction, shader state, buffers, textures and small conversion/debug helpers. They remain an object-library compile target only: the slice is not yet linked into the app, and it does not draw a game frame by itself.
 
-The source includes `RQES2.h`, `RQShader.h` and `OSSystem.h`. Its include
-path therefore needs the upstream source tree, RenderWare public headers,
-vendored GLAD headers, renderer SDK and OS wrapper directories. The Android
+The sources include renderer SDK, RenderWare, GL and OS-wrapper headers. Their include paths use the upstream source tree, RenderWare public headers, vendored GLAD headers, renderer SDK and OS wrapper directories. The Android
 host's GLES2 link remains separate from this compile-only object target.
 
 ## CMake gate
