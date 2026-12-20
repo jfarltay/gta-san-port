@@ -145,3 +145,17 @@ Next gate: obtain a fresh CI result for both changes, resolve any actual NDK
 compiler diagnostics, and then audit the MBR driver and remaining GL2
 compatibility units before attempting runtime integration. The app remains a
 diagnostic host and is not yet playable.
+
+
+## Expanded GL2 compatibility coverage — phase 12
+
+The opt-in NDK compile slice now includes four additional pinned GL2
+compatibility translation units: `EmuBufferReading.cpp`,
+`EmuImmRendering.cpp`, `EmuLighting.cpp`, and `ImplState.cpp`.
+Together with the previous four units, this broadens coverage of fixed-function
+emulation, immediate-mode submission, lighting state, and buffer readback.
+All eight units use the upstream C++11 translation-unit mode.
+
+The new files remain in the compile-only object target. No renderer objects
+are linked into the app, and this does not establish runtime readiness.
+CI must verify the NDK compile before the next source family is added.
