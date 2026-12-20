@@ -235,6 +235,10 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     endif()
 
     add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
+    set_target_properties(gtasan_upstream_game_core PROPERTIES
+        CXX_STANDARD 11
+        CXX_STANDARD_REQUIRED YES
+        CXX_EXTENSIONS YES)
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
     set_target_properties(gtasan_upstream_renderware_core PROPERTIES
         C_STANDARD 99
@@ -254,11 +258,13 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
             "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include")
         target_compile_definitions(${GTASAN_CORE_TARGET} PRIVATE PLATFORM_LINUX NOASM)
         target_compile_options(${GTASAN_CORE_TARGET} PRIVATE
-            -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti)
+            -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti -fms-extensions)
     endforeach()
 
     target_compile_options(gtasan_upstream_game_core PRIVATE
         -funsigned-char
+        -D_stricmp=strcasecmp
+        -include strings.h
         -include "${GTASAN_SA_MODERN_ROOT}/src/Game/precompiled.h")
     target_compile_options(gtasan_upstream_renderware_core PRIVATE
         -std=gnu99)
