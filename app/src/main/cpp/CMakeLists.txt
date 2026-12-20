@@ -8,6 +8,7 @@ add_library(
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
+    engine_runtime.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
