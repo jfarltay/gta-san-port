@@ -45,6 +45,20 @@ class GameRenderActivity : Activity() {
         super.onCreate(savedInstanceState)
         immersive()
         NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
+        val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
+        val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
+        val dimensions = Regex("(\\d+)\\s*[×x]\\s*(\\d+)").find(resolution)
+        val targetWidth = dimensions?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val targetHeight = dimensions?.groupValues?.get(2)?.toIntOrNull() ?: 0
+        val renderScale = (graphics.getString("scale", "0.75×") ?: "0.75×")
+            .replace("×", "").toFloatOrNull() ?: 0.75f
+        val fpsText = graphics.getString("fps", "60") ?: "60"
+        val fpsCap = fpsText.toIntOrNull() ?: 60
+        NativeEngine.configureGraphics(
+            targetWidth, targetHeight, fpsCap, renderScale,
+            graphics.getBoolean("shadows", false),
+            graphics.getBoolean("reflections", false)
+        )
         scene = SurfaceView(this)
         scene.holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
         scene.holder.addCallback(object : SurfaceHolder.Callback {
