@@ -192,3 +192,82 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
 
     message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
+
+# Full portable Game + RenderWare source integration. The Linux platform-unit
+# inventory is reused only as an exclusion list; no Linux executable/platform
+# sources are added to the Android shared library.
+option(GTASAN_ENABLE_UPSTREAM_GAME_CORE
+       "Compile and link sa_modern Game and RenderWare core into gtasan_native" OFF)
+if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
+    if(NOT EXISTS "${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
+        message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
+    endif()
+    include("${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
+
+    file(GLOB_RECURSE GTASAN_GAME_CORE_SOURCES CONFIGURE_DEPENDS
+        "${GTASAN_SA_MODERN_ROOT}/src/Game/*.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game/*.c")
+    file(GLOB_RECURSE GTASAN_RENDERWARE_CORE_SOURCES CONFIGURE_DEPENDS
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/*.c")
+
+    # Remove every source that upstream marks as platform-specific. These
+    # require Android replacements and must not be compiled from the Linux port.
+    foreach(GTASAN_PLATFORM_UNIT IN LISTS GTASA_PLATFORM_UNITS)
+        list(REMOVE_ITEM GTASAN_GAME_CORE_SOURCES
+            "${GTASAN_SA_MODERN_ROOT}/${GTASAN_PLATFORM_UNIT}")
+        list(REMOVE_ITEM GTASAN_RENDERWARE_CORE_SOURCES
+            "${GTASAN_SA_MODERN_ROOT}/${GTASAN_PLATFORM_UNIT}")
+    endforeach()
+
+    # The GL ES renderer's three game-side custom pipelines are supplied by
+    # the upstream GLES2 slice above, not by their D3D9 source counterparts.
+    foreach(GTASAN_D3D_PIPE IN ITEMS
+        "src/Game/Pipes/MBR/CustomBuildingDNPipeline.cpp"
+        "src/Game/Pipes/MBR/CustomBuildingPipeline.cpp"
+        "src/Game/Pipes/MBR/CustomCarEnvMapPipeline.cpp")
+        list(REMOVE_ITEM GTASAN_GAME_CORE_SOURCES
+            "${GTASAN_SA_MODERN_ROOT}/${GTASAN_D3D_PIPE}")
+    endforeach()
+
+    if(NOT GTASAN_GAME_CORE_SOURCES OR NOT GTASAN_RENDERWARE_CORE_SOURCES)
+        message(FATAL_ERROR "Upstream Game or RenderWare source inventory is empty")
+    endif()
+
+    add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
+    add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
+
+    foreach(GTASAN_CORE_TARGET IN ITEMS
+        gtasan_upstream_game_core gtasan_upstream_renderware_core)
+        target_include_directories(${GTASAN_CORE_TARGET} PRIVATE
+            "${GTASAN_SA_MODERN_ROOT}/src"
+            "${GTASAN_SA_MODERN_ROOT}/src/Game"
+            "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
+            "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+            "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
+            "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
+            "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+            "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include")
+        target_compile_definitions(${GTASAN_CORE_TARGET} PRIVATE PLATFORM_LINUX NOASM)
+        target_compile_options(${GTASAN_CORE_TARGET} PRIVATE
+            -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti)
+    endforeach()
+
+    target_compile_options(gtasan_upstream_game_core PRIVATE
+        -funsigned-char
+        -include "${GTASAN_SA_MODERN_ROOT}/src/Game/precompiled.h")
+    target_compile_options(gtasan_upstream_renderware_core PRIVATE
+        -std=gnu99)
+
+    target_sources(gtasan_native PRIVATE
+        $<TARGET_OBJECTS:gtasan_upstream_game_core>
+        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>)
+    if(TARGET gtasan_upstream_es2_renderer)
+        target_sources(gtasan_native PRIVATE
+            $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
+            $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
+            $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
+    else()
+        message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
+    endif()
+    message(STATUS "GTA SAN: upstream Game and RenderWare objects added to gtasan_native")
+endif()
