@@ -151,5 +151,38 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomBuildingPipeline.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/pipes/CustomCarEnvMapPipeline.cpp"
         PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
+    # Compile the upstream render-queue backend selector and GLES2 backend table separately.
+    # The generated list mirrors the single GLES2 backend selected by this Android port.
+    set(GTASAN_RQ_DIR "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq")
+    set(GTASAN_RQ_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/gtasan_rq")
+    file(MAKE_DIRECTORY "${GTASAN_RQ_GENERATED_DIR}")
+    file(WRITE "${GTASAN_RQ_GENERATED_DIR}/rq_backends.h"
+        "// Generated for the Android compile-only GLES2 backend gate.\\n#define GTASA_RQ_BACKENDS RQ_BACKEND(\\"gles2\\", gles2_)\\n")
+
+    add_library(gtasan_upstream_rq_dispatch OBJECT "${GTASAN_RQ_DIR}/RQBackend.cpp")
+    target_compile_features(gtasan_upstream_rq_dispatch PRIVATE cxx_std_11)
+    target_include_directories(gtasan_upstream_rq_dispatch PRIVATE
+        "${GTASAN_RQ_DIR}"
+        "${GTASAN_RQ_GENERATED_DIR}"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include")
+    target_compile_options(gtasan_upstream_rq_dispatch PRIVATE -w)
+
+    add_library(gtasan_upstream_rq_gles2_table OBJECT "${GTASAN_RQ_DIR}/RQBackendTable.cpp")
+    target_compile_features(gtasan_upstream_rq_gles2_table PRIVATE cxx_std_11)
+    target_include_directories(gtasan_upstream_rq_gles2_table PRIVATE
+        "${GTASAN_RQ_DIR}"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include")
+    target_compile_definitions(gtasan_upstream_rq_gles2_table PRIVATE
+        RQ_BACKEND_PREFIX=gles2_
+        "RQ_BACKEND_DESCRIPTION=\\"GL ES 2 (rq/es2)\\""
+        RQ_BACKEND_VULKAN_WINDOW=0)
+    target_compile_options(gtasan_upstream_rq_gles2_table PRIVATE
+        -w
+        -include "${GTASAN_RQ_DIR}/RQBackendNames.h")
+
     message(STATUS "GTA SAN: enabled pinned upstream GLES2 backend, glue, shared queue, and GL2 compatibility compile slice")
 endif()
