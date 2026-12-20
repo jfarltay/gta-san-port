@@ -28,6 +28,12 @@ android {
                         "-DGTASAN_SA_MODERN_ROOT=${rootProject.projectDir}/sa_modern"
                     )
                 }
+                if (System.getenv("GTASAN_BUILD_UPSTREAM_GAME_CORE") == "1") {
+                    arguments += listOf(
+                        "-DGTASAN_ENABLE_UPSTREAM_GAME_CORE=ON",
+                        "-DGTASAN_SA_MODERN_ROOT=${rootProject.projectDir}/sa_modern"
+                    )
+                }
             }
         }
     }
