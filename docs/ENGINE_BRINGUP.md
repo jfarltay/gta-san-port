@@ -125,3 +125,23 @@ a normal CI success only verifies that the opt-in gate leaves the bootstrap
 build intact. It does not yet prove that the upstream translation unit
 compiles. The next gate is a dedicated CI checkout of the exact locked source
 revision and an NDK compile with the option enabled.
+
+
+## GL2 compatibility compile expansion — phase 11
+
+The opt-in upstream renderer object target now also compiles four selected
+GL2 compatibility translation units from the pinned source:
+`EmuMisc.cpp`, `EmuTextureUsage.cpp`, `EmuMatrices.cpp`, and
+`EmuRenderState.cpp`. Their source-specific compile options follow the
+upstream renderer's C++11 mode. This is a compile-only expansion; the objects
+are not linked into the app and do not initialize the game renderer.
+
+The Android CI SDK installation now retries up to three times after a failed
+download/extraction and removes a partially extracted pinned NDK directory
+before retrying. This addresses transient SDK archive failures without
+changing the pinned NDK version.
+
+Next gate: obtain a fresh CI result for both changes, resolve any actual NDK
+compiler diagnostics, and then audit the MBR driver and remaining GL2
+compatibility units before attempting runtime integration. The app remains a
+diagnostic host and is not yet playable.
