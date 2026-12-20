@@ -30,6 +30,10 @@ jobs:
               raise SystemExit("Expected upstream dma.h __int64 declarations were not found")
           header.write_text(source.replace("__int64", "long long"))
           print("Patched dma.h: MSVC __int64 aliases now use portable C++ long long")
+          ogg = Path("sa_modern/thirdparty/libogg-1.3.6/include/ogg/config_types.h")
+          ogg.parent.mkdir(parents=True, exist_ok=True)
+          ogg.write_text("#pragma once\n#include <stdint.h>\ntypedef int16_t ogg_int16_t;\ntypedef uint16_t ogg_uint16_t;\ntypedef int32_t ogg_int32_t;\ntypedef uint32_t ogg_uint32_t;\ntypedef int64_t ogg_int64_t;\ntypedef uint64_t ogg_uint64_t;\n")
+          print("Generated Android ogg/config_types.h using fixed-width stdint types")
           PY
       - uses: actions/setup-java@v4
         with:
