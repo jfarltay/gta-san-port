@@ -5,6 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.Bundle
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.view.KeyEvent
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
@@ -16,7 +21,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import kotlin.math.hypot
 
-class GameRenderActivity : Activity() {
+class GameRenderActivity : Activity(), SensorEventListener {
+    private lateinit var sensorManager: SensorManager
+    private var gyroSensor: Sensor? = null
+    private var gyroEnabled = true
+    private var hardwareButtons = 0
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
     private lateinit var controls: VirtualControlsView
@@ -44,6 +53,9 @@ class GameRenderActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         immersive()
+        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        gyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        gyroEnabled = getSharedPreferences("gtasan_controls", MODE_PRIVATE).getBoolean("gyro_enabled", true)
         NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
         val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
@@ -87,15 +99,50 @@ class GameRenderActivity : Activity() {
     override fun onResume() {
         super.onResume()
         NativeEngine.onAppResume()
+        if (gyroEnabled) gyroSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         statusHandler.removeCallbacks(statusTicker)
         statusHandler.post(statusTicker)
         immersive()
     }
 
+
+    override fun onSensorChanged(event: SensorEvent) {
+        if (event.sensor.type == Sensor.TYPE_GYROSCOPE && gyroEnabled) {
+            NativeEngine.setMotionInput(event.values[0], event.values[1])
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private fun controllerMask(keyCode: Int): Int = when (keyCode) {
+        KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> 1 shl 0
+        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X -> 1 shl 1
+        KeyEvent.KEYCODE_BUTTON_Y -> 1 shl 2
+        KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_SHIFT_LEFT -> 1 shl 3
+        KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_CTRL_LEFT -> 1 shl 4
+        KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_ENTER -> 1 shl 5
+        KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BACK -> 1 shl 6
+        else -> 0
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val bit = controllerMask(event.keyCode)
+        if (bit != 0) {
+            if (event.action == KeyEvent.ACTION_DOWN) hardwareButtons = hardwareButtons or bit
+            if (event.action == KeyEvent.ACTION_UP) hardwareButtons = hardwareButtons and bit.inv()
+            if (::controls.isInitialized) controls.setHardwareButtons(hardwareButtons)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     // The native render worker owns EGL on its dedicated thread.
     override fun onPause() {
         statusHandler.removeCallbacks(statusTicker)
+        sensorManager.unregisterListener(this)
         controls.resetControls()
+        hardwareButtons = 0
+        NativeEngine.setMotionInput(0f, 0f)
         NativeEngine.setVirtualInput(0f, 0f, 0)
         NativeEngine.onAppPause()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -118,6 +165,8 @@ class GameRenderActivity : Activity() {
         private var radius = 0f
         private val pressedPointers = mutableMapOf<Int, Int>()
         private val active = mutableSetOf<Int>()
+        private var externalButtons = 0
+        fun setHardwareButtons(mask: Int) { externalButtons = mask; sendInput(); invalidate() }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -234,7 +283,7 @@ class GameRenderActivity : Activity() {
 
         private fun sendInput(xAxis: Float = if (radius > 0f) dx / (radius * 0.58f) else 0f,
                               yAxis: Float = if (radius > 0f) dy / (radius * 0.58f) else 0f) {
-            val mask = active.fold(0) { acc, value -> acc or (1 shl (value - 1)) }
+            val mask = active.fold(externalButtons) { acc, value -> acc or (1 shl (value - 1)) }
             NativeEngine.setVirtualInput(xAxis, yAxis, mask)
         }
 
