@@ -37,6 +37,21 @@ class GameDataStatusTest {
     }
 
     @Test
+    fun statusUsesActualInstalledDirectoryAfterNestedImport() {
+        val root = temporaryFolder.newFolder("game-data")
+        val nested = File(root, "Grand Theft Auto San Andreas")
+        nested.mkdirs()
+        File(nested, "gta_sa.exe").writeText("exe")
+        File(nested, "data").mkdirs()
+        File(nested, "data/gta.dat").writeText("dat")
+        File(nested, "models").mkdirs()
+        File(nested, "models/gta3.img").writeText("img")
+        File(nested, "audio").mkdirs()
+
+        assertTrue(GameDataStatus.inspect(root).startsWith("Ready"))
+    }
+
+    @Test
     fun reportsIncompleteWhenRequiredFilesAreMissing() {
         val root = temporaryFolder.newFolder("game-data")
         File(root, "gta_sa.exe").writeText("exe")
