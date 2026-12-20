@@ -263,8 +263,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
 
     target_compile_options(gtasan_upstream_game_core PRIVATE
         -funsigned-char
-        -D_stricmp=strcasecmp
-        "SHELL:-include strings.h"
+        "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/sa_modern_android_compat.h"
         "SHELL:-include ${GTASAN_SA_MODERN_ROOT}/src/Game/precompiled.h")
     target_compile_options(gtasan_upstream_renderware_core PRIVATE
         -std=gnu99)
