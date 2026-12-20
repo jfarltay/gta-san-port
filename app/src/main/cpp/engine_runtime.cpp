@@ -2,6 +2,8 @@
 
 #include <atomic>
 #include <cmath>
+#include "engine_clock.h"
+#include "engine_input.h"
 
 namespace gtasan::engine_runtime {
 namespace {
@@ -12,6 +14,8 @@ std::atomic<unsigned long long> g_frames{0};
 }
 
 void on_host_ready() {
+    engine_clock::reset();
+    engine_input::reset();
     g_frames.store(0);
     g_state.store(State::kHostReady);
 }
@@ -39,10 +43,14 @@ void on_frame(float delta_seconds) {
     }
     // Frame accounting is intentionally separate from gameplay simulation.
     // The upstream game tick will replace this once its platform layer is ported.
-    g_frames.fetch_add(1);
+    const auto step = engine_clock::advance(delta_seconds);
+    (void)engine_input::read();
+    g_frames.fetch_add(static_cast<unsigned long long>(step.ticks));
 }
 
 void shutdown() {
+    engine_clock::reset();
+    engine_input::reset();
     g_width.store(0);
     g_height.store(0);
     g_state.store(State::kStopped);
