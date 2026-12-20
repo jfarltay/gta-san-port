@@ -62,6 +62,20 @@ jobs:
               script11_source = script11_source.replace(anchor, task_car_include + "\n" + anchor)
               script11.write_text(script11_source)
           print("Patched script11.cpp: include TaskCar declarations for drive-route and enter-car tasks")
+          # Android Clang treats non-literal sprintf formats as errors. These
+          # upstream calls copy fixed decision-maker names and must use "%s".
+          intelligence = Path("sa_modern/src/Game/Peds/PedIntelligence.cpp")
+          intelligence_source = intelligence.read_text()
+          for old_call, new_call in (
+              ("sprintf(pName, ms_ped_DM_Names[index]);", 'sprintf(pName, "%s", ms_ped_DM_Names[index]);'),
+              ("sprintf(pName, ms_grp_DM_Names[index]);", 'sprintf(pName, "%s", ms_grp_DM_Names[index]);'),
+          ):
+              if new_call not in intelligence_source:
+                  if intelligence_source.count(old_call) != 1:
+                      raise SystemExit("Expected exactly one unsafe decision-maker sprintf call")
+                  intelligence_source = intelligence_source.replace(old_call, new_call)
+          intelligence.write_text(intelligence_source)
+          print("Patched PedIntelligence.cpp: use literal-safe sprintf format strings")
           PY
       - uses: actions/setup-java@v4
         with:
