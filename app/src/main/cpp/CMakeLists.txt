@@ -113,6 +113,9 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         endif()
     endforeach()
 
+    # Define this before compile options expand the forced-include path.
+    set(GTASAN_RQ_DIR "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq")
+
     add_library(gtasan_upstream_es2_renderer OBJECT ${GTASAN_ES2_SOURCES})
     target_compile_features(gtasan_upstream_es2_renderer PRIVATE cxx_std_17)
     target_include_directories(gtasan_upstream_es2_renderer PRIVATE
@@ -166,7 +169,6 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         PROPERTIES COMPILE_OPTIONS "-std=gnu++11;-w")
     # Compile the upstream render-queue backend selector and GLES2 backend table separately.
     # The generated list mirrors the single GLES2 backend selected by this Android port.
-    set(GTASAN_RQ_DIR "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq")
     set(GTASAN_RQ_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/gtasan_rq")
     file(MAKE_DIRECTORY "${GTASAN_RQ_GENERATED_DIR}")
     file(WRITE "${GTASAN_RQ_GENERATED_DIR}/rq_backends.h" [=[
