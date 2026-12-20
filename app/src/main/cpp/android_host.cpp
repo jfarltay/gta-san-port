@@ -15,6 +15,9 @@ std::atomic<float> move_y{0.0f};
 std::atomic<int> buttons{0};
 std::atomic<bool> app_resumed{false};
 std::atomic<bool> gl_ready{false};
+std::atomic<int> render_fps{0};
+std::atomic<int> render_width{0};
+std::atomic<int> render_height{0};
 std::atomic<int> lifecycle_events{0};
 std::atomic<std::uint64_t> surface_revision{0};
 std::mutex window_mutex;
@@ -94,14 +97,21 @@ void on_pause() {
 
 void set_gl_context_ready(bool ready) {
     gl_ready.store(ready);
+    if (!ready) set_render_stats(0, 0, 0);
+}
+
+void set_render_stats(int fps, int render_w, int render_h) {
+    render_fps.store(fps);
+    render_width.store(render_w);
+    render_height.store(render_h);
 }
 
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
     std::snprintf(output, output_size,
-        "ARM64 host ready | surface=%dx%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
-        width.load(), height.load(), touch_count.load(),
-        move_x.load(), move_y.load(), buttons.load(),
+        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine not integrated",
+        width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
+        touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
         gl_ready.load() ? "ready" : "waiting", lifecycle_events.load());
 }
