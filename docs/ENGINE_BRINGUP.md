@@ -209,7 +209,7 @@ This batch adds a first set of Android-facing services behind the engine boundar
 7. A bounded 30 Hz fixed-step clock clamps long frame gaps, limits catch-up work, and reports interpolation.
 8. The runtime boundary advances that clock and counts fixed simulation ticks; no gameplay update is called yet.
 9. A graphics configuration service sanitizes output dimensions, frame cap, and render scale.
-10. The render worker consumes the configured FPS cap and render scale, with a non-zero viewport guard.
+10. The render worker consumes the configured FPS cap. Resolution and render-scale values are transported and range-checked but intentionally await an offscreen framebuffer/upscale path; merely shrinking the viewport would incorrectly draw into a corner rather than scale the image.
 11. The render Activity forwards saved resolution, scale, FPS, shadow and reflection preferences to native code.
 12. Native C++ host-side tests exercise input bounds, NaN handling, reset behavior, graphics setting bounds, fixed-step timing, and game-data mount/unmount.
 13. Android CI now runs these native service tests in addition to the runtime-boundary checks.
