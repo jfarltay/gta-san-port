@@ -351,6 +351,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_include_directories(gtasan_native PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/src"
         "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game/Core"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer")
