@@ -13,7 +13,6 @@ host = (CPP / "android_host.cpp").read_text(encoding="utf-8")
 jni = (CPP / "native_bridge.cpp").read_text(encoding="utf-8")
 native_engine = (ROOT / "app/src/main/java/com/matrix/gtasan/NativeEngine.kt").read_text(encoding="utf-8")
 render_activity = (ROOT / "app/src/main/java/com/matrix/gtasan/GameRenderActivity.kt").read_text(encoding="utf-8")
-link_anchor = (CPP / "upstream_engine_link.cpp").read_text(encoding="utf-8")
 
 required_api = (
     "on_host_ready", "on_surface_ready", "on_surface_lost",
@@ -37,15 +36,18 @@ assert "host=%s" in host and "engine_runtime::state_name()" in host
 assert "game-runtime=not-linked" in host
 assert "not-linked" in runtime, "unlinked engine state must remain explicit"
 
-# The pinned upstream game/render objects must be linked into the actual JNI
-# shared library, and its frame entry points must be forced into the link.
-assert "add_library(gtasan_upstream_engine STATIC" in (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
-assert "$<TARGET_OBJECTS:gtasan_upstream_game_core>" in (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
-assert "$<TARGET_OBJECTS:gtasan_upstream_renderware_core>" in (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
-assert "target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)" in (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
-assert "-Wl,--no-undefined" in (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
-assert "&CGame::Process" in link_anchor and "&RenderScene" in link_anchor
-assert "gtasan_upstream_engine_symbols_resolved()" in jni
+# Compile the pinned upstream source slice into an archive as a build
+# dependency, but do not link Linux/SDL platform glue into the Android JNI
+# library until its Android replacements are implemented.
+assert "add_library(gtasan_upstream_engine STATIC" in cmake
+assert "$<TARGET_OBJECTS:gtasan_upstream_game_core>" in cmake
+assert "$<TARGET_OBJECTS:gtasan_upstream_renderware_core>" in cmake
+assert "add_dependencies(gtasan_native gtasan_upstream_engine)" in cmake
+assert "target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)" not in cmake
+assert "target_sources(gtasan_native PRIVATE upstream_engine_link.cpp)" not in cmake
+assert "-Wl,--no-undefined" in cmake
+assert "game-runtime=not-linked" in host
+assert "gtasan_upstream_engine_symbols_resolved" not in jni
 
 # The Android controls must be observable at the native frame boundary, and
 # transient surface loss must clear the previous frame to avoid stuck input.
