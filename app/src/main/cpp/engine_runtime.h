@@ -17,7 +17,7 @@ struct Diagnostics {
 };
 
 void on_host_ready();
-void on_surface_ready(int width, int height);
+void on_surface_ready(int width, int height, void* native_display);
 void on_surface_lost();
 void on_frame(float delta_seconds);
 void shutdown();
