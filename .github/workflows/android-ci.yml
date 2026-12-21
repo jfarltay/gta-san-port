@@ -175,6 +175,7 @@ jobs:
           python3 tools/test_android_game_lifecycle.py
           python3 tools/test_android_upstream_lifecycle.py
           python3 tools/test_engine_services.py
+          python3 tools/test_android_platform_services.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Clear stale Android native build configuration
