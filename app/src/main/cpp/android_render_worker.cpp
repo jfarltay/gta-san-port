@@ -1,6 +1,7 @@
 #include "android_render_worker.h"
 
 #include "android_egl.h"
+#include "android_gles_caps.h"
 #include "android_host.h"
 #include "engine_runtime.h"
 #include "engine_graphics_config.h"
@@ -175,6 +176,13 @@ void render_loop() {
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 continue;
             }
+            const auto caps = android_gles_caps::query_current_context();
+            __android_log_print(ANDROID_LOG_INFO, kTag,
+                "GLES %d.%d | texture=%d | renderbuffer=%d | samples=%d | blit=%s | ETC2=%s | DXT1=%s | S3TC=%s | ASTC=%s | Aniso=%s",
+                caps.es_major, caps.es_minor, caps.max_texture_size, caps.max_renderbuffer_size,
+                caps.max_samples, caps.framebuffer_blit ? "yes" : "no", caps.etc2 ? "yes" : "no",
+                caps.dxt1 ? "yes" : "no", caps.s3tc ? "yes" : "no",
+                caps.astc_ldr ? "yes" : "no", caps.anisotropic_filtering ? "yes" : "no");
             scene_program = create_scene_program();
             if (!scene_program) {
                 __android_log_print(ANDROID_LOG_ERROR, kTag, "Native GLES2 scene shader unavailable");
