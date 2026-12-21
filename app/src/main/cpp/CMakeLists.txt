@@ -354,6 +354,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
