@@ -328,18 +328,14 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_compile_options(gtasan_upstream_renderware_core PRIVATE
         -std=gnu99)
 
-    target_sources(gtasan_native PRIVATE
-        $<TARGET_OBJECTS:gtasan_upstream_game_core>
-        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
-        $<TARGET_OBJECTS:gtasan_upstream_image_code>)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # This target is currently a compile-validation slice only. Its Linux
-    # PortWindow/PortRenderer glue has not yet been replaced by the Android
-    # surface lifecycle, so linking these objects into the app would leave
-    # unresolved Port* symbols and would falsely imply a working game renderer.
-    # Keep compiling the complete GLES2 slice in CI; link it only after the
-    # Android platform adapter implements the renderer_glue/platform contracts.
-    message(STATUS "GTA SAN: upstream Game and RenderWare objects linked; GLES2 renderer compile-validated but not linked (Android platform adapter pending)")
+    # Compile-only integration gate. Upstream Game/RenderWare still reference
+    # platform-specific D3D9 and native-plugin entry points. Linking these
+    # objects before the Android replacements exist creates unresolved symbols.
+    # Compile all objects in CI, but keep them out of the installable launcher
+    # shared library until the Android runtime adapter and plugin registrations
+    # are implemented and validated.
+    message(STATUS "GTA SAN: upstream Game, RenderWare, image and GLES2 objects compile-validated; Android runtime link pending")
 endif()
