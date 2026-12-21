@@ -5,6 +5,7 @@
 #include <mutex>
 #include "engine_clock.h"
 #include "android_input_adapter.h"
+#include "android_game_lifecycle.h"
 
 namespace gtasan::engine_runtime {
 namespace {
@@ -47,9 +48,11 @@ void on_surface_ready(int width, int height) {
     g_width.store(width);
     g_height.store(height);
     g_state.store(State::kSurfaceReady);
+    android_game_lifecycle::start(width, height);
 }
 
 void on_surface_lost() {
+    android_game_lifecycle::surface_lost();
     g_width.store(0);
     g_height.store(0);
     engine_input::reset();
@@ -78,10 +81,12 @@ void on_frame(float delta_seconds) {
     g_buttons.store(input.buttons);
     g_input_sequence.store(input.sequence);
     g_ticks.fetch_add(static_cast<unsigned long long>(step.ticks));
+    android_game_lifecycle::frame();
     g_frames.fetch_add(1);
 }
 
 void shutdown() {
+    android_game_lifecycle::shutdown();
     engine_clock::reset();
     engine_input::reset();
     g_width.store(0);
