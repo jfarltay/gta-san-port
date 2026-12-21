@@ -281,7 +281,7 @@ jobs:
           path = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
           source = path.read_text()
           # Replace the game's C++ allocator adapter with the portable C runtime.
-          source, class_count = re.subn(r"class\\s+CMemoryMgr\\s*\\{[^}]*\\};", "", source)
+          source, class_count = re.subn(r"class\s+CMemoryMgr\s*\{[^}]*\};", "", source)
           alloc_token = "CMemoryMgr::Malloc(sizeofobject, 0)"
           free_token = "CMemoryMgr::Free(object)"
           alloc_count = source.count(alloc_token)
@@ -293,7 +293,7 @@ jobs:
           if "CMemoryMgr" in source:
               raise SystemExit("JPEG shim still contains CMemoryMgr references")
           if "#include <stdlib.h>" not in source:
-              source = source.replace('#define JPEG_INTERNALS', '#include <stdlib.h>\\n#define JPEG_INTERNALS', 1)
+              source = source.replace('#define JPEG_INTERNALS', '#include <stdlib.h>\n#define JPEG_INTERNALS', 1)
           for symbol in ("jpeg_get_small", "jpeg_free_small", "jpeg_get_large", "jpeg_free_large", "jpeg_mem_init"):
               if source.count(symbol) != 1:
                   raise SystemExit(f"JPEG shim function check failed for {symbol}")
