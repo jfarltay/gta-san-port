@@ -7,9 +7,13 @@ add_library(
     native_bridge.cpp
     android_host.cpp
     android_egl.cpp
+    android_gles_caps.cpp
     android_render_worker.cpp
+    android_game_lifecycle.cpp
     engine_runtime.cpp
     game_data_mount.cpp
+    android_game_files.cpp
+    android_input_adapter.cpp
     engine_input.cpp
     engine_clock.cpp
     engine_graphics_config.cpp
@@ -22,7 +26,8 @@ find_library(android-lib android REQUIRED)
 find_library(log-lib log REQUIRED)
 find_library(egl-lib EGL REQUIRED)
 find_library(gles-lib GLESv2 REQUIRED)
-target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib})
+find_library(gles3-lib GLESv3 REQUIRED)
+target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib} ${gles3-lib})
 target_compile_options(
     gtasan_native
     PRIVATE
@@ -213,17 +218,15 @@ endif()
 # inventory is reused only as an exclusion list; no Linux executable/platform
 # sources are added to the Android shared library.
 option(GTASAN_ENABLE_UPSTREAM_GAME_CORE
-       "Compile and link sa_modern Game and RenderWare core into gtasan_native" OFF)
+       "Compile sa_modern Game and RenderWare core for Android integration validation" OFF)
 if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT EXISTS "${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
         message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
     endif()
     include("${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
-    # This PC-only RenderWare world pipeline calls D3D9 plugin entry points.
-    # The Android GLES2 driver has its own MBR world pipeline implementation.
-    list(APPEND GTASA_PLATFORM_UNITS
-        src/RenderWare/world/pipe/p2/mbr/wrldpipe.c)
-
+    # Keep the PC D3D9 world-pipeline source excluded. Android uses the
+    # GLES2 MBR pipeline sources from the upstream renderer slice.
+    
     file(GLOB_RECURSE GTASAN_GAME_CORE_SOURCES CONFIGURE_DEPENDS
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.cpp"
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.c")
@@ -254,6 +257,9 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     endif()
 
     add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
+    target_sources(gtasan_upstream_game_core PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_lifecycle_adapter.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_platform_services.cpp")
     set_target_properties(gtasan_upstream_game_core PROPERTIES
         CXX_STANDARD 11
         CXX_STANDARD_REQUIRED YES
@@ -331,11 +337,29 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Compile-only integration gate. Upstream Game/RenderWare still reference
-    # platform-specific D3D9 and native-plugin entry points. Linking these
-    # objects before the Android replacements exist creates unresolved symbols.
-    # Compile all objects in CI, but keep them out of the installable launcher
-    # shared library until the Android runtime adapter and plugin registrations
-    # are implemented and validated.
-    message(STATUS "GTA SAN: upstream Game, RenderWare, image and GLES2 objects compile-validated; Android runtime link pending")
+    # Build the complete audited source slice as a static archive, but do not
+    # pull it into the Android JNI library yet. The pinned Linux renderer still
+    # references SDL/window and PC RenderWare pipeline entry points; linking it
+    # now would create an APK with unresolved platform dependencies. The next
+    # porting stage must replace those APIs with Android EGL/ANativeWindow glue.
+    # Compile every audited upstream object for Android validation, but keep
+    # the PC renderer objects out of libgtasan_native.so until Android platform
+    # replacements exist. A custom target creates no linkable archive, avoiding
+    # accidental extraction of SDL/window and PC pipeline references.
+    add_custom_target(gtasan_upstream_engine)
+    add_dependencies(gtasan_upstream_engine
+        gtasan_upstream_game_core
+        gtasan_upstream_renderware_core
+        gtasan_upstream_image_code
+        gtasan_upstream_es2_renderer
+        gtasan_upstream_rq_dispatch
+        gtasan_upstream_rq_gles2_table)
+    add_dependencies(gtasan_native gtasan_upstream_engine)
+    get_target_property(GTASAN_NATIVE_LINK_LIBRARIES gtasan_native LINK_LIBRARIES)
+    if(GTASAN_NATIVE_LINK_LIBRARIES)
+        list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX "gtasan_upstream_engine")
+        set_property(TARGET gtasan_native PROPERTY LINK_LIBRARIES "${GTASAN_NATIVE_LINK_LIBRARIES}")
+    endif()
+    target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
+    message(STATUS "GTA SAN: compiling pinned upstream Game, RenderWare, image and GLES2 objects; final Android platform link remains deferred")
 endif()

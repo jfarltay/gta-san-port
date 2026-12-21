@@ -108,6 +108,22 @@ class MainActivity : Activity() {
         val i = adapter.getPosition(value)
         if (i >= 0) spinner.setSelection(i)
     }
+    /** Re-establish the native read-only game-data mount after app process restarts/imports. */
+    private fun refreshGameDataRuntimeStatus(): String {
+        return try {
+            GameDataRuntimeBridge.mount(
+                java.io.File(filesDir, "game-data"),
+                mountNative = { NativeEngine.mountGameData(it) },
+                nativeStatus = { NativeEngine.getGameDataStatus() },
+                unmountNative = { NativeEngine.unmountGameData() }
+            )
+        } catch (error: LinkageError) {
+            "Native bridge unavailable: ${error.message ?: error.javaClass.simpleName}"
+        } catch (error: Exception) {
+            "Native mount check failed: ${error.message ?: error.javaClass.simpleName}"
+        }
+    }
+
     private fun applyProfile(name: String) {
         val p = profiles[name] ?: return
         pick(scale, p.scale); pick(fps, p.fps)
@@ -172,11 +188,13 @@ class MainActivity : Activity() {
         addSpinner(detailCard, "Texture quality", listOf("Low", "Medium", "High", "Ultra"), prefs.getString("textures", "Medium") ?: "Medium") { save("textures", it) }
         addSpinner(detailCard, "View distance", listOf("Short", "Low", "Medium", "High", "Ultra"), prefs.getString("distance", "Medium") ?: "Medium") { save("distance", it) }
         addSpinner(detailCard, "Anti-aliasing", listOf("Off", "FXAA", "2×", "4×", "8×"), prefs.getString("aa", "Off") ?: "Off") { save("aa", it) }
+        addSpinner(detailCard, "Texture cache / memory budget", listOf("128 MB", "192 MB", "256 MB", "384 MB", "512 MB", "768 MB", "1024 MB", "1536 MB", "2048 MB"), prefs.getString("memory_budget", "256 MB") ?: "256 MB") { save("memory_budget", it) }
+        addToggle(detailCard, "Adaptive memory budget", "adaptive_memory", true)
         gap(content)
         val importCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }; content.addView(importCard)
         importCard.addView(label(tr("game"), 17f, Color.rgb(240, 185, 72), true))
         importCard.addView(label("Import your own compatible PC game folder or ZIP. Native runtime integration is still in progress.", 13f, Color.LTGRAY))
-        gameDataStatus = label("GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data")), 12f, Color.rgb(255, 205, 90), true)
+        gameDataStatus = label("GAME DATA: " + refreshGameDataRuntimeStatus(), 12f, Color.rgb(255, 205, 90), true)
         importCard.addView(gameDataStatus)
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
         folderImportButton = Button(this).apply {
@@ -199,7 +217,7 @@ class MainActivity : Activity() {
         }
         importRow.addView(folderImportButton, LinearLayout.LayoutParams(0, dp(52), 1f))
         importRow.addView(zipImportButton, LinearLayout.LayoutParams(0, dp(52), 1f))
-        val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
+        val nativeStatus = try { NativeEngine.getStatus() } catch (error: LinkageError) { "Native bridge failed to load: ${error.message}" }
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
         content.addView(Button(this).apply { text = tr("play"); setOnClickListener { startActivity(Intent(this@MainActivity, GameRenderActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(Button(this).apply { text = if (language == "ar") "إعدادات أزرار التحكم والجيروسكوب" else "TOUCH & GYROSCOPE CONTROLS"; setOnClickListener { startActivity(Intent(this@MainActivity, ControlsActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(54)))
@@ -281,7 +299,7 @@ class MainActivity : Activity() {
                 importInProgress = false
                 folderImportButton.isEnabled = true
                 zipImportButton.isEnabled = true
-                gameDataStatus.text = "GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data"))
+                gameDataStatus.text = "GAME DATA: " + refreshGameDataRuntimeStatus()
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
             }
         }.start()

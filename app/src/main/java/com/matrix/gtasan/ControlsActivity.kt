@@ -54,11 +54,26 @@ class ControlsActivity : Activity() {
         slider(motion,"Gyroscope smoothing","gyro_smoothing",0,90,35,"%")
         val touch = card(); body.addView(touch,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(12) }); touch.addView(text("TOUCH CONTROLS",17f))
         slider(touch,"Virtual joystick size","stick_size",70,150,100,"%")
-        slider(touch,"Action button size","button_size",70,150,100,"%")
+        slider(touch,"Action button size","button_size",60,180,100,"%")
         slider(touch,"Control opacity","control_opacity",20,100,65,"%")
         toggle(touch,"Show virtual controls","controls_visible",true)
-        val layout = card(); body.addView(layout,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(12) }); layout.addView(text("CONTROL LAYOUT",17f))
-        layout.addView(text("The current build saves size, opacity and gyro preferences. Drag-to-reposition and per-button remapping are not active until the gameplay input layer is connected.",13f))
+        val layout = card(); body.addView(layout,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(12) }); layout.addView(text("BUTTON POSITIONS",17f))
+        layout.addView(text("Move each on-screen action button by changing its horizontal and vertical screen position.",13f))
+        slider(layout,"Jump button • horizontal","jump_x",5,95,91,"%")
+        slider(layout,"Jump button • vertical","jump_y",5,95,78,"%")
+        slider(layout,"Action button • horizontal","action_x",5,95,75,"%")
+        slider(layout,"Action button • vertical","action_y",5,95,83,"%")
+        slider(layout,"Run button • horizontal","run_x",5,95,92,"%")
+        slider(layout,"Run button • vertical","run_y",5,95,50,"%")
+        layout.addView(Button(this).apply {
+            text = "RESET BUTTON POSITIONS"
+            setOnClickListener {
+                prefs.edit().putInt("jump_x",91).putInt("jump_y",78)
+                    .putInt("action_x",75).putInt("action_y",83)
+                    .putInt("run_x",92).putInt("run_y",50).apply()
+                Toast.makeText(this@ControlsActivity,"Button positions reset. Reopen the game to apply.",Toast.LENGTH_SHORT).show()
+            }
+        })
         root.addView(Button(this).apply { text="SAVE & RETURN"; setOnClickListener { finish() } },LinearLayout.LayoutParams(-1,dp(54)))
         setContentView(root)
     }
