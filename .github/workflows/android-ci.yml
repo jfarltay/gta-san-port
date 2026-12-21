@@ -235,7 +235,7 @@ jobs:
           source_path = Path("sa_modern/port/linux/platform/win32.cpp")
           source = source_path.read_text()
           source, cancel_count = re.subn(
-              r"pthread_cancel\\(thread->thread\\) == 0",
+              r"pthread_cancel\(thread->thread\) == 0",
               "false /* Android bionic has no pthread_cancel; this path is unused by the game */",
               source,
           )
@@ -244,22 +244,22 @@ jobs:
           # Android bionic has neither glibc fopencookie nor cookie_io_functions_t.
           # Keep the original FILE* on Android; binary-mode reads and writes remain intact.
           pattern = re.compile(
-              r"#if defined\\(__APPLE__\\)\\s*"
-              r"FILE \\*text = funopen\\(reader, TextReadBSD, NULL, TextSeek, TextClose\\);\\s*"
-              r"#else\\s*"
-              r"cookie_io_functions_t functions = \\{TextRead, NULL, TextSeek, TextClose\\};\\s*"
-              r"FILE \\*text = fopencookie\\(reader, \"r\", functions\\);\\s*"
+              r"#if defined\(__APPLE__\)\s*"
+              r"FILE \*text = funopen\(reader, TextReadBSD, NULL, TextSeek, TextClose\);\s*"
+              r"#else\s*"
+              r"cookie_io_functions_t functions = \{TextRead, NULL, TextSeek, TextClose\};\s*"
+              r"FILE \*text = fopencookie\(reader, \"r\", functions\);\s*"
               r"#endif"
           )
           replacement = (
-              "#if defined(__APPLE__)\\n"
-              "    FILE *text = funopen(reader, TextReadBSD, NULL, TextSeek, TextClose);\\n"
-              "#elif defined(__BIONIC__)\\n"
-              "    delete reader;\\n"
-              "    return file;  // Android bionic does not provide glibc fopencookie.\\n"
-              "#else\\n"
-              "    cookie_io_functions_t functions = {TextRead, NULL, TextSeek, TextClose};\\n"
-              "    FILE *text = fopencookie(reader, \"r\", functions);\\n"
+              "#if defined(__APPLE__)\n"
+              "    FILE *text = funopen(reader, TextReadBSD, NULL, TextSeek, TextClose);\n"
+              "#elif defined(__BIONIC__)\n"
+              "    delete reader;\n"
+              "    return file;  // Android bionic does not provide glibc fopencookie.\n"
+              "#else\n"
+              "    cookie_io_functions_t functions = {TextRead, NULL, TextSeek, TextClose};\n"
+              "    FILE *text = fopencookie(reader, \"r\", functions);\n"
               "#endif"
           )
           source, cookie_count = pattern.subn(lambda _: replacement, source)
