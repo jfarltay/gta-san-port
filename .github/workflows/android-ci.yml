@@ -317,67 +317,8 @@ jobs:
               raise SystemExit("Expected exactly one C-linkage wrapper around jpeglib.h")
           print("Verified libjpeg declarations use C linkage in the C++ game wrapper")
           PY
-      - name: Fix Android CRT naming and gamma symbol collisions in upstream game headers
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-
-          # The upstream PC compatibility alias maps POSIX strcasecmp to the
-          # Microsoft-only stricmp. Android provides strcasecmp in strings.h.
-          general = Path("sa_modern/src/Game/Core/General.h")
-          source = general.read_text()
-          old_alias = "#define strcasecmp stricmp"
-          new_alias = "#define stricmp strcasecmp"
-          if source.count(old_alias) != 1:
-              raise SystemExit("Expected one upstream strcasecmp/stricmp compatibility alias")
-          source = source.replace(old_alias, new_alias)
-          if "#include <strings.h>" not in source:
-              include = "#include <string.h>\\n"
-              if source.count(include) != 1:
-                  raise SystemExit("Expected one string.h include in General.h")
-              source = source.replace(include, include + "#include <strings.h>\\n")
-          if "#define stricmp strcasecmp" not in source or "#include <strings.h>" not in source:
-              raise SystemExit("Android POSIX case-insensitive string compatibility verification failed")
-          general.write_text(source)
-
-          # POSIX math headers declare gamma(double). The game's global CGamma
-          # object used the same identifier; rename only that game object and
-          # its call sites, leaving the math API untouched.
-          replacements = {
-              "src/Game/win/osw.h": [("extern CGamma gamma;", "extern CGamma gtasaGameGamma;")],
-              "src/Game/win/osw.cpp": [
-                  ("CGamma gamma;", "CGamma gtasaGameGamma;"),
-                  ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
-                  ("gamma.init();", "gtasaGameGamma.init();"),
-              ],
-              "src/Game/FrontEnd/Frontend.cpp": [
-                  ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
-              ],
-              "src/Game/FrontEnd/Frontend_PC.cpp": [
-                  ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
-              ],
-          }
-          for relative, edits in replacements.items():
-              path = Path("sa_modern") / relative
-              text = path.read_text()
-              for old, new in edits:
-                  count = text.count(old)
-                  if count < 1:
-                      raise SystemExit(f"Expected source expression not found: {relative}: {old}")
-                  text = text.replace(old, new)
-              path.write_text(text)
-              print(f"Patched {relative}")
-
-          # Verify the old game-object spelling is gone from declarations and
-          # all executable member calls in the files above.
-          for relative in replacements:
-              text = (Path("sa_modern") / relative).read_text()
-              if "extern CGamma gamma;" in text or "CGamma gamma;" in text or "gamma.setGamma(" in text or "gamma.init();" in text:
-                  raise SystemExit(f"Old CGamma global name remains in {relative}")
-          print("Verified Android strcasecmp mapping and renamed CGamma global")
-          PY
+      - name: Apply verified Android upstream compatibility patches
+        run: python3 scripts/android/patch_upstream_compat.py
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
