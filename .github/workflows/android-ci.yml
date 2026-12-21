@@ -78,6 +78,34 @@ jobs:
               raise SystemExit("Unsafe non-literal sprintf format remains in PedIntelligence.cpp")
           intelligence.write_text(intelligence_source)
           print("Verified PedIntelligence.cpp: both decision-maker names use literal-safe sprintf format strings")
+          # The backend API's static members are intentionally prefixed (e.g.
+          # gles2_Create / gles2_SetSafe). These shared callers must name the
+          # same backend-specific members through RQ_BACKEND_MEMBER.
+          rq_root = Path("sa_modern/port/linux/renderer/RWMBR/SDK/rq")
+          render_queue = rq_root / "RenderQueue.cpp"
+          render_source = render_queue.read_text()
+          for old_call, new_call in (
+              ("RQIndexBuffer::SetSafe();", "RQIndexBuffer::RQ_BACKEND_MEMBER(SetSafe)();"),
+              ("RQVertexBuffer::SetSafe();", "RQVertexBuffer::RQ_BACKEND_MEMBER(SetSafe)();"),
+          ):
+              count = render_source.count(old_call)
+              if count != 1:
+                  raise SystemExit(f"Expected one {old_call} in RenderQueue.cpp, found {count}")
+              render_source = render_source.replace(old_call, new_call)
+          render_queue.write_text(render_source)
+          print("Patched RenderQueue.cpp: dispatch SetSafe through the selected GLES2 backend")
+          impl_arrays = Path("sa_modern/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplArrays.cpp")
+          arrays_source = impl_arrays.read_text()
+          for old_call, new_call in (
+              ("RQIndexBuffer::Create(", "RQIndexBuffer::RQ_BACKEND_MEMBER(Create)("),
+              ("RQVertexBuffer::Create(", "RQVertexBuffer::RQ_BACKEND_MEMBER(Create)("),
+          ):
+              count = arrays_source.count(old_call)
+              if count != 1:
+                  raise SystemExit(f"Expected one {old_call} in ImplArrays.cpp, found {count}")
+              arrays_source = arrays_source.replace(old_call, new_call)
+          impl_arrays.write_text(arrays_source)
+          print("Patched ImplArrays.cpp: create buffers through the selected GLES2 backend")
           PY
       - uses: actions/setup-java@v4
         with:
