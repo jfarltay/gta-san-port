@@ -73,6 +73,9 @@ RwImage* psGrabScreen(RwCamera* camera) {
 
 // Android keeps the legacy graphics settings in the portable sa.ini.
 bool ReadRegistryNumber(const char* name, int32* value) {
-    if (!name || !value) return false;
-    return PortSettingsGetInt("GTA:San Andreas", name, value);
+    // Legacy registry/settings.ini import is not available on Android.
+    // The Android port reads persistent options from sa.ini instead.
+    (void)name;
+    (void)value;
+    return false;
 }
