@@ -371,7 +371,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
     target_compile_definitions(gtasan_upstream_platform PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
-    target_compile_options(gtasan_upstream_platform PRIVATE -fms-extensions -fno-exceptions -fno-rtti)
+    target_compile_options(gtasan_upstream_platform PRIVATE
+        -fms-extensions -fno-exceptions -fno-rtti
+        "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/sa_modern_android_compat.h")
 
     target_sources(gtasan_native PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_platform.cpp"
