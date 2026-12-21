@@ -56,6 +56,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2ShaderBuilder.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2State.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2Texture.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_gl.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_pipes.cpp"
@@ -140,7 +141,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
     # dispatcher. Every GLES2 implementation and glue translation unit must use
     # the same prefix as its RQBackendTable.cpp entry.
     target_compile_definitions(gtasan_upstream_es2_renderer PRIVATE
-        RQ_BACKEND_PREFIX=gles2_)
+        RQ_BACKEND_PREFIX=gles2_ GTASA_PORT_GLES2)
     target_compile_options(gtasan_upstream_es2_renderer PRIVATE
         -include "${GTASAN_RQ_DIR}/RQBackendNames.h")
 
@@ -263,7 +264,32 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         CXX_STANDARD 11
         CXX_STANDARD_REQUIRED YES
         CXX_EXTENSIONS YES)
+    # The native MBR stream codec is excluded from the generic platform inventory,
+    # but the Android GLES2 renderer needs its real geometry/world-sector handlers.
+    list(APPEND GTASAN_RENDERWARE_CORE_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c")
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
+
+    # The upstream null-device translation unit is also the shared D3D9-ABI
+    # compatibility layer for the GLES2 renderer (device requests, callbacks,
+    # raster/plugin entry points); compile its GLES2 branch, not the null driver.
+    add_library(gtasan_upstream_render_support OBJECT
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp")
+    target_compile_features(gtasan_upstream_render_support PRIVATE cxx_std_17)
+    target_include_directories(gtasan_upstream_render_support PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
+    target_compile_definitions(gtasan_upstream_render_support PRIVATE
+        PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
+    target_compile_options(gtasan_upstream_render_support PRIVATE
+        -fno-strict-aliasing -fsigned-char -fno-exceptions -fno-rtti -fms-extensions -w)
 
     # RenderWare's PNG toolkit calls libpng 1.0.12. Build the pinned, patched
     # upstream libpng and zlib sources for Android instead of leaving their
@@ -349,6 +375,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         android_renderware_window.cpp
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
+        $<TARGET_OBJECTS:gtasan_upstream_render_support>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
         $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
         $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
