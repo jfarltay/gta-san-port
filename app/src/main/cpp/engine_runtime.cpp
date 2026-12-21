@@ -52,6 +52,11 @@ void on_surface_ready(int width, int height) {
 void on_surface_lost() {
     g_width.store(0);
     g_height.store(0);
+    engine_input::reset();
+    {
+        std::lock_guard<std::mutex> lock(g_game_input_mutex);
+        g_game_input = {};
+    }
     if (g_state.load() != State::kStopped && g_state.load() != State::kNotLinked)
         g_state.store(State::kHostReady);
 }
@@ -81,6 +86,10 @@ void shutdown() {
     engine_input::reset();
     g_width.store(0);
     g_height.store(0);
+    {
+        std::lock_guard<std::mutex> lock(g_game_input_mutex);
+        g_game_input = {};
+    }
     g_state.store(State::kStopped);
 }
 
