@@ -34,7 +34,11 @@ int main(int argc, char** argv) {
     assert(engine_input::read().buttons == 0);
     engine_input::set_key_state(android_input_adapter::kKeyW, true);
     engine_input::update(0.25f, 0.5f, 7);
+    engine_input::update_gamepad_move(-0.6f, 0.4f);
     auto game_input = android_input_adapter::read();
+    assert(game_input.move_x == -0.6f && game_input.move_y == 0.4f);
+    engine_input::update_gamepad_move(0.0f, 0.0f);
+    game_input = android_input_adapter::read();
     assert(game_input.move_x == 0.25f && game_input.move_y == -1.0f);
     assert(game_input.jump && game_input.action && game_input.run);
     engine_input::set_key_state(android_input_adapter::kKeyW, false);
@@ -59,6 +63,7 @@ int main(int argc, char** argv) {
     engine_runtime::on_surface_ready(1280, 720);
     assert(engine_runtime::state() == engine_runtime::State::kSurfaceReady);
     engine_input::update(0.25f, 0.5f, 3);
+    engine_input::update_gamepad_move(0.0f, 0.0f);
     engine_input::set_key_state(android_input_adapter::kKeyW, true);
     engine_runtime::on_frame(1.0f / 30.0f);
     const auto frame_input = engine_runtime::latest_game_input();
