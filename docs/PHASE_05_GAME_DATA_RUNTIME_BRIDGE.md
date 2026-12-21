@@ -39,3 +39,25 @@ successful CI build verifies compilation and tests only; a physical-device
 test with a compatible user-owned game folder is still required. The GTA
 simulation and RenderWare renderer remain unlinked until their Android
 platform/plugin dependencies are ported.
+
+
+## Phase 6 — Android input frame bridge
+
+The Android virtual stick, touch buttons, keyboard, motion sensor, and external
+gamepad already feed the native input accumulator. Phase 6 makes the normalized
+input frame observable across JNI after the render worker consumes it:
+
+- Exposes move/look axes and action flags through
+  `NativeEngine.getGameInputSnapshot()`.
+- Displays the consumed frame in the render activity diagnostics so input
+  delivery can be checked on a physical device.
+- Clears native input and the last consumed frame on surface loss and runtime
+  shutdown to prevent stale controls from remaining active after lifecycle
+  changes.
+- Extends the runtime contract test to verify the JNI declaration, native
+  implementation, diagnostics consumer, and reset behavior.
+
+This is an Android-to-native **input adapter bridge**, not yet a connection to
+the upstream game's `CPad` implementation. The GTA simulation is still not
+linked or playable. The snapshot is intended for integration validation and
+for the next platform-adapter stage.
