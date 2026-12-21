@@ -8,6 +8,7 @@ std::mutex g_mutex;
 Hooks g_hooks{};
 bool g_hooks_installed = false;
 bool g_core_initialized = false;
+bool g_plugins_attached = false;
 bool g_rw_engine_initialized = false;
 bool g_renderware_initialized = false;
 bool g_game_initialized = false;
@@ -41,14 +42,25 @@ bool start(int width, int height) {
 
     g_state = State::kInitializing;
     if (!g_core_initialized) {
-        if (!g_hooks.initialize_before_renderware() ||
-            !g_hooks.initialize_rw_engine() ||
-            !g_hooks.attach_plugins()) {
+        if (!g_hooks.initialize_before_renderware()) {
             g_state = State::kFailed;
             return false;
         }
         g_core_initialized = true;
+    }
+    if (!g_rw_engine_initialized) {
+        if (!g_hooks.initialize_rw_engine()) {
+            g_state = State::kFailed;
+            return false;
+        }
         g_rw_engine_initialized = true;
+    }
+    if (!g_plugins_attached) {
+        if (!g_hooks.attach_plugins()) {
+            g_state = State::kFailed;
+            return false;
+        }
+        g_plugins_attached = true;
     }
     if (!g_renderware_initialized) {
         if (!g_hooks.initialize_renderware(width, height)) {
@@ -91,8 +103,9 @@ void shutdown() {
     g_renderware_initialized = false;
     if (g_rw_engine_initialized) g_hooks.shutdown_rw_engine();
     g_rw_engine_initialized = false;
-    if (g_game_initialized || g_core_initialized) g_hooks.final_shutdown();
+    if (g_game_initialized) g_hooks.final_shutdown();
     g_game_initialized = false;
+    g_plugins_attached = false;
     g_core_initialized = false;
     g_state = g_hooks_installed ? State::kReady : State::kStopped;
 }
