@@ -386,6 +386,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     add_dependencies(gtasan_upstream_engine
         gtasan_upstream_game_core
         gtasan_upstream_renderware_core
+        gtasan_upstream_render_support
         gtasan_upstream_image_code
         gtasan_upstream_es2_renderer
         gtasan_upstream_rq_dispatch
