@@ -367,6 +367,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/vorbis_null.c"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
