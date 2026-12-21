@@ -57,6 +57,7 @@ if(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2State.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/RWMBR/SDK/rq/es2/RQES2Texture.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/src/gl.c"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_gl.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_os.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue/rwmbr_pipes.cpp"
@@ -242,6 +243,9 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
             "${GTASAN_SA_MODERN_ROOT}/${GTASAN_PLATFORM_UNIT}")
     endforeach()
 
+    # Android owns touch input; do not compile the desktop DirectInput hot-plug unit.
+    list(FILTER GTASAN_GAME_CORE_SOURCES EXCLUDE REGEX "/src/Game/win/PadDevices\\.cpp$")
+
     # The GL ES renderer's three game-side custom pipelines are supplied by
     # the upstream GLES2 slice above, not by their D3D9 source counterparts.
     foreach(GTASAN_D3D_PIPE IN ITEMS
@@ -259,7 +263,8 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
     target_sources(gtasan_upstream_game_core PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_lifecycle_adapter.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/android_platform_services.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_platform_services.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_platform_adapter.cpp")
     set_target_properties(gtasan_upstream_game_core PROPERTIES
         CXX_STANDARD 11
         CXX_STANDARD_REQUIRED YES
@@ -306,19 +311,23 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12/png*.c")
     file(GLOB GTASAN_ZLIB_SOURCES
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3/*.c")
-    if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES)
-        message(FATAL_ERROR "Pinned libpng or zlib source inventory is empty")
+    file(GLOB GTASAN_JPEG_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b/*.c")
+    if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_JPEG_SOURCES)
+        message(FATAL_ERROR "Pinned libpng, zlib, or jpeg source inventory is empty")
     endif()
     add_library(gtasan_upstream_image_code OBJECT
         ${GTASAN_LIBPNG_SOURCES}
-        ${GTASAN_ZLIB_SOURCES})
+        ${GTASAN_ZLIB_SOURCES}
+        ${GTASAN_JPEG_SOURCES})
     set_target_properties(gtasan_upstream_image_code PROPERTIES
         C_STANDARD 99
         C_STANDARD_REQUIRED YES
         C_EXTENSIONS YES)
     target_include_directories(gtasan_upstream_image_code PRIVATE
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3")
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b")
     target_compile_definitions(gtasan_upstream_image_code PRIVATE
         PNG_USER_MEM_SUPPORTED PNG_NO_STDIO PNG_NO_PROGRESSIVE_READ PNG_NO_WRITE_tIME)
     target_compile_options(gtasan_upstream_image_code PRIVATE -w)
