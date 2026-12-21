@@ -23,7 +23,8 @@ find_library(android-lib android REQUIRED)
 find_library(log-lib log REQUIRED)
 find_library(egl-lib EGL REQUIRED)
 find_library(gles-lib GLESv2 REQUIRED)
-target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib})
+find_library(gles3-lib GLESv3 REQUIRED)
+target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib} ${gles3-lib})
 target_compile_options(
     gtasan_native
     PRIVATE
