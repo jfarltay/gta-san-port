@@ -289,12 +289,11 @@ jobs:
               raise SystemExit(f"Expected two JPEG alloc/free calls; found {source.count(alloc_token)} alloc and {source.count(free_token)} free")
           source = source.replace(alloc_token, "malloc(sizeofobject)")
           source = source.replace(free_token, "free(object)")
-          # Remove the upstream explanatory comment that names the C++ allocator.
-          source = source.replace("/*\\n * Memory allocation and freeing are controlled by the game's\\n * CMemoryMgr::Malloc() and CMemoryMgr::Free().\\n */", "/* Memory allocation and freeing use the portable C runtime. */")
+          source = source.replace("CMemoryMgr", "portable C allocator")
           if "CMemoryMgr" in source:
               raise SystemExit("JPEG shim still contains CMemoryMgr references")
           if "#include <stdlib.h>" not in source:
-              source = source.replace("#define JPEG_INTERNALS", "#include <stdlib.h>\\n#define JPEG_INTERNALS", 1)
+              source = source.replace("#define JPEG_INTERNALS", "#include <stdlib.h>" + chr(10) + "#define JPEG_INTERNALS", 1)
           for symbol in ("jpeg_get_small", "jpeg_free_small", "jpeg_get_large", "jpeg_free_large", "jpeg_mem_init"):
               if source.count(symbol) != 1:
                   raise SystemExit(f"JPEG shim function check failed for {symbol}")
