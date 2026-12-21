@@ -15,11 +15,6 @@ add_library(
     engine_input.cpp
     engine_clock.cpp
     engine_graphics_config.cpp
-    # Keep required upstream Linux-port compatibility units in the native target.
-    # These provide registry, timer, pad, video-mode and RenderWare window hooks.
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/osw_linux.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/settings.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/window_null.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
@@ -386,14 +381,8 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
-        # Link the Android-compatible Linux platform glue as direct sources.
-        # Direct inclusion avoids dropping OBJECT-library members from the
-        # final shared-library link and resolves the ps*, registry and pad hooks.
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_port.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_pads.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/aliases.cpp"
+        # Pull the complete platform adapter object set into the final .so.
+        $<TARGET_OBJECTS:gtasan_upstream_platform>
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
@@ -418,6 +407,8 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
     target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
     target_compile_options(gtasan_native PRIVATE -fms-extensions)
-    target_link_libraries(gtasan_native PRIVATE m)
+    target_link_libraries(gtasan_native PRIVATE
+        gtasan_upstream_platform
+        m)
     message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
 endif()
