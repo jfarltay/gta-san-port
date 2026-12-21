@@ -59,7 +59,10 @@ class GameRenderActivity : Activity(), SensorEventListener {
         val controlPrefs = getSharedPreferences("gtasan_controls", MODE_PRIVATE)
         gyroEnabled = controlPrefs.getBoolean("gyro_enabled", true)
         gyroSensitivity = controlPrefs.getInt("gyro_sensitivity", 100).coerceIn(10, 300) / 100f
-        NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
+        val platformReady = NativeEngine.initializePlatformServices(filesDir.absolutePath, cacheDir.absolutePath)
+        val gameDataPath = java.io.File(filesDir, "game-data").absolutePath
+        if (!platformReady) android.util.Log.e("GTASAN", "Android platform services initialization failed")
+        NativeEngine.mountGameData(gameDataPath)
         val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
         val dimensions = Regex("(\\d+)\\s*[×x]\\s*(\\d+)").find(resolution)
@@ -172,6 +175,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onDestroy() {
         statusHandler.removeCallbacks(statusTicker)
+        NativeEngine.shutdownPlatformServices()
         super.onDestroy()
     }
 
