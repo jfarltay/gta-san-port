@@ -6,6 +6,9 @@
 #include "game_data_mount.h"
 #include "engine_graphics_config.h"
 #include "engine_input.h"
+#include "engine_runtime.h"
+#include <string>
+#include <vector>
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
@@ -28,6 +31,11 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_setVirtualInput(JNIEnv*, jobject, jfloat x, jfloat y, jint buttons) {
     gtasan::engine_input::update(x, y, buttons);
     gtasan::android_host::set_virtual_input(x, y, buttons);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_setGamepadMove(JNIEnv*, jobject, jfloat x, jfloat y) {
+    gtasan::engine_input::update_gamepad_move(x, y);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -93,4 +101,19 @@ Java_com_matrix_gtasan_NativeEngine_configureGraphics(
         post_processing == JNI_TRUE, texture_streaming == JNI_TRUE,
         adaptive_memory == JNI_TRUE
     });
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_matrix_gtasan_NativeEngine_getGameDataStatus(JNIEnv* env, jobject) {
+    std::vector<std::string> missing;
+    const bool valid = gtasan::game_data_mount::validate_required_layout(&missing);
+    std::string status = gtasan::game_data_mount::is_mounted() ? (valid ? "valid" : "mounted-invalid") : "not-mounted";
+    if (!missing.empty()) {
+        status += " | missing: ";
+        for (std::size_t i = 0; i < missing.size(); ++i) {
+            if (i) status += ", ";
+            status += missing[i];
+        }
+    }
+    return env->NewStringUTF(status.c_str());
 }
