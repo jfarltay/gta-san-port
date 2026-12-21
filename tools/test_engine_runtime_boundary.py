@@ -33,7 +33,12 @@ assert "engine_runtime.cpp" in cmake, "runtime adapter is not compiled"
 # Keep the Android host status explicit: this host exists, but GTA's game
 # runtime is not linked yet. Do not couple the test to an old log label.
 assert "host=%s" in host and "engine_runtime::state_name()" in host
-assert "game-runtime=not-linked" in host
+assert "game-runtime=%s" in host
+assert "android_game_lifecycle::state_name()" in host
+assert "android_game_lifecycle::frame()" in runtime
+assert "android_game_lifecycle::start(width, height)" in runtime
+assert "android_game_lifecycle::surface_lost()" in runtime
+assert "android_game_lifecycle::shutdown()" in runtime
 assert "not-linked" in runtime, "unlinked engine state must remain explicit"
 
 # Compile the pinned upstream source slice as object targets only.
