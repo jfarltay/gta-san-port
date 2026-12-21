@@ -335,11 +335,28 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Compile-only integration gate. Upstream Game/RenderWare still reference
-    # platform-specific D3D9 and native-plugin entry points. Linking these
-    # objects before the Android replacements exist creates unresolved symbols.
-    # Compile all objects in CI, but keep them out of the installable launcher
-    # shared library until the Android runtime adapter and plugin registrations
-    # are implemented and validated.
-    message(STATUS "GTA SAN: upstream Game, RenderWare, image and GLES2 objects compile-validated; Android runtime link pending")
+    # Phase 7: place the validated upstream Game, RenderWare, image and GLES2
+    # objects in a real Android-linked archive. The JNI anchor below references
+    # the upstream frame entry points so the linker must resolve their object
+    # files instead of leaving them as compile-only targets.
+    add_library(gtasan_upstream_engine STATIC
+        $<TARGET_OBJECTS:gtasan_upstream_game_core>
+        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
+        $<TARGET_OBJECTS:gtasan_upstream_image_code>
+        $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
+    set_target_properties(gtasan_upstream_engine PROPERTIES
+        POSITION_INDEPENDENT_CODE ON)
+    target_include_directories(gtasan_native PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer")
+    target_sources(gtasan_native PRIVATE upstream_engine_link.cpp)
+    target_compile_definitions(gtasan_native PRIVATE GTASAN_UPSTREAM_ENGINE_LINKED=1)
+    target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)
+    target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
+    message(STATUS "GTA SAN: linking pinned upstream Game, RenderWare, image and GLES2 objects into gtasan_native")
 endif()
