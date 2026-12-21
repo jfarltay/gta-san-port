@@ -3,6 +3,7 @@ namespace gtasan::engine_input {
 struct Snapshot {
     float move_x;
     float move_y;
+    bool gamepad_active;
     float look_x;
     float look_y;
     unsigned int buttons;
