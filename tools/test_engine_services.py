@@ -58,10 +58,16 @@ int main(int argc, char** argv) {
     assert(engine_runtime::state() == engine_runtime::State::kHostReady);
     engine_runtime::on_surface_ready(1280, 720);
     assert(engine_runtime::state() == engine_runtime::State::kSurfaceReady);
+    engine_input::update(0.25f, 0.5f, 3);
+    engine_input::set_key_state(android_input_adapter::kKeyW, true);
     engine_runtime::on_frame(1.0f / 30.0f);
+    const auto frame_input = engine_runtime::latest_game_input();
+    assert(frame_input.move_x == 0.25f && frame_input.move_y == -1.0f);
+    assert(frame_input.jump && frame_input.action);
     auto diag = engine_runtime::diagnostics();
     assert(diag.surface_width == 1280 && diag.surface_height == 720);
     assert(diag.rendered_frames == 1 && diag.simulation_ticks == 1);
+    engine_input::set_key_state(android_input_adapter::kKeyW, false);
     engine_runtime::on_surface_lost();
     assert(engine_runtime::state() == engine_runtime::State::kHostReady);
     engine_runtime::on_frame(1.0f / 30.0f);
