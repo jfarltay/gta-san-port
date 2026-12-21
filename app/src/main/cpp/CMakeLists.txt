@@ -223,11 +223,9 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
     endif()
     include("${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
-    # This PC-only RenderWare world pipeline calls D3D9 plugin entry points.
-    # The Android GLES2 driver has its own MBR world pipeline implementation.
-    list(APPEND GTASA_PLATFORM_UNITS
-        src/RenderWare/world/pipe/p2/mbr/wrldpipe.c)
-
+    # Keep the PC D3D9 world-pipeline source excluded. Android uses the
+    # GLES2 MBR pipeline sources from the upstream renderer slice.
+    
     file(GLOB_RECURSE GTASAN_GAME_CORE_SOURCES CONFIGURE_DEPENDS
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.cpp"
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.c")
