@@ -217,7 +217,7 @@ endif()
 # inventory is reused only as an exclusion list; no Linux executable/platform
 # sources are added to the Android shared library.
 option(GTASAN_ENABLE_UPSTREAM_GAME_CORE
-       "Compile and link sa_modern Game and RenderWare core into gtasan_native" OFF)
+       "Compile sa_modern Game and RenderWare core for Android integration validation" OFF)
 if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT EXISTS "${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
         message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
