@@ -3,14 +3,12 @@
 #include <atomic>
 #include <cmath>
 #include "engine_clock.h"
-#include "engine_input.h"
 
 namespace gtasan::engine_runtime {
 namespace {
 std::atomic<State> g_state{State::kNotLinked};
-std::atomic<int> g_width{0};
-std::atomic<int> g_height{0};
-std::atomic<unsigned long long> g_frames{0};
+std::atomic<int> g_width{0}, g_height{0};
+std::atomic<unsigned long long> g_frames{0}, g_ticks{0};
 std::atomic<float> g_move_x{0.0f}, g_move_y{0.0f};
 std::atomic<float> g_look_x{0.0f}, g_look_y{0.0f};
 std::atomic<unsigned int> g_buttons{0};
@@ -20,12 +18,22 @@ std::atomic<unsigned long long> g_input_sequence{0};
 void on_host_ready() {
     engine_clock::reset();
     engine_input::reset();
+    g_width.store(0);
+    g_height.store(0);
     g_frames.store(0);
+    g_ticks.store(0);
+    g_move_x.store(0.0f);
+    g_move_y.store(0.0f);
+    g_look_x.store(0.0f);
+    g_look_y.store(0.0f);
+    g_buttons.store(0);
+    g_input_sequence.store(0);
     g_state.store(State::kHostReady);
 }
 
 void on_surface_ready(int width, int height) {
-    if (width <= 0 || height <= 0) {
+    if (width <= 0 || height <= 0 || g_state.load() == State::kStopped ||
+        g_state.load() == State::kNotLinked) {
         on_surface_lost();
         return;
     }
@@ -37,16 +45,16 @@ void on_surface_ready(int width, int height) {
 void on_surface_lost() {
     g_width.store(0);
     g_height.store(0);
-    g_state.store(State::kHostReady);
+    if (g_state.load() != State::kStopped && g_state.load() != State::kNotLinked)
+        g_state.store(State::kHostReady);
 }
 
 void on_frame(float delta_seconds) {
     if (g_state.load() != State::kSurfaceReady ||
-        !std::isfinite(delta_seconds) || delta_seconds <= 0.0f) {
-        return;
-    }
-    // Frame accounting is intentionally separate from gameplay simulation.
-    // The upstream game tick will replace this once its platform layer is ported.
+        !std::isfinite(delta_seconds) || delta_seconds <= 0.0f) return;
+
+    // Host timing/input are ready for the future upstream tick. This does not
+    // call GTA simulation until its Android platform dependencies are linked.
     const auto step = engine_clock::advance(delta_seconds);
     const auto input = engine_input::read();
     g_move_x.store(input.move_x);
@@ -55,7 +63,8 @@ void on_frame(float delta_seconds) {
     g_look_y.store(input.look_y);
     g_buttons.store(input.buttons);
     g_input_sequence.store(input.sequence);
-    g_frames.fetch_add(static_cast<unsigned long long>(step.ticks));
+    g_ticks.fetch_add(static_cast<unsigned long long>(step.ticks));
+    g_frames.fetch_add(1);
 }
 
 void shutdown() {
@@ -71,8 +80,10 @@ engine_input::Snapshot latest_input() {
             g_buttons.load(), g_input_sequence.load()};
 }
 
-State state() {
-    return g_state.load();
+State state() { return g_state.load(); }
+
+Diagnostics diagnostics() {
+    return {state(), g_width.load(), g_height.load(), g_frames.load(), g_ticks.load()};
 }
 
 const char* state_name() {
@@ -84,5 +95,4 @@ const char* state_name() {
     }
     return "unknown";
 }
-
 }  // namespace gtasan::engine_runtime
