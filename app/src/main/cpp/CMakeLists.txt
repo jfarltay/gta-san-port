@@ -219,6 +219,10 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
     endif()
     include("${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
+    # This PC-only RenderWare world pipeline calls D3D9 plugin entry points.
+    # The Android GLES2 driver has its own MBR world pipeline implementation.
+    list(APPEND GTASA_PLATFORM_UNITS
+        src/RenderWare/world/pipe/p2/mbr/wrldpipe.c)
 
     file(GLOB_RECURSE GTASAN_GAME_CORE_SOURCES CONFIGURE_DEPENDS
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.cpp"
@@ -255,6 +259,31 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         CXX_STANDARD_REQUIRED YES
         CXX_EXTENSIONS YES)
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
+
+    # RenderWare's PNG toolkit calls libpng 1.0.12. Build the pinned, patched
+    # upstream libpng and zlib sources for Android instead of leaving their
+    # symbols unresolved at the final shared-library link.
+    set(GTASAN_PREPARED_DIR "${GTASAN_SA_MODERN_ROOT}/thirdparty/prepared")
+    file(GLOB GTASAN_LIBPNG_SOURCES
+        "${GTASAN_PREPARED_DIR}/libpng-1.0.12/png*.c")
+    file(GLOB GTASAN_ZLIB_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3/*.c")
+    if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES)
+        message(FATAL_ERROR "Pinned libpng or zlib source inventory is empty")
+    endif()
+    add_library(gtasan_upstream_image_code OBJECT
+        ${GTASAN_LIBPNG_SOURCES}
+        ${GTASAN_ZLIB_SOURCES})
+    set_target_properties(gtasan_upstream_image_code PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED YES
+        C_EXTENSIONS YES)
+    target_include_directories(gtasan_upstream_image_code PRIVATE
+        "${GTASAN_PREPARED_DIR}/libpng-1.0.12"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3")
+    target_compile_definitions(gtasan_upstream_image_code PRIVATE
+        PNG_USER_MEM_SUPPORTED PNG_NO_STDIO PNG_NO_PROGRESSIVE_READ PNG_NO_WRITE_tIME)
+    target_compile_options(gtasan_upstream_image_code PRIVATE -w)
 
     # RenderWare's rpdbgerr.h includes a plugin-local rpplugin.h. Those
     # headers intentionally share a filename, so do NOT add every plugin
@@ -301,7 +330,8 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
 
     target_sources(gtasan_native PRIVATE
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
-        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>)
+        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
+        $<TARGET_OBJECTS:gtasan_upstream_image_code>)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
