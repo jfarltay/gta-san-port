@@ -269,6 +269,17 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     # upstream libpng and zlib sources for Android instead of leaving their
     # symbols unresolved at the final shared-library link.
     set(GTASAN_PREPARED_DIR "${GTASAN_SA_MODERN_ROOT}/thirdparty/prepared")
+    # Some source-staging snapshots omit this unmodified IJG utility file.
+    # Restore it from the same pinned upstream revision before globbing JPEG C sources.
+    if(NOT EXISTS "${GTASAN_PREPARED_DIR}/jpeg-6b/jutils.c")
+        if(NOT EXISTS "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b/jutils.c")
+            message(FATAL_ERROR "Pinned upstream JPEG jutils.c is missing from both prepared and source trees")
+        endif()
+        configure_file(
+            "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b/jutils.c"
+            "${GTASAN_PREPARED_DIR}/jpeg-6b/jutils.c"
+            COPYONLY)
+    endif()
     # Force a portable ARM64 implementation using a CMake bracket literal.
     # This avoids escape-sequence ambiguity and overwrites upstream MSVC asm.
     file(WRITE "${GTASAN_PREPARED_DIR}/libpng-1.0.12/pngrwreal.h" [=[
