@@ -6,6 +6,29 @@
 #include "game_data_mount.h"
 #include "engine_graphics_config.h"
 #include "engine_input.h"
+#include "android_platform_services.h"
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_matrix_gtasan_NativeEngine_initializePlatformServices(
+        JNIEnv* env, jobject, jstring files_dir, jstring cache_dir) {
+    if (files_dir == nullptr || cache_dir == nullptr) return JNI_FALSE;
+    const char* files = env->GetStringUTFChars(files_dir, nullptr);
+    const char* cache = env->GetStringUTFChars(cache_dir, nullptr);
+    if (files == nullptr || cache == nullptr) {
+        if (files) env->ReleaseStringUTFChars(files_dir, files);
+        if (cache) env->ReleaseStringUTFChars(cache_dir, cache);
+        return JNI_FALSE;
+    }
+    const bool ok = gtasan::android_platform::initialize(files, cache);
+    env->ReleaseStringUTFChars(files_dir, files);
+    env->ReleaseStringUTFChars(cache_dir, cache);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_shutdownPlatformServices(JNIEnv*, jobject) {
+    gtasan::android_platform::shutdown();
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
