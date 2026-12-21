@@ -53,7 +53,8 @@ assert "target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)" not
 assert "list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX \"gtasan_upstream_engine\")" in cmake
 assert "target_sources(gtasan_native PRIVATE upstream_engine_link.cpp)" not in cmake
 assert "-Wl,--no-undefined" in cmake
-assert "game-runtime=not-linked" in host
+assert "game-runtime=%s" in host
+assert "android_game_lifecycle::state_name()" in host
 assert "gtasan_upstream_engine_symbols_resolved" not in jni
 
 # The Android controls must be observable at the native frame boundary, and
