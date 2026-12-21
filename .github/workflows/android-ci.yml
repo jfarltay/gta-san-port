@@ -167,6 +167,25 @@ jobs:
           python3 tools/test_verify_sa_modern_lock.py
           python3 tools/test_engine_runtime_boundary.py
           python3 tools/test_engine_services.py
+      - name: Re-apply ARM64 libpng compatibility after source staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          header=sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h
+          test -f "$header"
+          cat > "$header" <<'EOF'
+          #ifndef PNGRWREAL_H
+          #define PNGRWREAL_H
+          static inline int int32fromfloat(float x) { return (int)x; }
+          #define int32fromreal(x) int32fromfloat((float)(x))
+          #endif
+          EOF
+          if grep -q '__asm' "$header"; then
+            echo 'MSVC inline assembly remains in ARM64 libpng header' >&2
+            exit 1
+          fi
+          grep -q 'static inline int int32fromfloat' "$header"
+          echo 'Verified ARM64-safe libpng float-to-int conversion after source staging'
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
