@@ -65,12 +65,12 @@ jobs:
           if "#if defined(__ANDROID__)" not in png_real_source:
               png_real_source = png_real_source.replace(
                   start_marker,
-                  "#if defined(__ANDROID__)\\n"
-                  "static inline int int32fromfloat(float x) { return (int)x; }\\n"
-                  "#else\\n" + start_marker,
+                  "#if defined(__ANDROID__)\n"
+                  "static inline int int32fromfloat(float x) { return (int)x; }\n"
+                  "#else\n" + start_marker,
                   1)
               png_real_source = png_real_source.replace(
-                  end_marker, "#endif\\n\\n" + end_marker, 1)
+                  end_marker, "#endif\n\n" + end_marker, 1)
               png_real.write_text(png_real_source)
           print("Patched libpng pngrwreal.h: Android uses portable ARM64 float-to-int conversion")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
