@@ -175,6 +175,8 @@ jobs:
           python3 tools/test_engine_services.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Clear stale Android native build configuration
+        run: rm -rf app/.cxx
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
