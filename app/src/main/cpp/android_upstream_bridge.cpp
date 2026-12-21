@@ -39,3 +39,6 @@ char* InitUserDirectories() {
     if (!gtasan::android_platform::ensure_directory(user_path)) return nullptr;
     return user_path.data();
 }
+
+// Touch input is mapped by the Android host; the desktop mouse warp has no Android target.
+void PortWindowWarpMouse(int, int) {}
