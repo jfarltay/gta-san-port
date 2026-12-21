@@ -23,24 +23,16 @@ source = r'''
 #include <unistd.h>
 #include <vector>
 static std::vector<std::string> lifecycle_calls;
-static bool init_before_rw() { lifecycle_calls.push_back("before-rw"); return true; }
-static bool init_rw_engine() { lifecycle_calls.push_back("rw-engine"); return true; }
-static bool attach_plugins() { lifecycle_calls.push_back("plugins"); return true; }
-static bool init_renderware(int width, int height) {
-    assert(width == 1280 && height == 720);
+static bool init_platform() { lifecycle_calls.push_back("platform"); return true; }
+static bool init_renderware(int width, int height, void* display) {
+    assert(width == 1280 && height == 720 && display != nullptr);
     lifecycle_calls.push_back("renderware");
     return true;
 }
-static bool init_game(const char* data_file) {
-    assert(std::string(data_file) == "DATA\\GTA.DAT");
-    lifecycle_calls.push_back("game");
-    return true;
-}
-static void process_game() { lifecycle_calls.push_back("process"); }
-static void render_scene() { lifecycle_calls.push_back("render"); }
+static bool init_game() { lifecycle_calls.push_back("game"); return true; }
+static void process_and_render() { lifecycle_calls.push_back("frame"); }
 static void shutdown_renderware() { lifecycle_calls.push_back("shutdown-renderware"); }
-static void shutdown_rw_engine() { lifecycle_calls.push_back("shutdown-rw"); }
-static void final_shutdown() { lifecycle_calls.push_back("final-shutdown"); }
+static void shutdown_game() { lifecycle_calls.push_back("shutdown-game"); }
 int main(int argc, char** argv) {
     using namespace gtasan;
     engine_input::update(2.0f, -2.0f, -1);
