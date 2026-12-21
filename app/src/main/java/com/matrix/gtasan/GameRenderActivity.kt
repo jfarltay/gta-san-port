@@ -228,6 +228,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        NativeEngine.setKeyState(event.keyCode, event.action != KeyEvent.ACTION_UP)
         if (::controls.isInitialized) {
             val directional = event.keyCode == KeyEvent.KEYCODE_W ||
                 event.keyCode == KeyEvent.KEYCODE_A ||
@@ -284,6 +285,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         fun setHardwareButtons(mask: Int) { externalButtons = mask; sendInput(); invalidate() }
         fun setKeyboardKey(code: Int, down: Boolean) {
             if (down) keyboardPressed.add(code) else keyboardPressed.remove(code)
+            NativeEngine.setKeyState(code, down)
             sendInput()
         }
 
