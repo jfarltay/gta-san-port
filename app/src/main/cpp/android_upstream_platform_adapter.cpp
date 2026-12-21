@@ -3,6 +3,7 @@
 #include <rwplcore.h>
 #include "Core/UserSettings.h"
 #include "skeleton/platform.h"
+#include "platform.h"
 #include "skeleton/skeleton.h"
 #include "win/win.h"
 
