@@ -277,28 +277,29 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
           path = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
           source = path.read_text()
-          # Replace the game's C++ allocator adapter with the portable C runtime.
-          source, class_count = re.subn(r"class\s+CMemoryMgr\s*\{[^}]*\};", "", source)
+          class_decl = "class CMemoryMgr { public: static void * Malloc(size_t size, unsigned int hint); static void Free(void *ptr); };"
+          if source.count(class_decl) != 1:
+              raise SystemExit("Expected exactly one game-specific CMemoryMgr class declaration")
+          source = source.replace(class_decl, "")
           alloc_token = "CMemoryMgr::Malloc(sizeofobject, 0)"
           free_token = "CMemoryMgr::Free(object)"
-          alloc_count = source.count(alloc_token)
-          free_count = source.count(free_token)
-          if alloc_count != 2 or free_count != 2:
-              raise SystemExit(f"Expected two small/large JPEG allocator calls; found malloc={alloc_count}, free={free_count}")
+          if source.count(alloc_token) != 2 or source.count(free_token) != 2:
+              raise SystemExit(f"Expected two JPEG alloc/free calls; found {source.count(alloc_token)} alloc and {source.count(free_token)} free")
           source = source.replace(alloc_token, "malloc(sizeofobject)")
           source = source.replace(free_token, "free(object)")
+          # Remove the upstream explanatory comment that names the C++ allocator.
+          source = source.replace("/*\\n * Memory allocation and freeing are controlled by the game's\\n * CMemoryMgr::Malloc() and CMemoryMgr::Free().\\n */", "/* Memory allocation and freeing use the portable C runtime. */")
           if "CMemoryMgr" in source:
               raise SystemExit("JPEG shim still contains CMemoryMgr references")
           if "#include <stdlib.h>" not in source:
-              source = source.replace('#define JPEG_INTERNALS', '#include <stdlib.h>\n#define JPEG_INTERNALS', 1)
+              source = source.replace("#define JPEG_INTERNALS", "#include <stdlib.h>\\n#define JPEG_INTERNALS", 1)
           for symbol in ("jpeg_get_small", "jpeg_free_small", "jpeg_get_large", "jpeg_free_large", "jpeg_mem_init"):
               if source.count(symbol) != 1:
                   raise SystemExit(f"JPEG shim function check failed for {symbol}")
           path.write_text(source)
-          print(f"JPEG shim normalized: removed {class_count} C++ allocator declaration; replaced 2 allocators and 2 frees")
+          print("JPEG memory shim is now portable C: 2 malloc and 2 free calls verified")
           PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
