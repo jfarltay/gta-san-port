@@ -333,11 +333,27 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Compile-only integration gate. Upstream Game/RenderWare still reference
-    # platform-specific D3D9 and native-plugin entry points. Linking these
-    # objects before the Android replacements exist creates unresolved symbols.
-    # Compile all objects in CI, but keep them out of the installable launcher
-    # shared library until the Android runtime adapter and plugin registrations
-    # are implemented and validated.
-    message(STATUS "GTA SAN: upstream Game, RenderWare, image and GLES2 objects compile-validated; Android runtime link pending")
+    # Link pinned upstream Game + RenderWare + GLES2 objects into Android.
+    # The upstream Linux executable and Linux platform units remain excluded.
+    target_sources(gtasan_native PRIVATE
+        $<TARGET_OBJECTS:gtasan_upstream_game_core>
+        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
+        $<TARGET_OBJECTS:gtasan_upstream_image_code>
+        $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
+    target_include_directories(gtasan_native PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
+    target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM)
+    target_link_libraries(gtasan_native PRIVATE m)
+    message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
 endif()
