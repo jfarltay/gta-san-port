@@ -284,13 +284,17 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3/*.c")
     file(GLOB GTASAN_LIBJPEG_SOURCES
         "${GTASAN_PREPARED_DIR}/jpeg-6b/*.c")
-    if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_LIBJPEG_SOURCES)
+    file(GLOB GTASAN_LIBOGG_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/src/*.c")
+    file(GLOB GTASAN_LIBVORBIS_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/lib/*.c")
+    if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_LIBJPEG_SOURCES OR NOT GTASAN_LIBOGG_SOURCES OR NOT GTASAN_LIBVORBIS_SOURCES)
         message(FATAL_ERROR "Pinned libpng, zlib, or libjpeg source inventory is empty")
     endif()
     add_library(gtasan_upstream_image_code OBJECT
         ${GTASAN_LIBPNG_SOURCES}
         ${GTASAN_ZLIB_SOURCES}
-        ${GTASAN_LIBJPEG_SOURCES})
+        ${GTASAN_LIBJPEG_SOURCES}\n        ${GTASAN_LIBOGG_SOURCES}\n        ${GTASAN_LIBVORBIS_SOURCES})
     # Keep the JPEG no-backing-store memory shim as C; use the C runtime allocator.
     set_target_properties(gtasan_upstream_image_code PROPERTIES
         C_STANDARD 99
@@ -363,6 +367,8 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
