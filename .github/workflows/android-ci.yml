@@ -36,10 +36,10 @@ jobs:
           jpeg_header = Path("sa_modern/src/Game/jpeg/jpeg.h")
           jpeg_source = jpeg_header.read_text()
           old_jpeg_include = '#include "jpeglib.h"'
-          new_jpeg_include = 'extern "C" {\\n#include "jpeglib.h"\\n}'
+          new_jpeg_include = 'extern "C" {\n#include "jpeglib.h"\n}'
           if old_jpeg_include not in jpeg_source:
               raise SystemExit("Expected jpeg.h to include jpeglib.h exactly once")
-          if 'extern "C" {\\n#include "jpeglib.h"' not in jpeg_source:
+          if 'extern "C" {\n#include "jpeglib.h"' not in jpeg_source:
               jpeg_source = jpeg_source.replace(old_jpeg_include, new_jpeg_include, 1)
               jpeg_header.write_text(jpeg_source)
           print("Patched jpeg.h: expose libjpeg functions with C linkage to C++ callers")
