@@ -69,3 +69,7 @@ bool PortWindowGetDesktopSize(int* width, int* height) {
     gtasan::android_egl::drawable_size(width, height);
     return width && height && *width > 0 && *height > 0;
 }
+
+// The upstream GL glue calls this while its render queue is waiting; Android's
+// host thread already services lifecycle and input events independently.
+void PortWindowKeepAlive(const char*) {}
