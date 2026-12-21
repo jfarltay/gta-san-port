@@ -38,11 +38,14 @@ void process_and_render_frame() {
 }
 
 void shutdown_renderware() {
-    RsEventHandler(rsRWTERMINATE, nullptr);
+    // Match Terminate3D without its PC-only D3D9 gamma-ramp branch.
+    CGame::ShutdownRenderWare();
+    RsRwTerminate();
 }
 
 void shutdown_game() {
-    RsEventHandler(rsTERMINATE, nullptr);
+    // Avoid the PC-only Discord presence callback in AppEventHandler(rsTERMINATE).
+    CGame::FinalShutdown();
 }
 
 }  // namespace
