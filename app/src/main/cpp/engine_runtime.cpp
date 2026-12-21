@@ -7,6 +7,8 @@
 #include "android_input_adapter.h"
 #include "android_game_lifecycle.h"
 
+extern "C" bool gtasan_android_install_upstream_lifecycle() __attribute__((weak));
+
 namespace gtasan::engine_runtime {
 namespace {
 std::atomic<State> g_state{State::kNotLinked};
@@ -39,7 +41,7 @@ void on_host_ready() {
     g_state.store(State::kHostReady);
 }
 
-void on_surface_ready(int width, int height) {
+void on_surface_ready(int width, int height, void* native_display) {
     if (width <= 0 || height <= 0 || g_state.load() == State::kStopped ||
         g_state.load() == State::kNotLinked) {
         on_surface_lost();
@@ -48,7 +50,9 @@ void on_surface_ready(int width, int height) {
     g_width.store(width);
     g_height.store(height);
     g_state.store(State::kSurfaceReady);
-    android_game_lifecycle::start(width, height);
+    if (gtasan_android_install_upstream_lifecycle != nullptr)
+        gtasan_android_install_upstream_lifecycle();
+    android_game_lifecycle::start(width, height, native_display);
 }
 
 void on_surface_lost() {
@@ -68,8 +72,8 @@ void on_frame(float delta_seconds) {
     if (g_state.load() != State::kSurfaceReady ||
         !std::isfinite(delta_seconds) || delta_seconds <= 0.0f) return;
 
-    // Host timing/input are ready for the future upstream tick. This does not
-    // call GTA simulation until its Android platform dependencies are linked.
+    // The concrete upstream adapter owns simulation and rendering once its
+    // Android platform replacements are linked and its hooks are installed.
     const auto step = engine_clock::advance(delta_seconds);
     const auto input = engine_input::read();
     { std::lock_guard<std::mutex> lock(g_game_input_mutex); g_game_input = android_input_adapter::read(); }
