@@ -32,7 +32,7 @@ static bool init_renderware(int width, int height) {
     return true;
 }
 static bool init_game(const char* data_file) {
-    assert(std::string(data_file) == "DATA\\\\GTA.DAT");
+    assert(std::string(data_file) == "DATA\\GTA.DAT");
     lifecycle_calls.push_back("game");
     return true;
 }
