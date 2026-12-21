@@ -63,19 +63,23 @@ linked or playable. The snapshot is intended for integration validation and
 for the next platform-adapter stage.
 
 
-## Phase 7 — upstream engine link integration attempt
+## Phase 7 — upstream engine source integration (platform link deferred)
 
-The Android native build now assembles the pinned upstream Game, RenderWare,
-image-code, GLES2 renderer, and render-queue objects into a static integration
-archive and links that archive into `gtasan_native`. A dedicated link anchor
-references the real upstream `CGame::Process()` and `RenderScene()` symbols,
-and JNI diagnostics report whether those frame symbols resolve. The Android
-link uses `--no-undefined` so unresolved native dependencies fail the build
-rather than being deferred until APK load.
+The Android CI compiles the pinned upstream Game, RenderWare, image-code,
+GLES2 renderer, and render-queue translation units into a static integration
+archive. The archive is an explicit build dependency, so source and compile
+errors are caught in CI. It is **not** linked into the Android JNI shared
+library yet.
 
-This phase intentionally does **not** call game initialization or frame
-functions yet. The upstream startup requires memory, file manager, CdStream,
-CPad, RenderWare plugin registration, audio, and Android-compatible render
-device setup. Those services must be ported and initialized in upstream order
-before calling `CGame::InitialiseOnceBeforeRW()`, `CGame::Process()`, or
-`RenderScene()`. A successful link is not by itself proof of a playable game.
+The first strict final-link attempt exposed unresolved Linux/SDL window APIs
+(`PortWindow*`, `PortGL*`) and PC RenderWare pipeline entry points. These
+are real platform dependencies, not symbols that should be hidden with stub
+functions or by removing `--no-undefined`. The Android library therefore
+keeps strict undefined-symbol checking while the upstream archive is built
+separately. Runtime status truthfully remains `game-runtime=not-linked`.
+
+Next integration work must provide Android EGL/ANativeWindow replacements,
+select Android-compatible RenderWare pipelines, and complete memory, file
+manager, CdStream, CPad, plugin-registration, and audio services. Only after
+those dependencies are implemented and tested should the upstream archive be
+linked into `gtasan_native` and its game lifecycle invoked.
