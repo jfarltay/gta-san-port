@@ -3,7 +3,6 @@
 #include <cstdlib>
 #include <mutex>
 #include <string>
-#include <sys/stat.h>
 #include <vector>
 
 namespace gtasan::game_data_mount {
@@ -12,10 +11,6 @@ std::mutex mutex;
 std::string mounted_root;
 bool mounted = false;
 
-bool regular_file(const std::string& path) {
-    struct stat info{};
-    return stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
-}
 }
 bool mount(const std::string& path) {
     if (path.empty() || path.size() > 4096) return false;
