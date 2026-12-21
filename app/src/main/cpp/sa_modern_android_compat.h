@@ -1,4 +1,5 @@
 #pragma once
+#include <math.h> // Declare Bionic gamma() before renaming the upstream CGamma variable.
 #include <strings.h>
 #include <ctype.h>
 #include <string.h>
