@@ -72,7 +72,8 @@ int main(int argc, char** argv) {
 
     engine_runtime::on_host_ready();
     assert(engine_runtime::state() == engine_runtime::State::kHostReady);
-    int fake_display = 1;\n    engine_runtime::on_surface_ready(1280, 720, &fake_display);
+    int fake_display = 1;
+    engine_runtime::on_surface_ready(1280, 720, &fake_display);
     assert(engine_runtime::state() == engine_runtime::State::kSurfaceReady);
     engine_input::update(0.25f, 0.5f, 3);
     engine_input::update_gamepad_move(0.0f, 0.0f);
