@@ -9,6 +9,8 @@ import android.view.Surface
 object NativeEngine {
     init { System.loadLibrary("gtasan_native") }
 
+    external fun initializePlatformServices(filesDir: String, cacheDir: String): Boolean
+    external fun shutdownPlatformServices()
     external fun getStatus(): String
     external fun onSurfaceChanged(width: Int, height: Int)
     external fun onTouch(action: Int, x: Float, y: Float)
