@@ -264,11 +264,14 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         CXX_STANDARD 11
         CXX_STANDARD_REQUIRED YES
         CXX_EXTENSIONS YES)
-    # Do not compile src/RenderWare/world/pipe/p2/mbr/native.c here:
-    # it is the desktop D3D9 native codec and requires D3D9-only ABI types.
+    # Explicitly exclude the desktop D3D9 native codec. It is present in the
+    # RenderWare glob but requires D3D9-only ABI types unavailable on Android.
     # Android's GLES2 MBR implementation is supplied by the upstream renderer slice.
     list(REMOVE_ITEM GTASAN_RENDERWARE_CORE_SOURCES
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c")
+    if("${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c" IN_LIST GTASAN_RENDERWARE_CORE_SOURCES)
+        message(FATAL_ERROR "Android source filter failed: desktop D3D9 native.c is still selected")
+    endif()
     add_library(gtasan_upstream_renderware_core OBJECT ${GTASAN_RENDERWARE_CORE_SOURCES})
 
     # The upstream null-device translation unit is also the shared D3D9-ABI
