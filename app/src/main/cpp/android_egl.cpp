@@ -70,6 +70,7 @@ bool create(ANativeWindow* window) {
 
     context_thread = std::this_thread::get_id();
     context_thread_set = true;
+    context_current = true;
     display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) {
         set_error("eglInitialize");
@@ -162,15 +163,35 @@ bool make_current(bool current) {
         std::snprintf(error_text, sizeof(error_text), "EGL context is not created");
         return false;
     }
-    if (!context_thread_set || context_thread != std::this_thread::get_id()) {
-        std::snprintf(error_text, sizeof(error_text), "EGL make_current called from non-owner thread");
+    const std::thread::id caller = std::this_thread::get_id();
+    if (current) {
+        // EGL permits transfer after the previous thread explicitly unbinds.
+        // RenderWare's render-queue worker must take over from the Android host.
+        if (context_current && context_thread_set && context_thread != caller) {
+            std::snprintf(error_text, sizeof(error_text), "EGL context is still current on another thread");
+            return false;
+        }
+        if (!eglMakeCurrent(display, surface, surface, context)) {
+            set_error("eglMakeCurrent");
+            return false;
+        }
+        context_thread = caller;
+        context_thread_set = true;
+        context_current = true;
+        return true;
+    }
+    if (context_current && context_thread_set && context_thread != caller) {
+        std::snprintf(error_text, sizeof(error_text), "EGL release called from non-owner thread");
         return false;
     }
-    const EGLBoolean ok = current
-        ? eglMakeCurrent(display, surface, surface, context)
-        : eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    if (!ok) set_error("eglMakeCurrent");
-    return ok == EGL_TRUE;
+    if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
+        set_error("eglMakeCurrent");
+        return false;
+    }
+    context_current = false;
+    context_thread = std::thread::id{};
+    context_thread_set = false;
+    return true;
 }
 
 bool swap(bool vsync) {
