@@ -27,7 +27,10 @@ for call in ("on_host_ready()", "on_surface_ready(", "on_surface_lost()",
     assert call in worker, f"render worker is not wired to {call}"
 
 assert "engine_runtime.cpp" in cmake, "runtime adapter is not compiled"
-assert "engine=%s" in host and "engine_runtime::state_name()" in host
+# Keep the Android host status explicit: this host exists, but GTA's game
+# runtime is not linked yet. Do not couple the test to an old log label.
+assert "host=%s" in host and "engine_runtime::state_name()" in host
+assert "game-runtime=not-linked" in host
 assert "not-linked" in runtime, "unlinked engine state must remain explicit"
 
 print("Android engine-runtime lifecycle contract: PASS")
