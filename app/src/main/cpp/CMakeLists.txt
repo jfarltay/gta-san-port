@@ -222,11 +222,6 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         message(FATAL_ERROR "Missing pinned sa_modern platform-units.cmake")
     endif()
     include("${GTASAN_SA_MODERN_ROOT}/port/linux/platform-units.cmake")
-    # This PC-only RenderWare world pipeline calls D3D9 plugin entry points.
-    # The Android GLES2 driver has its own MBR world pipeline implementation.
-    list(APPEND GTASA_PLATFORM_UNITS
-        src/RenderWare/world/pipe/p2/mbr/wrldpipe.c)
-
     file(GLOB_RECURSE GTASAN_GAME_CORE_SOURCES CONFIGURE_DEPENDS
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.cpp"
         "${GTASAN_SA_MODERN_ROOT}/src/Game/*.c")
@@ -350,6 +345,8 @@ static inline int int32fromfloat(float x) { return (int)x; }
     # the AAudio mixer adapter is connected to CAEAudioHardware.
     target_sources(gtasan_native PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
@@ -369,7 +366,7 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
-    target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM)
+    target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
     target_link_libraries(gtasan_native PRIVATE m)
     message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
 endif()
