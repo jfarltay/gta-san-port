@@ -291,10 +291,7 @@ static inline int int32fromfloat(float x) { return (int)x; }
         ${GTASAN_LIBPNG_SOURCES}
         ${GTASAN_ZLIB_SOURCES}
         ${GTASAN_LIBJPEG_SOURCES})
-    # The prepared JPEG memory shim calls the game's C++ CMemoryMgr.
-    set_source_files_properties(
-        "${GTASAN_PREPARED_DIR}/jpeg-6b/jmemnobs.c"
-        PROPERTIES LANGUAGE CXX)
+    # Keep the JPEG no-backing-store memory shim as C; use the C runtime allocator.
     set_target_properties(gtasan_upstream_image_code PROPERTIES
         C_STANDARD 99
         C_STANDARD_REQUIRED YES
