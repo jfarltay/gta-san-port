@@ -78,3 +78,8 @@ bool PortWindowGetDesktopSize(int* width, int* height) {
 // The upstream GL glue calls this while its render queue is waiting; Android's
 // host thread already services lifecycle and input events independently.
 void PortWindowKeepAlive(const char*) {}
+
+// Android input is delivered by the touch adapter, not a desktop mouse.
+// Keep the upstream mouse ABI available without creating a second input path.
+void PortWindowWarpMouse(int, int) {}
+void PortWindowShowCursor(bool) {}
