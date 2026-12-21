@@ -299,9 +299,18 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/src/*.c")
     file(GLOB GTASAN_LIBVORBIS_SOURCES
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/lib/*.c")
+    set(GTASAN_VORBISFILE_SOURCE
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/lib/vorbisfile.c")
+    if(NOT EXISTS "${GTASAN_VORBISFILE_SOURCE}")
+        message(FATAL_ERROR "Pinned libvorbisfile.c is missing: ${GTASAN_VORBISFILE_SOURCE}")
+    endif()
+    list(APPEND GTASAN_LIBVORBIS_SOURCES "${GTASAN_VORBISFILE_SOURCE}")
+    list(REMOVE_DUPLICATES GTASAN_LIBVORBIS_SOURCES)
     if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_LIBJPEG_SOURCES OR NOT GTASAN_LIBOGG_SOURCES OR NOT GTASAN_LIBVORBIS_SOURCES)
         message(FATAL_ERROR "Pinned libpng, zlib, or libjpeg source inventory is empty")
     endif()
+    # Explicitly retain the upstream Vorbis file API used by AEVorbisDecoder.
+    # The full libvorbis implementation is included once in this object target.
     add_library(gtasan_upstream_image_code OBJECT
         ${GTASAN_LIBPNG_SOURCES}
         ${GTASAN_ZLIB_SOURCES}
@@ -384,7 +393,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
