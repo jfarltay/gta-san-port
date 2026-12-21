@@ -368,6 +368,7 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
     target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
+    target_compile_options(gtasan_native PRIVATE -fms-extensions)
     target_link_libraries(gtasan_native PRIVATE m)
     message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
 endif()
