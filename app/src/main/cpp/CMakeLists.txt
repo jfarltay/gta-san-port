@@ -6,6 +6,7 @@ add_library(
     SHARED
     native_bridge.cpp
     android_platform_services.cpp
+    android_upstream_bridge.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -344,7 +345,12 @@ static inline int int32fromfloat(float x) { return (int)x; }
     endif()
     # Link pinned upstream Game + RenderWare + GLES2 objects into Android.
     # The upstream Linux executable and Linux platform units remain excluded.
+    # Android implementations for the upstream Linux-port hooks referenced by
+    # the game and GLES2 renderer. The audio null device is temporary until
+    # the AAudio mixer adapter is connected to CAEAudioHardware.
     target_sources(gtasan_native PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
@@ -361,7 +367,8 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
     target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM)
     target_link_libraries(gtasan_native PRIVATE m)
     message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
