@@ -302,13 +302,14 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_sources(gtasan_native PRIVATE
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>)
-    if(TARGET gtasan_upstream_es2_renderer)
-        target_sources(gtasan_native PRIVATE
-            $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
-            $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
-            $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
-    else()
+    if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    message(STATUS "GTA SAN: upstream Game and RenderWare objects added to gtasan_native")
+    # This target is currently a compile-validation slice only. Its Linux
+    # PortWindow/PortRenderer glue has not yet been replaced by the Android
+    # surface lifecycle, so linking these objects into the app would leave
+    # unresolved Port* symbols and would falsely imply a working game renderer.
+    # Keep compiling the complete GLES2 slice in CI; link it only after the
+    # Android platform adapter implements the renderer_glue/platform contracts.
+    message(STATUS "GTA SAN: upstream Game and RenderWare objects linked; GLES2 renderer compile-validated but not linked (Android platform adapter pending)")
 endif()
