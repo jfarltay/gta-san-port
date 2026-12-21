@@ -62,7 +62,8 @@ Capabilities query_current_context() {
     if (out.es_major >= 3) glGetIntegerv(GL_MAX_SAMPLES, &out.max_samples);
 
     out.etc2 = out.es_major >= 3 ||
-        extension_present("GL_ARB_ES3_compatibility", extensions, out.es_major);
+        extension_present("GL_OES_compressed_ETC2_RGB8_texture", extensions, out.es_major) ||
+        extension_present("GL_OES_compressed_ETC2_RGBA8_texture", extensions, out.es_major);
     out.dxt1 = extension_present("GL_EXT_texture_compression_dxt1", extensions, out.es_major);
     out.s3tc = extension_present("GL_EXT_texture_compression_s3tc", extensions, out.es_major);
     out.astc_ldr = extension_present("GL_KHR_texture_compression_astc_ldr", extensions, out.es_major);
