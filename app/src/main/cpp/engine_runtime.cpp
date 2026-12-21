@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cmath>
+#include <mutex>
 #include "engine_clock.h"
 #include "android_input_adapter.h"
 
@@ -15,6 +16,7 @@ std::atomic<float> g_look_x{0.0f}, g_look_y{0.0f};
 std::atomic<unsigned int> g_buttons{0};
 std::atomic<unsigned long long> g_input_sequence{0};
 android_input_adapter::Frame g_game_input{};
+std::mutex g_game_input_mutex;
 }
 
 void on_host_ready() {
@@ -30,6 +32,7 @@ void on_host_ready() {
     g_look_y.store(0.0f);
     g_buttons.store(0);
     g_input_sequence.store(0);
+    { std::lock_guard<std::mutex> lock(g_game_input_mutex); g_game_input = {}; }
     g_state.store(State::kHostReady);
 }
 
@@ -59,7 +62,7 @@ void on_frame(float delta_seconds) {
     // call GTA simulation until its Android platform dependencies are linked.
     const auto step = engine_clock::advance(delta_seconds);
     const auto input = engine_input::read();
-    g_game_input = android_input_adapter::read();
+    { std::lock_guard<std::mutex> lock(g_game_input_mutex); g_game_input = android_input_adapter::read(); }
     g_move_x.store(input.move_x);
     g_move_y.store(input.move_y);
     g_look_x.store(input.look_x);
@@ -78,7 +81,10 @@ void shutdown() {
     g_state.store(State::kStopped);
 }
 
-android_input_adapter::Frame latest_game_input() { return g_game_input; }
+android_input_adapter::Frame latest_game_input() {
+    std::lock_guard<std::mutex> lock(g_game_input_mutex);
+    return g_game_input;
+}
 
 engine_input::Snapshot latest_input() {
     return {g_move_x.load(), g_move_y.load(), g_look_x.load(), g_look_y.load(),
