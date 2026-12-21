@@ -373,6 +373,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include")
     target_sources(gtasan_native PRIVATE
         android_renderware_window.cpp
+        android_renderer_platform.cpp
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_render_support>
