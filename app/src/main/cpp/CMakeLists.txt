@@ -385,7 +385,14 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
-        $<TARGET_OBJECTS:gtasan_upstream_platform>
+        # Link the Android-compatible Linux platform glue as direct sources.
+        # Direct inclusion avoids dropping OBJECT-library members from the
+        # final shared-library link and resolves the ps*, registry and pad hooks.
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_port.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_pads.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/aliases.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
