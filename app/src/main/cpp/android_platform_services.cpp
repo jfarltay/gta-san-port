@@ -59,7 +59,7 @@ RwMemoryFunctions *psGetMemoryFunctions() {
 
 RwChar psPathGetSeparator() {
     // Game assets and the upstream CFileMgr use Windows-style separators.
-    return '\\\\';
+    return '\\';
 }
 
 RwChar *psPathnameCreate(const RwChar *source) {
@@ -69,7 +69,7 @@ RwChar *psPathnameCreate(const RwChar *source) {
     if (copy == nullptr) return nullptr;
     std::memcpy(copy, source, length + 1);
     for (size_t i = 0; i < length; ++i)
-        if (copy[i] == '/') copy[i] = '\\\\';
+        if (copy[i] == '/') copy[i] = '\\';
     return copy;
 }
 
