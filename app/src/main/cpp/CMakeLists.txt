@@ -335,10 +335,11 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Phase 7: place the validated upstream Game, RenderWare, image and GLES2
-    # objects in a real Android-linked archive. The JNI anchor below references
-    # the upstream frame entry points so the linker must resolve their object
-    # files instead of leaving them as compile-only targets.
+    # Build the complete audited source slice as a static archive, but do not
+    # pull it into the Android JNI library yet. The pinned Linux renderer still
+    # references SDL/window and PC RenderWare pipeline entry points; linking it
+    # now would create an APK with unresolved platform dependencies. The next
+    # porting stage must replace those APIs with Android EGL/ANativeWindow glue.
     add_library(gtasan_upstream_engine STATIC
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
@@ -348,16 +349,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
     set_target_properties(gtasan_upstream_engine PROPERTIES
         POSITION_INDEPENDENT_CODE ON)
-    target_include_directories(gtasan_native PRIVATE
-        "${GTASAN_SA_MODERN_ROOT}/src"
-        "${GTASAN_SA_MODERN_ROOT}/src/Game"
-        "${GTASAN_SA_MODERN_ROOT}/src/Game/Core"
-        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
-        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer")
-    target_sources(gtasan_native PRIVATE upstream_engine_link.cpp)
-    target_compile_definitions(gtasan_native PRIVATE GTASAN_UPSTREAM_ENGINE_LINKED=1)
-    target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)
+    add_dependencies(gtasan_native gtasan_upstream_engine)
     target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
-    message(STATUS "GTA SAN: linking pinned upstream Game, RenderWare, image and GLES2 objects into gtasan_native")
+    message(STATUS "GTA SAN: compiling pinned upstream Game, RenderWare, image and GLES2 archive; Android platform link is deferred")
 endif()
