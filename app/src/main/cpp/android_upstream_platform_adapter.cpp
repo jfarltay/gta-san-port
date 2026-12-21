@@ -25,7 +25,7 @@ RwBool psCameraBeginUpdate(RwCamera* camera) {
 }
 
 void psCameraShowRaster(RwCamera* camera) {
-    if (camera) RwCameraShowRaster(camera, rwRASTERFLIPWAITVSYNC);
+    if (camera) RwCameraShowRaster(camera, nullptr, rwRASTERFLIPWAITVSYNC);
 }
 
 RwBool psAlwaysOnTop(RwBool) { return TRUE; }
