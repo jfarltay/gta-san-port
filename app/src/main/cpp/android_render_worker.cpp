@@ -177,6 +177,12 @@ void render_loop() {
                 continue;
             }
             const auto caps = android_gles_caps::query_current_context();
+            const auto* gl_vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+            const auto* gl_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+            __android_log_print(ANDROID_LOG_INFO, kTag,
+                "EGL client=ES%d | GL=%s | vendor=%s | renderer=%s",
+                android_egl::client_version_number(), glGetString(GL_VERSION),
+                gl_vendor ? gl_vendor : "unknown", gl_renderer ? gl_renderer : "unknown");
             __android_log_print(ANDROID_LOG_INFO, kTag,
                 "GLES %d.%d | texture=%d | renderbuffer=%d | samples=%d | blit=%s | ETC2=%s | DXT1=%s | S3TC=%s | ASTC=%s | Aniso=%s",
                 caps.es_major, caps.es_minor, caps.max_texture_size, caps.max_renderbuffer_size,
