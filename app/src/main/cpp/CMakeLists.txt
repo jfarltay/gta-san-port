@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_platform_services.cpp
     android_upstream_bridge.cpp
+    android_upstream_platform.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -353,10 +354,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
     # translation units provide the ps* skeleton hooks, registry adapters,
     # headless window functions, and DirectInput pad bridge required by Game.
     add_library(gtasan_upstream_platform OBJECT
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_port.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_pads.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/aliases.cpp")
     target_compile_features(gtasan_upstream_platform PRIVATE cxx_std_17)
     target_include_directories(gtasan_upstream_platform PRIVATE
