@@ -1,16 +1,20 @@
-// Android implementations for platform services whose behavior is independent
-// of a desktop window system. Window/device/filesystem initialization is kept
-// out of this file until its Android implementation is complete.
+// Android implementations for the platform services shared by the upstream game core.
 #include <rwcore.h>
 #include <rwplcore.h>
 
+#include "Core/FileMgr.h"
 #include "RwStuff/MemoryMgr.h"
 #include "skeleton/platform.h"
+#include "skeleton/skeleton.h"
+#include "win/win.h"
 
+#include <android/log.h>
+#include <cstdlib>
 #include <cstring>
 #include <time.h>
 
 namespace {
+constexpr const char* kTag = "GTASAN_Platform";
 
 RwMemoryFunctions androidMemoryFunctions = {
     CMemoryMgr::Malloc,
@@ -21,11 +25,28 @@ RwMemoryFunctions androidMemoryFunctions = {
 
 }  // namespace
 
+// The original platform layer owns this storage and exposes it through RsGlobal.ps.
+psGlobalType PsGlobal{};
+
+RwBool psInitialize() {
+    std::memset(&PsGlobal, 0, sizeof(PsGlobal));
+    RsGlobal.ps = &PsGlobal;
+    // Keep the upstream file manager's initialization order: it must be ready
+    // before CGame::Initialise reads DATA\\GTA.DAT and the other game assets.
+    CFileMgr::Initialise();
+    __android_log_print(ANDROID_LOG_INFO, kTag, "Android platform core initialized");
+    return TRUE;
+}
+
+RwBool psInstallFileSystem() {
+    // Android's app-scoped filesystem is mounted by game_data_mount before the
+    // game lifecycle starts. RenderWare's default file callbacks use CFileMgr.
+    return TRUE;
+}
+
 RwUInt32 psTimer() {
     timespec now{};
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
-        return 0;
-    }
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return 0;
     const unsigned long long milliseconds =
         static_cast<unsigned long long>(now.tv_sec) * 1000ULL +
         static_cast<unsigned long long>(now.tv_nsec) / 1000000ULL;
@@ -38,35 +59,44 @@ RwMemoryFunctions *psGetMemoryFunctions() {
 
 RwChar psPathGetSeparator() {
     // Game assets and the upstream CFileMgr use Windows-style separators.
-    return '\\';
+    return '\\\\';
 }
 
 RwChar *psPathnameCreate(const RwChar *source) {
-    if (source == nullptr) {
-        return nullptr;
-    }
-
+    if (source == nullptr) return nullptr;
     const size_t length = std::strlen(source);
     RwChar *copy = static_cast<RwChar *>(CMemoryMgr::Malloc(length + 1, 0));
-    if (copy == nullptr) {
-        return nullptr;
-    }
-
+    if (copy == nullptr) return nullptr;
     std::memcpy(copy, source, length + 1);
-    for (size_t i = 0; i < length; ++i) {
-        if (copy[i] == '/') {
-            copy[i] = '\\';
-        }
-    }
+    for (size_t i = 0; i < length; ++i)
+        if (copy[i] == '/') copy[i] = '\\\\';
     return copy;
 }
 
 void psPathnameDestroy(RwChar *buffer) {
-    if (buffer != nullptr) {
-        RwFree(buffer);
-    }
+    if (buffer != nullptr) RwFree(buffer);
+}
+
+RwBool psNativeTextureSupport() {
+    // Do not advertise DXT/native texture support until the Android GLES
+    // RenderWare driver reports the formats it can actually upload.
+    return FALSE;
+}
+
+void psErrorMessage(const RwChar *message) {
+    __android_log_print(ANDROID_LOG_ERROR, kTag, "%s", message ? message : "(null)");
+}
+
+void psWarningMessage(const RwChar *message) {
+    __android_log_print(ANDROID_LOG_WARN, kTag, "%s", message ? message : "(null)");
+}
+
+void psFatalErrorMessage(const RwChar *message) {
+    __android_log_print(ANDROID_LOG_FATAL, kTag, "Fatal game platform error: %s",
+                        message ? message : "(null)");
+    std::abort();
 }
 
 void psTerminate() {
-    // Android-owned resources are released by the host lifecycle and renderer.
+    // CFileMgr and game-owned resources are shut down by CGame's lifecycle.
 }
