@@ -13,7 +13,7 @@ worker = (CPP / "android_render_worker.cpp").read_text(encoding="utf-8")
 
 for symbol in (
     "RsEventHandler(rsINITIALIZE", "RsEventHandler(rsRWINITIALIZE",
-    "RsEventHandler(rsRWTERMINATE", "RsEventHandler(rsTERMINATE",
+    "CGame::ShutdownRenderWare()", "RsRwTerminate()", "CGame::FinalShutdown()",
     "CTimer::Initialise()", 'CGame::Initialise("DATA\\\\GTA.DAT")',
     "Idle(reinterpret_cast<void*>",
 ):
