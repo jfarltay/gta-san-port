@@ -172,6 +172,8 @@ class MainActivity : Activity() {
         addSpinner(detailCard, "Texture quality", listOf("Low", "Medium", "High", "Ultra"), prefs.getString("textures", "Medium") ?: "Medium") { save("textures", it) }
         addSpinner(detailCard, "View distance", listOf("Short", "Low", "Medium", "High", "Ultra"), prefs.getString("distance", "Medium") ?: "Medium") { save("distance", it) }
         addSpinner(detailCard, "Anti-aliasing", listOf("Off", "FXAA", "2×", "4×", "8×"), prefs.getString("aa", "Off") ?: "Off") { save("aa", it) }
+        addSpinner(detailCard, "Texture cache / memory budget", listOf("128 MB", "192 MB", "256 MB", "384 MB", "512 MB", "768 MB", "1024 MB", "1536 MB", "2048 MB"), prefs.getString("memory_budget", "256 MB") ?: "256 MB") { save("memory_budget", it) }
+        addToggle(detailCard, "Adaptive memory budget", "adaptive_memory", true)
         gap(content)
         val importCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }; content.addView(importCard)
         importCard.addView(label(tr("game"), 17f, Color.rgb(240, 185, 72), true))
