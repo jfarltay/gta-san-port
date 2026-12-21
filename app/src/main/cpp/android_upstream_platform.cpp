@@ -1,9 +1,8 @@
 #include "precompiled.h"
 #include "platform.h"
 #include "skeleton/platform.h"
-#define gamma gta_android_gamma
+#include "sa_modern_android_compat.h"
 #include "win/osw.h"
-#undef gamma
 #include "android_platform_services.h"
 
 #include <chrono>
