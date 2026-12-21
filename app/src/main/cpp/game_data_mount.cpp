@@ -1,4 +1,5 @@
 #include "game_data_mount.h"
+#include "android_game_files.h"
 #include <cstdlib>
 #include <mutex>
 #include <string>
@@ -45,7 +46,7 @@ bool validate_required_layout(std::vector<std::string>* missing) {
     const std::vector<std::string> required = {"data/gta.dat", "models/gta3.img"};
     std::vector<std::string> absent;
     for (const auto& relative : required)
-        if (!regular_file(base + "/" + relative)) absent.push_back(relative);
+        if (!android_game_files::exists(relative)) absent.push_back(relative);
     if (missing) *missing = absent;
     return absent.empty();
 }
