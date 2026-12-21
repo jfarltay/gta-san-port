@@ -82,9 +82,15 @@ Java_com_matrix_gtasan_NativeEngine_unmountGameData(JNIEnv*, jobject) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_configureGraphics(
         JNIEnv*, jobject, jint width, jint height, jint fps_cap,
-        jfloat render_scale, jboolean shadows, jboolean reflections) {
+        jfloat render_scale, jboolean shadows, jboolean reflections,
+        jint texture_quality, jint view_distance, jint anti_aliasing,
+        jint memory_budget_mb, jboolean post_processing,
+        jboolean texture_streaming, jboolean adaptive_memory) {
     gtasan::engine_graphics_config::set({
         width, height, fps_cap, render_scale,
-        shadows == JNI_TRUE, reflections == JNI_TRUE
+        shadows == JNI_TRUE, reflections == JNI_TRUE,
+        texture_quality, view_distance, anti_aliasing, memory_budget_mb,
+        post_processing == JNI_TRUE, texture_streaming == JNI_TRUE,
+        adaptive_memory == JNI_TRUE
     });
 }
