@@ -36,6 +36,11 @@ Java_com_matrix_gtasan_NativeEngine_setMotionInput(JNIEnv*, jobject, jfloat yawR
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_matrix_gtasan_NativeEngine_setKeyState(JNIEnv*, jobject, jint keyCode, jboolean pressed) {
+    gtasan::engine_input::set_key_state(keyCode, pressed == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_matrix_gtasan_NativeEngine_onAppResume(JNIEnv*, jobject) {
     gtasan::android_host::on_resume();
     gtasan::android_render_worker::start();
