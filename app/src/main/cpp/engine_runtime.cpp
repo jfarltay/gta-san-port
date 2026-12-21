@@ -12,6 +12,7 @@ std::atomic<State> g_state{State::kNotLinked};
 std::atomic<int> g_width{0}, g_height{0};
 std::atomic<unsigned long long> g_frames{0}, g_ticks{0};
 std::atomic<float> g_move_x{0.0f}, g_move_y{0.0f};
+std::atomic<bool> g_gamepad_active{false};
 std::atomic<float> g_look_x{0.0f}, g_look_y{0.0f};
 std::atomic<unsigned int> g_buttons{0};
 std::atomic<unsigned long long> g_input_sequence{0};
@@ -28,6 +29,7 @@ void on_host_ready() {
     g_ticks.store(0);
     g_move_x.store(0.0f);
     g_move_y.store(0.0f);
+    g_gamepad_active.store(false);
     g_look_x.store(0.0f);
     g_look_y.store(0.0f);
     g_buttons.store(0);
@@ -65,6 +67,7 @@ void on_frame(float delta_seconds) {
     { std::lock_guard<std::mutex> lock(g_game_input_mutex); g_game_input = android_input_adapter::read(); }
     g_move_x.store(input.move_x);
     g_move_y.store(input.move_y);
+    g_gamepad_active.store(input.gamepad_active);
     g_look_x.store(input.look_x);
     g_look_y.store(input.look_y);
     g_buttons.store(input.buttons);
@@ -87,8 +90,8 @@ android_input_adapter::Frame latest_game_input() {
 }
 
 engine_input::Snapshot latest_input() {
-    return {g_move_x.load(), g_move_y.load(), g_look_x.load(), g_look_y.load(),
-            g_buttons.load(), g_input_sequence.load()};
+    return {g_move_x.load(), g_move_y.load(), g_gamepad_active.load(),
+            g_look_x.load(), g_look_y.load(), g_buttons.load(), g_input_sequence.load()};
 }
 
 State state() { return g_state.load(); }
