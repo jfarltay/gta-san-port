@@ -237,6 +237,12 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
             "${GTASAN_SA_MODERN_ROOT}/${GTASAN_PLATFORM_UNIT}")
     endforeach()
 
+    # The generic RenderWare tree also contains the legacy D3D9 native MBR
+    # codec. It pulls D3D9-only device/raster types into Android GLES2 builds;
+    # the GLES2 renderer supplies its own native pipeline implementation.
+    list(REMOVE_ITEM GTASAN_RENDERWARE_CORE_SOURCES
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c")
+
     # The GL ES renderer's three game-side custom pipelines are supplied by
     # the upstream GLES2 slice above, not by their D3D9 source counterparts.
     foreach(GTASAN_D3D_PIPE IN ITEMS
