@@ -94,22 +94,6 @@ jobs:
           intelligence.write_text(intelligence_source)
           print("Verified PedIntelligence.cpp: both decision-maker names use literal-safe sprintf format strings")
           import re
-          # The Linux port's CGamma global is named gamma, which collides with
-          # the C math gamma() declaration exposed by Android/bionic. Rename the
-          # port-owned global and its references consistently before compiling.
-          osw_header = Path("sa_modern/src/Game/win/osw.h")
-          osw_header_source = osw_header.read_text()
-          osw_header_source, header_gamma_count = re.subn(r"(?<![A-Za-z0-9_])gamma(?![A-Za-z0-9_])", "gta_android_gamma", osw_header_source)
-          if header_gamma_count < 1:
-              raise SystemExit("Expected the upstream CGamma gamma declaration in osw.h")
-          osw_header.write_text(osw_header_source)
-          osw_linux = Path("sa_modern/port/linux/platform/osw_linux.cpp")
-          osw_linux_source = osw_linux.read_text()
-          osw_linux_source, linux_gamma_count = re.subn(r"(?<![A-Za-z0-9_])gamma(?![A-Za-z0-9_])", "gta_android_gamma", osw_linux_source)
-          if linux_gamma_count < 1:
-              raise SystemExit("Expected Linux platform CGamma references in osw_linux.cpp")
-          osw_linux.write_text(osw_linux_source)
-          print(f"Renamed Android-conflicting CGamma symbol in osw.h ({header_gamma_count}) and osw_linux.cpp ({linux_gamma_count})")
           # Backend static member definitions are prefixed by RQBackendNames.h.
           # Every caller compiled into the Android GLES2 renderer must dispatch to
           # the same prefixed symbols, including the MBR driver and emulation glue.
