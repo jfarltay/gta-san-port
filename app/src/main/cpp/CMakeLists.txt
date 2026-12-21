@@ -315,8 +315,13 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     # not contain jconfig.h; the prepared tree contains the generated config
     # and the Android-compatible memory backend required by this build.
     set(GTASAN_JPEG_PREPARED_DIR "${GTASAN_PREPARED_DIR}/jpeg-6b")
-    file(GLOB GTASAN_JPEG_SOURCES
+    file(GLOB GTASAN_JPEG_SOURCES CONFIGURE_DEPENDS
         "${GTASAN_JPEG_PREPARED_DIR}/*.c")
+    if(NOT EXISTS "${GTASAN_JPEG_PREPARED_DIR}/jconfig.h"
+       OR NOT EXISTS "${GTASAN_JPEG_PREPARED_DIR}/jmemnobs.c")
+        message(FATAL_ERROR
+            "Android-prepared libjpeg is incomplete: expected jconfig.h and jmemnobs.c")
+    endif()
     if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_JPEG_SOURCES)
         message(FATAL_ERROR "Pinned libpng, zlib, or jpeg source inventory is empty")
     endif()
