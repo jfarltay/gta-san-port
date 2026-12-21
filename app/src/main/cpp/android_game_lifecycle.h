@@ -1,6 +1,6 @@
 #pragma once
 
-namespace gtasan::android_game_lifecycle {
+namespace gtasan { namespace android_game_lifecycle {
 
 // Mirrors the actual sa_modern event loop: rsINITIALIZE, rsRWINITIALIZE,
 // CGame::Initialise, Idle(TRUE), rsRWTERMINATE, and rsTERMINATE.
@@ -30,4 +30,4 @@ void shutdown();
 State state();
 const char* state_name();
 
-}  // namespace gtasan::android_game_lifecycle
+} }  // namespace gtasan::android_game_lifecycle
