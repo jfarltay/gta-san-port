@@ -39,7 +39,7 @@ Snapshot read() {
     const float gx = gamepad_x.load(), gy = gamepad_y.load();
     const bool gamepad_active = std::abs(gx) > 0.12f || std::abs(gy) > 0.12f;
     return {gamepad_active ? gx : x.load(), gamepad_active ? gy : y.load(),
-            look_x.load(), look_y.load(), mask.load(), seq.load()};
+            gamepad_active, look_x.load(), look_y.load(), mask.load(), seq.load()};
 }
 void reset() {
     update(0,0,0);
