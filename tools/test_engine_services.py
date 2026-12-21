@@ -13,6 +13,7 @@ source = r'''
 #include "engine_clock.h"
 #include "engine_graphics_config.h"
 #include "engine_runtime.h"
+#include "android_game_lifecycle.h"
 #include "game_data_mount.h"
 #include <cassert>
 #include <cmath>
@@ -21,6 +22,25 @@ source = r'''
 #include <limits>
 #include <unistd.h>
 #include <vector>
+static std::vector<std::string> lifecycle_calls;
+static bool init_before_rw() { lifecycle_calls.push_back("before-rw"); return true; }
+static bool init_rw_engine() { lifecycle_calls.push_back("rw-engine"); return true; }
+static bool attach_plugins() { lifecycle_calls.push_back("plugins"); return true; }
+static bool init_renderware(int width, int height) {
+    assert(width == 1280 && height == 720);
+    lifecycle_calls.push_back("renderware");
+    return true;
+}
+static bool init_game(const char* data_file) {
+    assert(std::string(data_file) == "DATA\\\\GTA.DAT");
+    lifecycle_calls.push_back("game");
+    return true;
+}
+static void process_game() { lifecycle_calls.push_back("process"); }
+static void render_scene() { lifecycle_calls.push_back("render"); }
+static void shutdown_renderware() { lifecycle_calls.push_back("shutdown-renderware"); }
+static void shutdown_rw_engine() { lifecycle_calls.push_back("shutdown-rw"); }
+static void final_shutdown() { lifecycle_calls.push_back("final-shutdown"); }
 int main(int argc, char** argv) {
     using namespace gtasan;
     engine_input::update(2.0f, -2.0f, -1);
@@ -80,6 +100,24 @@ int main(int argc, char** argv) {
     engine_runtime::shutdown();
     assert(engine_runtime::state() == engine_runtime::State::kStopped);
 
+    android_game_lifecycle::Hooks hooks{
+        init_before_rw, init_rw_engine, attach_plugins, init_renderware,
+        init_game, process_game, render_scene, shutdown_renderware,
+        shutdown_rw_engine, final_shutdown
+    };
+    assert(android_game_lifecycle::install_hooks(hooks));
+    assert(android_game_lifecycle::start(1280, 720));
+    android_game_lifecycle::frame();
+    android_game_lifecycle::surface_lost();
+    assert(android_game_lifecycle::start(1280, 720));
+    android_game_lifecycle::shutdown();
+    const std::vector<std::string> expected_lifecycle{
+        "before-rw", "rw-engine", "plugins", "renderware", "game",
+        "process", "render", "shutdown-renderware", "renderware",
+        "shutdown-renderware", "shutdown-rw", "final-shutdown"
+    };
+    assert(lifecycle_calls == expected_lifecycle);
+
     assert(argc == 2);
     const std::filesystem::path base(argv[1]);
     std::filesystem::create_directories(base / "data");
@@ -125,7 +163,8 @@ with tempfile.TemporaryDirectory(prefix="gtasan-engine-test-") as tmp:
     command = [
         "g++", "-std=c++17", "-pthread", "-I", str(cpp), str(harness),
         str(cpp / "engine_input.cpp"), str(cpp / "engine_clock.cpp"),
-        str(cpp / "engine_graphics_config.cpp"), str(cpp / "engine_runtime.cpp"),
+        str(cpp / "engine_graphics_config.cpp"), str(cpp / "android_game_lifecycle.cpp"),
+        str(cpp / "engine_runtime.cpp"),
         str(cpp / "game_data_mount.cpp"), str(cpp / "android_game_files.cpp"),
         str(cpp / "android_input_adapter.cpp"), "-o", str(binary),
     ]
