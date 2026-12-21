@@ -1,17 +1,16 @@
 #include "android_egl.h"
+#include "android_platform_services.h"
 #include "android_host.h"
 
 #include <rwcore.h>
 #include <rpworld.h>
-#include <GLES2/gl2.h>
 
-#include <cstdio>
-#include <cstring>
 #include <string>
 
 namespace {
 std::string cache_path;
 std::string start_path = "/";
+std::string user_path;
 
 void ensure_paths() {
     if (!cache_path.empty()) return;
@@ -35,20 +34,16 @@ void PortWindowKeepAlive(const char*) {}
 bool PortTakeScreenshotRequest(char*, unsigned) { return false; }
 const char* PortStartDirectory() { return start_path.c_str(); }
 const char* PortCacheDirectory() { ensure_paths(); return cache_path.c_str(); }
-bool PortDeviceSystem(RwInt32, void*, void*, RwInt32, RwBool* result) {
-    if (result) *result = FALSE;
-    return false;
-}
-
 bool portRateTrace = false;
 unsigned long long portRateQueueWait = 0;
 unsigned portRateQueueFlushes = 0;
 unsigned portRateQueueFinishes = 0;
 void PortWaitNote(const char*, const void*) {}
 
-void _rpDestroyPlatformWorldSectorPipelines() {
-    RpWorldSetDefaultSectorPipeline(nullptr);
-}
-void _rpDestroyPlatformAtomicPipelines() {
-    RpAtomicSetDefaultPipeline(nullptr);
+char* InitUserDirectories() {
+    const std::string root = gtasan::android_platform::files_directory();
+    if (root.empty()) return nullptr;
+    user_path = root + "/GTA San Andreas User Files";
+    if (!gtasan::android_platform::ensure_directory(user_path)) return nullptr;
+    return user_path.data();
 }
