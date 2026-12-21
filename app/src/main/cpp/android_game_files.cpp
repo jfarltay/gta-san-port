@@ -15,7 +15,7 @@ namespace gtasan::android_game_files {
 namespace {
 bool safe_relative(const std::string& path) {
     if (path.empty() || path.size() > 4096 || path.front() == '/' ||
-        path.find('\\0') != std::string::npos || path.find(':') != std::string::npos)
+        path.find(char{0}) != std::string::npos || path.find(':') != std::string::npos)
         return false;
     std::size_t start = 0;
     while (start <= path.size()) {
