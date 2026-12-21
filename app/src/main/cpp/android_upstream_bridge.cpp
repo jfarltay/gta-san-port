@@ -18,6 +18,7 @@ bool PortWindowCreateGLContext() {
     ANativeWindow_release(window);
     return ok;
 }
+void PortWindowSetTitle(const char*) {}
 void PortWindowGLMakeCurrent(bool current) { gtasan::android_egl::make_current(current); }
 void PortWindowGetDrawableSize(int* width, int* height) { gtasan::android_egl::drawable_size(width, height); }
 void* PortWindowGLGetProcAddress(const char* name) { return gtasan::android_egl::get_proc_address(name); }
