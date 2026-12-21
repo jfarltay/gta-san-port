@@ -93,6 +93,7 @@ jobs:
               raise SystemExit("Unsafe non-literal sprintf format remains in PedIntelligence.cpp")
           intelligence.write_text(intelligence_source)
           print("Verified PedIntelligence.cpp: both decision-maker names use literal-safe sprintf format strings")
+          import re
           # The Linux port's CGamma global is named gamma, which collides with
           # the C math gamma() declaration exposed by Android/bionic. Rename the
           # port-owned global and its references consistently before compiling.
