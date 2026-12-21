@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_host.cpp
     android_egl.cpp
+    android_gles_caps.cpp
     android_render_worker.cpp
     engine_runtime.cpp
     game_data_mount.cpp
