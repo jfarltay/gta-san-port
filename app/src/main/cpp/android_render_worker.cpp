@@ -71,8 +71,8 @@ void render_loop() {
             ANativeWindow* window = android_host::acquire_surface();
             if (!window) continue;
             const bool created = android_egl::create(window);
-            ANativeWindow_release(window);
             if (!created) {
+                ANativeWindow_release(window);
                 android_host::set_render_stats(0, 0, 0);
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 continue;
@@ -102,17 +102,22 @@ void render_loop() {
             int surface_width = 0;
             int surface_height = 0;
             android_egl::drawable_size(&surface_width, &surface_height);
-            engine_runtime::on_surface_ready(surface_width, surface_height);
+            engine_runtime::on_surface_ready(surface_width, surface_height, window);
+            ANativeWindow_release(window);
         }
 
         int width = 0;
         int height = 0;
         android_egl::drawable_size(&width, &height);
         glViewport(0, 0, width, height);
-        // No synthetic geometry: the host clears the surface while the
-        // Android platform adapters for the actual GTA runtime are integrated.
+        // Clear first, then let the upstream Idle(TRUE) frame render into
+        // this EGL back buffer, and only then present it.
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        const auto frame_now = std::chrono::steady_clock::now();
+        const float delta_seconds = std::chrono::duration<float>(frame_now - previous_frame_time).count();
+        previous_frame_time = frame_now;
+        engine_runtime::on_frame(delta_seconds);
 
         if (!android_egl::swap(true)) {
             engine_runtime::on_surface_lost();
@@ -122,10 +127,6 @@ void render_loop() {
             active_generation = 0;
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         } else {
-            const auto frame_now = std::chrono::steady_clock::now();
-            const float delta_seconds = std::chrono::duration<float>(frame_now - previous_frame_time).count();
-            previous_frame_time = frame_now;
-            engine_runtime::on_frame(delta_seconds);
             ++frames_in_window;
             const auto now = std::chrono::steady_clock::now();
             const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now - fps_window_start).count();
