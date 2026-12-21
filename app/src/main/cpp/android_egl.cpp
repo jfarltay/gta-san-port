@@ -22,6 +22,7 @@ int client_version = 0;
 char error_text[192] = "EGL not initialized";
 std::thread::id context_thread;
 bool context_thread_set = false;
+bool context_current = false;
 
 void set_error(const char* operation) {
     const EGLint code = eglGetError();
@@ -31,8 +32,9 @@ void set_error(const char* operation) {
 
 void reset_locked() {
     if (display != EGL_NO_DISPLAY) {
-        // The caller must have released this context on its owning thread.
-        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        // EGL contexts may be destroyed from any thread once no thread owns them.
+        if (context_current && context_thread_set && context_thread == std::this_thread::get_id())
+            eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
         if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
         eglTerminate(display);
@@ -47,6 +49,7 @@ void reset_locked() {
     client_version = 0;
     context_thread = std::thread::id{};
     context_thread_set = false;
+    context_current = false;
 }
 
 }  // namespace
@@ -173,8 +176,8 @@ bool make_current(bool current) {
 bool swap(bool vsync) {
     std::lock_guard<std::mutex> lock(state_mutex);
     if (display == EGL_NO_DISPLAY || surface == EGL_NO_SURFACE) return false;
-    if (!context_thread_set || context_thread != std::this_thread::get_id()) {
-        std::snprintf(error_text, sizeof(error_text), "EGL swap called from non-owner thread");
+    if (!context_current || !context_thread_set || context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL swap called without current context ownership");
         return false;
     }
     eglSwapInterval(display, vsync ? 1 : 0);
@@ -219,8 +222,8 @@ int refresh_rate_hz() {
 
 bool destroy() {
     std::lock_guard<std::mutex> lock(state_mutex);
-    if (context_thread_set && context_thread != std::this_thread::get_id()) {
-        std::snprintf(error_text, sizeof(error_text), "EGL destroy rejected: call from context owner thread");
+    if (context_current && context_thread_set && context_thread != std::this_thread::get_id()) {
+        std::snprintf(error_text, sizeof(error_text), "EGL destroy rejected: release context on its owner thread first");
         return false;
     }
     reset_locked();
