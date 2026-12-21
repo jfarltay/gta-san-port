@@ -209,6 +209,22 @@ jobs:
           echo 'Verified ARM64-safe libpng float-to-int conversion after source staging'
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Enforce ARM64-safe RenderWare libpng header before native build
+        shell: bash
+        run: |
+          set -euo pipefail
+          header=sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h
+          test -f "$header"
+          cat > "$header" <<'EOF'
+          #ifndef PNGRWREAL_H
+          #define PNGRWREAL_H
+          static inline int int32fromfloat(float x) { return (int)x; }
+          #define int32fromreal(x) int32fromfloat((float)(x))
+          #endif
+          EOF
+          ! grep -q '__asm' "$header"
+          grep -q 'static inline int int32fromfloat' "$header"
+          echo 'Verified ARM64-safe libpng header immediately before CMake build'
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
