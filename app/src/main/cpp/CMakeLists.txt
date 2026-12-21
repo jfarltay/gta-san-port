@@ -294,7 +294,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
     add_library(gtasan_upstream_image_code OBJECT
         ${GTASAN_LIBPNG_SOURCES}
         ${GTASAN_ZLIB_SOURCES}
-        ${GTASAN_LIBJPEG_SOURCES}\n        ${GTASAN_LIBOGG_SOURCES}\n        ${GTASAN_LIBVORBIS_SOURCES})
+        ${GTASAN_LIBJPEG_SOURCES}
+        ${GTASAN_LIBOGG_SOURCES}
+        ${GTASAN_LIBVORBIS_SOURCES})
     # Keep the JPEG no-backing-store memory shim as C; use the C runtime allocator.
     set_target_properties(gtasan_upstream_image_code PROPERTIES
         C_STANDARD 99
@@ -368,8 +370,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/vorbis_null.c"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
