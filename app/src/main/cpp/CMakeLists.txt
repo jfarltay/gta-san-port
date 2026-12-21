@@ -349,15 +349,38 @@ static inline int int32fromfloat(float x) { return (int)x; }
     # Android implementations for the upstream Linux-port hooks referenced by
     # the game and GLES2 renderer. The audio null device is temporary until
     # the AAudio mixer adapter is connected to CAEAudioHardware.
+    # Compile the Linux-port platform glue as a dedicated object target. These
+    # translation units provide the ps* skeleton hooks, registry adapters,
+    # headless window functions, and DirectInput pad bridge required by Game.
+    add_library(gtasan_upstream_platform OBJECT
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_port.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_pads.cpp"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/aliases.cpp")
+    target_compile_features(gtasan_upstream_platform PRIVATE cxx_std_17)
+    target_include_directories(gtasan_upstream_platform PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
+    target_compile_definitions(gtasan_upstream_platform PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
+    target_compile_options(gtasan_upstream_platform PRIVATE -fms-extensions -fno-exceptions -fno-rtti)
+
     target_sources(gtasan_native PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/window_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
+        $<TARGET_OBJECTS:gtasan_upstream_platform>
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
