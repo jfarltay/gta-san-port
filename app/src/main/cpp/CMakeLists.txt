@@ -337,15 +337,15 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Build the complete audited source slice as a static archive, but do not
-    # pull it into the Android JNI library yet. The pinned Linux renderer still
-    # references SDL/window and PC RenderWare pipeline entry points; linking it
-    # now would create an APK with unresolved platform dependencies. The next
-    # porting stage must replace those APIs with Android EGL/ANativeWindow glue.
-    # Compile every audited upstream object for Android validation, but keep
-    # the PC renderer objects out of libgtasan_native.so until Android platform
-    # replacements exist. A custom target creates no linkable archive, avoiding
-    # accidental extraction of SDL/window and PC pipeline references.
+    # Link the actual upstream Game and RenderWare object files into the
+    # Android JNI shared library. Keep the Linux GLES glue out until its SDL
+    # window entry points have Android replacements; the native EGL host stays
+    # responsible for owning the Android context and surface.
+    target_sources(gtasan_native PRIVATE
+        $<TARGET_OBJECTS:gtasan_upstream_game_core>
+        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
+        $<TARGET_OBJECTS:gtasan_upstream_image_code>)
+
     add_custom_target(gtasan_upstream_engine)
     add_dependencies(gtasan_upstream_engine
         gtasan_upstream_game_core
@@ -355,11 +355,6 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         gtasan_upstream_rq_dispatch
         gtasan_upstream_rq_gles2_table)
     add_dependencies(gtasan_native gtasan_upstream_engine)
-    get_target_property(GTASAN_NATIVE_LINK_LIBRARIES gtasan_native LINK_LIBRARIES)
-    if(GTASAN_NATIVE_LINK_LIBRARIES)
-        list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX "gtasan_upstream_engine")
-        set_property(TARGET gtasan_native PROPERTY LINK_LIBRARIES "${GTASAN_NATIVE_LINK_LIBRARIES}")
-    endif()
     target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
-    message(STATUS "GTA SAN: compiling pinned upstream Game, RenderWare, image and GLES2 objects; final Android platform link remains deferred")
+    message(STATUS "GTA SAN: upstream Game + RenderWare + image objects are linked into libgtasan_native.so; Android GLES driver glue remains separate")
 endif()
