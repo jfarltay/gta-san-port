@@ -300,6 +300,23 @@ jobs:
           path.write_text(source)
           print("JPEG memory shim is now portable C: 2 malloc and 2 free calls verified")
           PY
+      - name: Expose bundled libjpeg with C linkage to the C++ game wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("sa_modern/src/Game/jpeg/jpeg.h")
+          source = path.read_text()
+          include = '#include "jpeglib.h"'
+          wrapped = 'extern "C" {\\n#include "jpeglib.h"\\n}'
+          if source.count(include) == 1 and wrapped not in source:
+              source = source.replace(include, wrapped)
+              path.write_text(source)
+          if source.count(wrapped) != 1:
+              raise SystemExit("Expected exactly one C-linkage wrapper around jpeglib.h")
+          print("Verified libjpeg declarations use C linkage in the C++ game wrapper")
+          PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
