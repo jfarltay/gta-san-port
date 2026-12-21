@@ -9,6 +9,7 @@ add_library(
     android_egl.cpp
     android_gles_caps.cpp
     android_render_worker.cpp
+    android_game_lifecycle.cpp
     engine_runtime.cpp
     game_data_mount.cpp
     android_game_files.cpp
