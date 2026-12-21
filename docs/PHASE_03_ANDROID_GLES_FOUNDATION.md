@@ -22,3 +22,10 @@ ES 2 remains a host-only fallback. The pinned upstream GLES renderer needs ES 3 
 - Build/CI: see the GitHub Actions run attached to the latest branch commit; do not treat a queued or running workflow as a pass.
 - Device validation still required: confirm ES 3 selection and capability output on a physical Android device.
 - Gameplay is not claimed: the diagnostic scene remains in place; no GTA simulation or RenderWare frame is running.
+
+
+## Follow-up: diagnostic scene removal
+The rotating pyramid and its shader/vertex buffers have been removed from `android_render_worker.cpp`. Until the upstream game runtime is genuinely linked, the Android host clears the EGL surface to black and logs `GTA game runtime is not linked yet`. The status string now reports `game-runtime=not-linked` separately from host/surface readiness. This avoids presenting a synthetic test object or host frame counter as GTA gameplay.
+
+## What is still required to link the game
+The pinned upstream lifecycle is not a single render call. It requires RenderWare initialization and plugin attachment before `CGame::Initialise`, then `CGame::Process` and `RenderScene` each frame, and `CGame::FinalShutdown` on teardown. The Android port still needs replacements for upstream Linux/PC window and OS services, file manager/path resolution, input/pads, audio/streaming, video/cutscenes, and RenderWare plugin/backend registration. The current CI builds the pinned Game/RenderWare/GLES source slices as compile-validated object targets, but does not link those objects into `gtasan_native`. No Android APK is claimed playable until that final link and a real-device boot with user-supplied compatible game data are verified.
