@@ -10,6 +10,8 @@ object NativeEngine {
     init { System.loadLibrary("gtasan_native") }
 
     external fun getStatus(): String
+    /** Latest normalized input frame consumed by the Android runtime adapter. */
+    external fun getGameInputSnapshot(): FloatArray
     external fun onSurfaceChanged(width: Int, height: Int)
     external fun onTouch(action: Int, x: Float, y: Float)
     external fun setVirtualInput(x: Float, y: Float, buttons: Int)
