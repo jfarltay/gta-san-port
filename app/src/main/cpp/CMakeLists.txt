@@ -15,6 +15,11 @@ add_library(
     engine_input.cpp
     engine_clock.cpp
     engine_graphics_config.cpp
+    # Keep required upstream Linux-port compatibility units in the native target.
+    # These provide registry, timer, pad, video-mode and RenderWare window hooks.
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/osw_linux.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/settings.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../sa_modern/port/linux/platform/window_null.cpp
 )
 
 target_compile_features(gtasan_native PRIVATE cxx_std_17)
