@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
 
     engine_runtime::on_host_ready();
     assert(engine_runtime::state() == engine_runtime::State::kHostReady);
-    engine_runtime::on_surface_ready(1280, 720);
+    int fake_display = 1;\n    engine_runtime::on_surface_ready(1280, 720, &fake_display);
     assert(engine_runtime::state() == engine_runtime::State::kSurfaceReady);
     engine_input::update(0.25f, 0.5f, 3);
     engine_input::update_gamepad_move(0.0f, 0.0f);
@@ -101,20 +101,18 @@ int main(int argc, char** argv) {
     assert(engine_runtime::state() == engine_runtime::State::kStopped);
 
     android_game_lifecycle::Hooks hooks{
-        init_before_rw, init_rw_engine, attach_plugins, init_renderware,
-        init_game, process_game, render_scene, shutdown_renderware,
-        shutdown_rw_engine, final_shutdown
+        init_platform, init_renderware, init_game, process_and_render,
+        shutdown_renderware, shutdown_game
     };
     assert(android_game_lifecycle::install_hooks(hooks));
-    assert(android_game_lifecycle::start(1280, 720));
+    assert(android_game_lifecycle::start(1280, 720, &fake_display));
     android_game_lifecycle::frame();
     android_game_lifecycle::surface_lost();
-    assert(android_game_lifecycle::start(1280, 720));
+    assert(android_game_lifecycle::start(1280, 720, &fake_display));
     android_game_lifecycle::shutdown();
     const std::vector<std::string> expected_lifecycle{
-        "before-rw", "rw-engine", "plugins", "renderware", "game",
-        "process", "render", "shutdown-renderware", "renderware",
-        "shutdown-renderware", "shutdown-rw", "final-shutdown"
+        "platform", "renderware", "game", "frame", "shutdown-renderware",
+        "renderware", "shutdown-renderware", "shutdown-game"
     };
     assert(lifecycle_calls == expected_lifecycle);
 
