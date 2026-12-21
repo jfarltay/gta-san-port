@@ -5,7 +5,13 @@
 #include "sa_modern_android_compat.h"
 #include "win/osw.h"
 #include "android_platform_services.h"
+// windows.h defines MoveMemory as a 3-argument macro, which collides with
+// CMemoryMgr::MoveMemory overload declarations. Preserve the Win32 macro for
+// later platform headers, but hide it while parsing MemoryMgr.h.
+#pragma push_macro("MoveMemory")
+#undef MoveMemory
 #include "RwStuff/MemoryMgr.h"
+#pragma pop_macro("MoveMemory")
 
 #include <chrono>
 #include <cstdio>
