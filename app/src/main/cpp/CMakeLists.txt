@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_platform_services.cpp
     android_upstream_bridge.cpp
+    android_upstream_platform.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -376,7 +377,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/sa_modern_android_compat.h")
 
     target_sources(gtasan_native PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_platform.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
