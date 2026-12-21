@@ -4,6 +4,7 @@
 #include "sa_modern_android_compat.h"
 #include "win/osw.h"
 #include "android_platform_services.h"
+#include "RwStuff/MemoryMgr.h"
 
 #include <chrono>
 #include <cstdio>
