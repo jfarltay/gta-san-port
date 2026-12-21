@@ -10,6 +10,9 @@ runtime = (CPP / "engine_runtime.cpp").read_text(encoding="utf-8")
 worker = (CPP / "android_render_worker.cpp").read_text(encoding="utf-8")
 cmake = (CPP / "CMakeLists.txt").read_text(encoding="utf-8")
 host = (CPP / "android_host.cpp").read_text(encoding="utf-8")
+jni = (CPP / "native_bridge.cpp").read_text(encoding="utf-8")
+native_engine = (ROOT / "app/src/main/java/com/matrix/gtasan/NativeEngine.kt").read_text(encoding="utf-8")
+render_activity = (ROOT / "app/src/main/java/com/matrix/gtasan/GameRenderActivity.kt").read_text(encoding="utf-8")
 
 required_api = (
     "on_host_ready", "on_surface_ready", "on_surface_lost",
@@ -32,5 +35,15 @@ assert "engine_runtime.cpp" in cmake, "runtime adapter is not compiled"
 assert "host=%s" in host and "engine_runtime::state_name()" in host
 assert "game-runtime=not-linked" in host
 assert "not-linked" in runtime, "unlinked engine state must remain explicit"
+
+# The Android controls must be observable at the native frame boundary, and
+# transient surface loss must clear the previous frame to avoid stuck input.
+assert "latest_game_input()" in jni, "JNI input snapshot must read the consumed frame"
+assert "getGameInputSnapshot" in jni and "getGameInputSnapshot" in native_engine
+assert "NewFloatArray(11)" in jni, "JNI snapshot layout must remain 11 values"
+assert "getGameInputSnapshot()" in render_activity, "render diagnostics must consume JNI snapshot"
+surface_lost = runtime.split("void on_surface_lost()", 1)[1].split("\\n}", 1)[0]
+assert "engine_input::reset()" in surface_lost
+assert "g_game_input = {}" in surface_lost
 
 print("Android engine-runtime lifecycle contract: PASS")
