@@ -10,6 +10,21 @@
 #include <string>
 #include <vector>
 
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_com_matrix_gtasan_NativeEngine_getGameInputSnapshot(JNIEnv* env, jobject) {
+    const auto input = gtasan::engine_runtime::latest_game_input();
+    const jfloat values[] = {
+        input.move_x, input.move_y, input.look_x, input.look_y,
+        static_cast<jfloat>(input.raw_buttons),
+        input.jump ? 1.0f : 0.0f, input.action ? 1.0f : 0.0f,
+        input.run ? 1.0f : 0.0f, input.sprint ? 1.0f : 0.0f,
+        input.fire ? 1.0f : 0.0f, input.aim ? 1.0f : 0.0f
+    };
+    jfloatArray snapshot = env->NewFloatArray(11);
+    if (snapshot != nullptr) env->SetFloatArrayRegion(snapshot, 0, 11, values);
+    return snapshot;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
     char status[256];
