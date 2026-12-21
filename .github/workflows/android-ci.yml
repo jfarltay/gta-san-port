@@ -128,27 +128,6 @@ jobs:
               print(f"Patched {count} backend dispatch call(s): {name}")
           print(f"Patched {sum(patched_calls.values())} backend static-member calls across {len(patched_calls)} call sites")
           PY
-      - name: Patch bundled libpng x87 code for Android ARM64
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          header = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
-          if not header.is_file():
-              raise SystemExit(f"Missing bundled RenderWare libpng header: {header}")
-          header.write_text(
-              "#ifndef PNGRWREAL_H\\n"
-              "#define PNGRWREAL_H\\n"
-              "static inline int int32fromfloat(float x) { return (int)x; }\\n"
-              "#define int32fromreal(x) int32fromfloat((float)(x))\\n"
-              "#endif\\n"
-          )
-          result = header.read_text()
-          if "__asm" in result or "int32fromfloat" not in result:
-              raise SystemExit("ARM64 libpng compatibility patch verification failed")
-          print("Verified ARM64-safe libpng conversion helper")
-          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
