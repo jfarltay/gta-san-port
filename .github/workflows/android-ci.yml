@@ -78,34 +78,34 @@ jobs:
               raise SystemExit("Unsafe non-literal sprintf format remains in PedIntelligence.cpp")
           intelligence.write_text(intelligence_source)
           print("Verified PedIntelligence.cpp: both decision-maker names use literal-safe sprintf format strings")
-          # The backend API's static members are intentionally prefixed (e.g.
-          # gles2_Create / gles2_SetSafe). These shared callers must name the
-          # same backend-specific members through RQ_BACKEND_MEMBER.
-          rq_root = Path("sa_modern/port/linux/renderer/RWMBR/SDK/rq")
-          render_queue = rq_root / "RenderQueue.cpp"
-          render_source = render_queue.read_text()
-          for old_call, new_call in (
-              ("RQIndexBuffer::SetSafe();", "RQIndexBuffer::RQ_BACKEND_MEMBER(SetSafe)();"),
-              ("RQVertexBuffer::SetSafe();", "RQVertexBuffer::RQ_BACKEND_MEMBER(SetSafe)();"),
-          ):
-              count = render_source.count(old_call)
-              if count != 1:
-                  raise SystemExit(f"Expected one {old_call} in RenderQueue.cpp, found {count}")
-              render_source = render_source.replace(old_call, new_call)
-          render_queue.write_text(render_source)
-          print("Patched RenderQueue.cpp: dispatch SetSafe through the selected GLES2 backend")
-          impl_arrays = Path("sa_modern/port/linux/renderer/RWMBR/SDK/gl2toes2/ImplArrays.cpp")
-          arrays_source = impl_arrays.read_text()
-          for old_call, new_call in (
-              ("RQIndexBuffer::Create(", "RQIndexBuffer::RQ_BACKEND_MEMBER(Create)("),
-              ("RQVertexBuffer::Create(", "RQVertexBuffer::RQ_BACKEND_MEMBER(Create)("),
-          ):
-              count = arrays_source.count(old_call)
-              if count != 1:
-                  raise SystemExit(f"Expected one {old_call} in ImplArrays.cpp, found {count}")
-              arrays_source = arrays_source.replace(old_call, new_call)
-          impl_arrays.write_text(arrays_source)
-          print("Patched ImplArrays.cpp: create buffers through the selected GLES2 backend")
+          # Backend static member definitions are prefixed by RQBackendNames.h.
+          # Every caller compiled into the Android GLES2 renderer must dispatch to
+          # the same prefixed symbols, including the MBR driver and emulation glue.
+          import re
+          sdk = Path("sa_modern/port/linux/renderer/RWMBR/SDK")
+          member_classes = {
+              "RQTexture": {"Create", "Delete", "CopyFromBackBuffer"},
+              "RQRenderTarget": {"Create", "Select", "Delete"},
+              "RQVertexBuffer": {"Create", "Delete", "SetSafe"},
+              "RQIndexBuffer": {"Create", "Delete", "SetSafe"},
+          }
+          patched_calls = {}
+          for cpp in sdk.rglob("*.cpp"):
+              source = cpp.read_text()
+              original = source
+              for cls, methods in member_classes.items():
+                  for method in methods:
+                      pattern = rf"\\b{cls}::(?!RQ_BACKEND_MEMBER\\(){method}\\s*\\("
+                      source, count = re.subn(pattern, f"{cls}::RQ_BACKEND_MEMBER({method})(", source)
+                      if count:
+                          patched_calls[f"{cpp.relative_to(sdk)}:{cls}::{method}"] = count
+              if source != original:
+                  cpp.write_text(source)
+          if not patched_calls:
+              raise SystemExit("No unprefixed GLES2 backend static-member callers were found")
+          for name, count in sorted(patched_calls.items()):
+              print(f"Patched {count} backend dispatch call(s): {name}")
+          print(f"Patched {sum(patched_calls.values())} backend static-member calls across {len(patched_calls)} call sites")
           PY
       - uses: actions/setup-java@v4
         with:
