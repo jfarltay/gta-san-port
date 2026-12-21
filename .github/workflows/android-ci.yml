@@ -1,4 +1,5 @@
 name: Android CI
+# Re-run native validation after Android source compatibility updates.
 on:
   push:
     branches: [ main, develop, 'feature/**' ]
