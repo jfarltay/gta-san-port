@@ -18,6 +18,7 @@ ANativeWindow* native_window = nullptr;
 int surface_width = 0;
 int surface_height = 0;
 int refresh_hz = 0;
+int client_version = 0;
 char error_text[192] = "EGL not initialized";
 std::thread::id context_thread;
 bool context_thread_set = false;
@@ -43,6 +44,7 @@ void reset_locked() {
     surface = EGL_NO_SURFACE;
     native_window = nullptr;
     surface_width = surface_height = refresh_hz = 0;
+    client_version = 0;
     context_thread = std::thread::id{};
     context_thread_set = false;
 }
@@ -72,7 +74,20 @@ bool create(ANativeWindow* window) {
         return false;
     }
 
-    const EGLint attributes[] = {
+    // Prefer ES 3.x: the pinned upstream RenderWare GLES backend uses ES3
+    // framebuffer blit/multisample entry points. Keep ES2 as a diagnostic
+    // fallback so older devices can still open the host scene.
+#ifndef EGL_OPENGL_ES3_BIT_KHR
+#define EGL_OPENGL_ES3_BIT_KHR 0x0040
+#endif
+    const EGLint es3_attributes[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
+        EGL_NONE
+    };
+    const EGLint es2_attributes[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
@@ -80,10 +95,15 @@ bool create(ANativeWindow* window) {
         EGL_NONE
     };
     EGLint count = 0;
-    if (!eglChooseConfig(display, attributes, &config, 1, &count) || count < 1) {
-        set_error("eglChooseConfig");
-        reset_locked();
-        return false;
+    bool es3_config = eglChooseConfig(display, es3_attributes, &config, 1, &count) && count > 0;
+    if (!es3_config) {
+        (void)eglGetError();
+        count = 0;
+        if (!eglChooseConfig(display, es2_attributes, &config, 1, &count) || count < 1) {
+            set_error("eglChooseConfig ES3/ES2");
+            reset_locked();
+            return false;
+        }
     }
 
     EGLint visual = 0;
@@ -94,10 +114,19 @@ bool create(ANativeWindow* window) {
     }
     ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
 
-    const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
-    context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr);
+    if (es3_config) {
+        const EGLint es3_context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+        context = eglCreateContext(display, config, EGL_NO_CONTEXT, es3_context_attr);
+        if (context != EGL_NO_CONTEXT) client_version = 3;
+        else (void)eglGetError();
+    }
     if (context == EGL_NO_CONTEXT) {
-        set_error("eglCreateContext");
+        const EGLint es2_context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+        context = eglCreateContext(display, config, EGL_NO_CONTEXT, es2_context_attr);
+        if (context != EGL_NO_CONTEXT) client_version = 2;
+    }
+    if (context == EGL_NO_CONTEXT) {
+        set_error("eglCreateContext ES3/ES2");
         reset_locked();
         return false;
     }
@@ -120,7 +149,7 @@ bool create(ANativeWindow* window) {
     surface_width = std::max(0, static_cast<int>(w));
     surface_height = std::max(0, static_cast<int>(h));
     refresh_hz = 0; // Android display refresh is supplied by the Java host.
-    std::snprintf(error_text, sizeof(error_text), "EGL ES2 context ready");
+    std::snprintf(error_text, sizeof(error_text), "EGL ES%d context ready", client_version);
     return true;
 }
 
@@ -176,6 +205,11 @@ void* get_proc_address(const char* name) {
     if (!name) return nullptr;
     std::lock_guard<std::mutex> lock(state_mutex);
     return reinterpret_cast<void*>(eglGetProcAddress(name));
+}
+
+int client_version_number() {
+    std::lock_guard<std::mutex> lock(state_mutex);
+    return client_version;
 }
 
 int refresh_rate_hz() {
