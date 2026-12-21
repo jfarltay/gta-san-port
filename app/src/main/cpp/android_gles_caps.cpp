@@ -50,7 +50,10 @@ Capabilities query_current_context() {
     Capabilities out;
     const auto* version = reinterpret_cast<const char*>(glGetString(GL_VERSION));
     parse_version(version, &out.es_major, &out.es_minor);
-    const auto* extensions = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+    // ES 3.x requires indexed extension enumeration; GL_EXTENSIONS on glGetString
+    // is invalid there and would leave a GL error pending.
+    const auto* extensions = out.es_major >= 3 ? nullptr :
+        reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
 
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &out.max_texture_size);
     glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &out.max_renderbuffer_size);
