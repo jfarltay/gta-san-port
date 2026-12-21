@@ -135,6 +135,33 @@ jobs:
               print(f"Patched {count} backend dispatch call(s): {name}")
           print(f"Patched {sum(patched_calls.values())} backend static-member calls across {len(patched_calls)} call sites")
           PY
+      - name: Fix C linkage for the pinned JPEG library on Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          jpeg_header = Path("sa_modern/src/Game/jpeg/jpeg.h")
+          header = jpeg_header.read_text()
+          include = '#include "jpeglib.h"'
+          wrapped = 'extern "C" {\\n#include "jpeglib.h"\\n}'
+          if wrapped not in header:
+              if header.count(include) != 1:
+                  raise SystemExit("Expected one jpeglib.h include in the game JPEG header")
+              jpeg_header.write_text(header.replace(include, wrapped, 1))
+          print("Verified game JPEG declarations use C linkage")
+
+          memory_backend = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
+          source = memory_backend.read_text()
+          class_decl = 'class CMemoryMgr { public: static void * Malloc(size_t size, unsigned int hint); static void Free(void *ptr); };'
+          if class_decl not in source:
+              raise SystemExit("Expected the pinned game's CMemoryMgr declaration in jmemnobs.c")
+          if 'extern "C" {' not in source:
+              source = source.replace(class_decl, class_decl + '\\n\\nextern "C" {', 1)
+              source = source.rstrip() + '\\n} // extern "C"\\n'
+              memory_backend.write_text(source)
+          print("Verified JPEG memory hooks export unmangled C symbols")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
