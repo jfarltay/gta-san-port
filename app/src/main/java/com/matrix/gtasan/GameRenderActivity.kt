@@ -51,7 +51,12 @@ class GameRenderActivity : Activity(), SensorEventListener {
                 val nativeStatus = runCatching { NativeEngine.getStatus() }
                     .getOrElse { "Native status unavailable: ${it.message}" }
                 val dataStatus = runCatching { NativeEngine.getGameDataStatus() }.getOrElse { "game-data status unavailable" }
-                status.text = "ANDROID HOST • GTA RUNTIME NOT LINKED\n$nativeStatus\nGame data: $dataStatus"
+                val input = runCatching { NativeEngine.getGameInputSnapshot() }.getOrNull()
+                val inputStatus = if (input != null && input.size >= 11) {
+                    "Frame input: move=${"%.2f".format(input[0])},${"%.2f".format(input[1])} " +
+                        "look=${"%.2f".format(input[2])},${"%.2f".format(input[3])} buttons=${input[4].toInt()}"
+                } else "Frame input: unavailable"
+                status.text = "ANDROID HOST • GTA RUNTIME NOT LINKED\n$nativeStatus\n$inputStatus\nGame data: $dataStatus"
             }
             statusHandler.postDelayed(this, 500L)
         }
