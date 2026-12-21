@@ -225,6 +225,28 @@ jobs:
           ! grep -q '__asm' "$header"
           grep -q 'static inline int int32fromfloat' "$header"
           echo 'Verified ARM64-safe libpng header immediately before CMake build'
+      - name: Patch glibc-only helpers in upstream Win32 compatibility layer for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source_path = Path("sa_modern/port/linux/platform/win32.cpp")
+          source = source_path.read_text()
+          old_cancel = "pthread_cancel(thread->thread) == 0"
+          if old_cancel not in source:
+              raise SystemExit("Expected pthread_cancel call was not found in win32.cpp")
+          source = source.replace(old_cancel, "false /* Android bionic has no pthread_cancel; this path is unused by the game */")
+          old_cookie = """#if defined(__APPLE__)\n    FILE *text = funopen(reader, TextReadBSD, NULL, TextSeek, TextClose);\n#else\n    cookie_io_functions_t functions = {TextRead, NULL, TextSeek, TextClose};\n    FILE *text = fopencookie(reader, \\"r\\", functions);\n#endif"""
+          new_cookie = """#if defined(__APPLE__)\n    FILE *text = funopen(reader, TextReadBSD, NULL, TextSeek, TextClose);\n#elif defined(__BIONIC__)\n    delete reader;\n    return file;  // Android bionic does not provide glibc fopencookie.\n#else\n    cookie_io_functions_t functions = {TextRead, NULL, TextSeek, TextClose};\n    FILE *text = fopencookie(reader, \\"r\\", functions);\n#endif"""
+          if old_cookie not in source:
+              raise SystemExit("Expected fopencookie compatibility block was not found in win32.cpp")
+          source = source.replace(old_cookie, new_cookie)
+          source_path.write_text(source)
+          if "pthread_cancel(thread->thread)" in source or "cookie_io_functions_t" not in source:
+              raise SystemExit("Android Win32 compatibility patch verification failed")
+          print("Patched unused pthread cancellation and bypassed glibc-only fopencookie on Android")
+          PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
