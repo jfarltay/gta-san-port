@@ -9,6 +9,9 @@
 #include "engine_runtime.h"
 #include <string>
 #include <vector>
+#include <cstdio>
+
+extern "C" bool gtasan_upstream_engine_symbols_resolved();
 
 extern "C" JNIEXPORT jfloatArray JNICALL
 Java_com_matrix_gtasan_NativeEngine_getGameInputSnapshot(JNIEnv* env, jobject) {
@@ -27,8 +30,12 @@ Java_com_matrix_gtasan_NativeEngine_getGameInputSnapshot(JNIEnv* env, jobject) {
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
-    char status[256];
-    gtasan::android_host::get_status(status, sizeof(status));
+    char host_status[320];
+    char status[384];
+    gtasan::android_host::get_status(host_status, sizeof(host_status));
+    const bool upstream_linked = gtasan_upstream_engine_symbols_resolved();
+    std::snprintf(status, sizeof(status), "%s | upstream-frame-symbols=%s",
+        host_status, upstream_linked ? "resolved" : "missing");
     return env->NewStringUTF(status);
 }
 
