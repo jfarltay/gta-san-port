@@ -271,6 +271,26 @@ jobs:
               raise SystemExit("Android Win32 compatibility patch verification failed")
           print("Patched Android bionic compatibility: removed pthread_cancel and bypassed fopencookie")
           PY
+      - name: Preserve C ABI for the C++ JPEG memory shim
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
+          source = path.read_text()
+          marker = "GLOBAL(void *)"
+          if 'extern "C" {' not in source:
+              if source.count(marker) != 1:
+                  raise SystemExit("Expected one JPEG memory shim function block")
+              source = source.replace(marker, 'extern "C" {\\n\\n' + marker, 1)
+              source = source.rstrip() + "\\n\\n} // extern \\\"C\\\"\\n"
+              path.write_text(source)
+          check = path.read_text()
+          if check.count('extern "C" {') != 1 or not check.rstrip().endswith('} // extern "C"'):
+              raise SystemExit("JPEG memory shim C-linkage patch verification failed")
+          print("Verified JPEG memory shim exports the libjpeg API with C linkage")
+          PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
