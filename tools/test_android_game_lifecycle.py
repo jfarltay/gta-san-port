@@ -12,9 +12,9 @@ worker = (CPP / "android_render_worker.cpp").read_text(encoding="utf-8")
 host = (CPP / "android_host.cpp").read_text(encoding="utf-8")
 
 for callback in (
-    "initialize_before_renderware", "attach_plugins", "initialize_renderware",
+    "initialize_before_renderware", "initialize_rw_engine", "attach_plugins", "initialize_renderware",
     "initialize_game", "process_game", "render_scene",
-    "shutdown_renderware", "final_shutdown",
+    "shutdown_renderware", "shutdown_rw_engine", "final_shutdown",
 ):
     assert callback in bridge_h, f"missing lifecycle callback: {callback}"
     assert callback in bridge_cpp, f"callback is not consumed: {callback}"
