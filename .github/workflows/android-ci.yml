@@ -95,7 +95,7 @@ jobs:
               original = source
               for cls, methods in member_classes.items():
                   for method in methods:
-                      pattern = rf"\\b{cls}::(?!RQ_BACKEND_MEMBER\\(){method}\\s*\\("
+                      pattern = rf"\b{cls}::(?!RQ_BACKEND_MEMBER\(){method}\s*\("
                       source, count = re.subn(pattern, f"{cls}::RQ_BACKEND_MEMBER({method})(", source)
                       if count:
                           patched_calls[f"{cpp.relative_to(sdk)}:{cls}::{method}"] = count
