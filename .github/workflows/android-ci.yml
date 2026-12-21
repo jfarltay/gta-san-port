@@ -62,7 +62,7 @@ jobs:
           #define int32fromreal(x) int32fromfloat((float)(x))
           #endif
           """)
-          print("Patched libpng pngrwreal.h: replaced MSVC x87 asm with portable ARM64 C conversion")
+          print("Patched libpng pngrwreal.h: replaced MSVC x87 assembly with portable ARM64 C conversion")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
           script11_source = script11.read_text()
           task_car_include = '#include "../Task/TaskCar.h"'
