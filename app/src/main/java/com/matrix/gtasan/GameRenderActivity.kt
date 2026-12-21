@@ -27,6 +27,9 @@ class GameRenderActivity : Activity(), SensorEventListener {
     private var gyroSensor: Sensor? = null
     private var gyroEnabled = true
     private var gyroSensitivity = 1.0f
+    private var gyroSmoothing = 0.35f
+    private var smoothedYaw = 0f
+    private var smoothedPitch = 0f
     private var hardwareButtons = 0
     private var stickScale = 1.0f
     private var buttonScale = 1.0f
@@ -70,6 +73,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         val controlPrefs = getSharedPreferences("gtasan_controls", MODE_PRIVATE)
         gyroEnabled = controlPrefs.getBoolean("gyro_enabled", true)
         gyroSensitivity = controlPrefs.getInt("gyro_sensitivity", 100).coerceIn(10, 300) / 100f
+        gyroSmoothing = controlPrefs.getInt("gyro_smoothing", 35).coerceIn(0, 90) / 100f
         stickScale = controlPrefs.getInt("stick_size", 100).coerceIn(70, 150) / 100f
         buttonScale = controlPrefs.getInt("button_size", 100).coerceIn(60, 180) / 100f
         controlOpacity = controlPrefs.getInt("control_opacity", 65).coerceIn(20, 100)
@@ -132,7 +136,20 @@ class GameRenderActivity : Activity(), SensorEventListener {
             "A" to KeyEvent.KEYCODE_A, "S" to KeyEvent.KEYCODE_S,
             "D" to KeyEvent.KEYCODE_D, "F" to KeyEvent.KEYCODE_F,
             "SPACE" to KeyEvent.KEYCODE_SPACE, "SHIFT" to KeyEvent.KEYCODE_SHIFT_LEFT,
-            "CTRL" to KeyEvent.KEYCODE_CTRL_LEFT, "ENTER" to KeyEvent.KEYCODE_ENTER
+            "CTRL" to KeyEvent.KEYCODE_CTRL_LEFT, "ENTER" to KeyEvent.KEYCODE_ENTER,
+            "1" to KeyEvent.KEYCODE_1, "2" to KeyEvent.KEYCODE_2,
+            "3" to KeyEvent.KEYCODE_3, "4" to KeyEvent.KEYCODE_4,
+            "5" to KeyEvent.KEYCODE_5, "6" to KeyEvent.KEYCODE_6,
+            "7" to KeyEvent.KEYCODE_7, "8" to KeyEvent.KEYCODE_8,
+            "9" to KeyEvent.KEYCODE_9, "0" to KeyEvent.KEYCODE_0,
+            "↑" to KeyEvent.KEYCODE_DPAD_UP, "↓" to KeyEvent.KEYCODE_DPAD_DOWN,
+            "←" to KeyEvent.KEYCODE_DPAD_LEFT, "→" to KeyEvent.KEYCODE_DPAD_RIGHT,
+            "F1" to KeyEvent.KEYCODE_F1, "F2" to KeyEvent.KEYCODE_F2,
+            "F3" to KeyEvent.KEYCODE_F3, "F4" to KeyEvent.KEYCODE_F4,
+            "F5" to KeyEvent.KEYCODE_F5, "F6" to KeyEvent.KEYCODE_F6,
+            "F7" to KeyEvent.KEYCODE_F7, "F8" to KeyEvent.KEYCODE_F8,
+            "F9" to KeyEvent.KEYCODE_F9, "F10" to KeyEvent.KEYCODE_F10,
+            "F11" to KeyEvent.KEYCODE_F11, "F12" to KeyEvent.KEYCODE_F12
         )
         keyCodes.forEach { (caption, code) ->
             val key = android.widget.Button(this).apply {
@@ -190,7 +207,10 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_GYROSCOPE && gyroEnabled) {
-            NativeEngine.setMotionInput(event.values[0] * gyroSensitivity, event.values[1] * gyroSensitivity)
+            val blend = (1f - gyroSmoothing * 0.9f).coerceIn(0.05f, 1f)
+            smoothedYaw += (event.values[0] - smoothedYaw) * blend
+            smoothedPitch += (event.values[1] - smoothedPitch) * blend
+            NativeEngine.setMotionInput(smoothedYaw * gyroSensitivity, smoothedPitch * gyroSensitivity)
         }
     }
 
@@ -240,10 +260,11 @@ class GameRenderActivity : Activity(), SensorEventListener {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         NativeEngine.setKeyState(event.keyCode, event.action != KeyEvent.ACTION_UP)
         if (::controls.isInitialized) {
-            val directional = event.keyCode == KeyEvent.KEYCODE_W ||
-                event.keyCode == KeyEvent.KEYCODE_A ||
-                event.keyCode == KeyEvent.KEYCODE_S ||
-                event.keyCode == KeyEvent.KEYCODE_D
+            val directional = event.keyCode in setOf(
+                KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_D,
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT
+            )
             if (directional) {
                 controls.setKeyboardKey(event.keyCode, event.action != KeyEvent.ACTION_UP)
                 return true
@@ -420,10 +441,10 @@ class GameRenderActivity : Activity(), SensorEventListener {
                               yAxis: Float = if (radius > 0f) dy / (radius * 0.58f) else 0f) {
             touchX = xAxis
             touchY = yAxis
-            val keyX = (if (KeyEvent.KEYCODE_D in keyboardPressed) 1f else 0f) -
-                (if (KeyEvent.KEYCODE_A in keyboardPressed) 1f else 0f)
-            val keyY = (if (KeyEvent.KEYCODE_S in keyboardPressed) 1f else 0f) -
-                (if (KeyEvent.KEYCODE_W in keyboardPressed) 1f else 0f)
+            val keyX = (if (KeyEvent.KEYCODE_D in keyboardPressed || KeyEvent.KEYCODE_DPAD_RIGHT in keyboardPressed) 1f else 0f) -
+                (if (KeyEvent.KEYCODE_A in keyboardPressed || KeyEvent.KEYCODE_DPAD_LEFT in keyboardPressed) 1f else 0f)
+            val keyY = (if (KeyEvent.KEYCODE_S in keyboardPressed || KeyEvent.KEYCODE_DPAD_DOWN in keyboardPressed) 1f else 0f) -
+                (if (KeyEvent.KEYCODE_W in keyboardPressed || KeyEvent.KEYCODE_DPAD_UP in keyboardPressed) 1f else 0f)
             var keyMask = 0
             keyboardPressed.forEach { keyMask = keyMask or controllerMask(it) }
             val mask = active.fold(externalButtons or keyMask) { acc, value -> acc or (1 shl (value - 1)) }
