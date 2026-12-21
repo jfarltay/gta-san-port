@@ -267,8 +267,11 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     # Explicitly exclude the desktop D3D9 native codec. It is present in the
     # RenderWare glob but requires D3D9-only ABI types unavailable on Android.
     # Android's GLES2 MBR implementation is supplied by the upstream renderer slice.
-    list(REMOVE_ITEM GTASAN_RENDERWARE_CORE_SOURCES
-        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c")
+    # Exclude the desktop D3D9 native codec from every RenderWare source
+    # inventory. It includes d3d9device.h/d3d9raster.h and cannot compile for
+    # Android; the GLES2 MBR implementation is built from port/linux/renderer.
+    list(FILTER GTASAN_RENDERWARE_CORE_SOURCES
+        EXCLUDE REGEX "/src/RenderWare/world/pipe/p2/mbr/native\\.c$")
     if("${GTASAN_SA_MODERN_ROOT}/src/RenderWare/world/pipe/p2/mbr/native.c" IN_LIST GTASAN_RENDERWARE_CORE_SOURCES)
         message(FATAL_ERROR "Android source filter failed: desktop D3D9 native.c is still selected")
     endif()
