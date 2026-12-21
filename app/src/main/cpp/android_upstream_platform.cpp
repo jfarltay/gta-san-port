@@ -10,11 +10,88 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 #include <string>
 
 int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
 uint32 gGameState = 0;
+CGamma gamma;
+
+extern void PortRendererSetGammaRamp(const unsigned short* red,
+                                     const unsigned short* green,
+                                     const unsigned short* blue);
+extern "C" char** arrayOfVideomode = nullptr;
+static RwInt32 androidVideoModeSubsystem = -1;
+
+void CGamma::init() {
+    m_field0 = 1;
+    m_field4 = 0.5f;
+    m_field8 = -1000.0f;
+    m_fieldc = 1000.0f;
+}
+void CGamma::setGamma(float value, bool apply) {
+    value *= 0.7f;
+    m_fieldc = value;
+    if (value == m_field8 && !apply) return;
+    m_field8 = value;
+    unsigned short red[256], green[256], blue[256];
+    const float exponent = 1.2f - value;
+    for (int i = 0; i < 256; ++i) {
+        const float normalized = (i + 1) / 256.0f;
+        const unsigned short channel = static_cast<unsigned short>(
+            std::pow(normalized, exponent) * 65535.0f);
+        red[i] = green[i] = blue[i] = channel;
+    }
+    PortRendererSetGammaRamp(red, green, blue);
+}
+
+extern "C" char** GetVideoModeStringArray_() {
+    const RwInt32 count = RwEngineGetNumVideoModes();
+    if (arrayOfVideomode) {
+        for (RwInt32 i = 0; i < count; ++i) std::free(arrayOfVideomode[i]);
+        std::free(arrayOfVideomode);
+        arrayOfVideomode = nullptr;
+    }
+    androidVideoModeSubsystem = RwEngineGetCurrentSubSystem();
+    arrayOfVideomode = static_cast<char**>(std::calloc(
+        static_cast<std::size_t>(count > 0 ? count : 1), sizeof(char*)));
+    if (!arrayOfVideomode) return nullptr;
+    for (RwInt32 i = 0; i < count; ++i) {
+        RwVideoMode mode{};
+        if (RwEngineGetVideoModeInfo(&mode, i) &&
+            mode.width >= 320 && mode.height >= 240) {
+            arrayOfVideomode[i] = static_cast<char*>(std::calloc(64, 1));
+            if (arrayOfVideomode[i])
+                std::snprintf(arrayOfVideomode[i], 64, "%lu X %lu X %lu",
+                    static_cast<unsigned long>(mode.width),
+                    static_cast<unsigned long>(mode.height),
+                    static_cast<unsigned long>(mode.depth));
+        }
+    }
+    return arrayOfVideomode;
+}
+
+extern "C" void CSettings__SetCurrentVideoMode(RwInt32 mode) {
+    if (mode < 0 || mode >= RwEngineGetNumVideoModes()) return;
+    if (!RwEngineSetVideoMode(mode)) return;
+    RwVideoMode info{};
+    if (RwEngineGetVideoModeInfo(&info, RwEngineGetCurrentVideoMode())) {
+        RwRect rect{0, 0, info.width, info.height};
+        RsEventHandler(rsCAMERASIZE, &rect);
+    }
+}
+int32 MenuGetNumDisplays() { return 1; }
+int32 MenuGetDisplayInUse() { return 0; }
+void MenuGetDisplayName(int32, char* name, int32 size) {
+    if (name && size > 0) std::snprintf(name, static_cast<std::size_t>(size), "Android Display");
+}
+void MenuSetDisplay(int32) {}
+extern "C" BOOL WINAPI ClientToScreen(HWND, LPPOINT) { return TRUE; }
+extern "C" BOOL WINAPI SetCursorPos(int x, int y) {
+    PortWindowWarpMouse(x, y);
+    return TRUE;
+}
 
 bool ReadRegistryNumber(const char* name, int32* value) {
     if (!name || !value) return false;
