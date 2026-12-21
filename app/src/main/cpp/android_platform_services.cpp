@@ -3,6 +3,7 @@
 #include <rwplcore.h>
 
 #include "Core/FileMgr.h"
+#include "game_data_mount.h"
 #include "RwStuff/MemoryMgr.h"
 #include "skeleton/platform.h"
 #include "skeleton/skeleton.h"
@@ -12,6 +13,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <time.h>
+#include <unistd.h>
+#include <string>
 
 namespace {
 constexpr const char* kTag = "GTASAN_Platform";
@@ -31,16 +34,30 @@ psGlobalType PsGlobal{};
 RwBool psInitialize() {
     std::memset(&PsGlobal, 0, sizeof(PsGlobal));
     RsGlobal.ps = &PsGlobal;
-    // Keep the upstream file manager's initialization order: it must be ready
-    // before CGame::Initialise reads DATA\\GTA.DAT and the other game assets.
+    // CFileMgr stores the process working directory as its game root. Point it
+    // at the validated Android game-data mount before initializing its paths.
+    const std::string root = gtasan::game_data_mount::root();
+    if (root.empty() || chdir(root.c_str()) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag,
+                            "Game data mount is missing or cannot become current directory");
+        return FALSE;
+    }
     CFileMgr::Initialise();
-    __android_log_print(ANDROID_LOG_INFO, kTag, "Android platform core initialized");
+    __android_log_print(ANDROID_LOG_INFO, kTag,
+                        "Android platform core initialized at %s", root.c_str());
     return TRUE;
 }
 
 RwBool psInstallFileSystem() {
-    // Android's app-scoped filesystem is mounted by game_data_mount before the
-    // game lifecycle starts. RenderWare's default file callbacks use CFileMgr.
+    // Re-assert the mounted root when RenderWare installs its file interface.
+    // CFileMgr's upstream fopen/chdir implementation resolves game-relative
+    // paths from this directory.
+    const std::string root = gtasan::game_data_mount::root();
+    if (root.empty() || chdir(root.c_str()) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag,
+                            "Unable to install Android game-data filesystem");
+        return FALSE;
+    }
     return TRUE;
 }
 
