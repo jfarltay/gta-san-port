@@ -283,8 +283,8 @@ jobs:
           # This upstream file is a C source file containing a small C++ allocator
           # adapter. Remove the adapter regardless of whitespace/line wrapping.
           source, class_count = re.subn(r"class\s+CMemoryMgr\s*\{.*?\};", "", source, flags=re.S)
-          source, alloc_count = re.subn(r"CMemoryMgr::Malloc\s*\\(\s*sizeofobject\s*,\s*0\s*\\)", "malloc(sizeofobject)", source)
-          source, free_count = re.subn(r"CMemoryMgr::Free\s*\\(\s*object\s*\\)", "free(object)", source)
+          source, alloc_count = re.subn(r"CMemoryMgr::Malloc\s*\(\s*sizeofobject\s*,\s*0\s*\)", "malloc(sizeofobject)", source)
+          source, free_count = re.subn(r"CMemoryMgr::Free\s*\(\s*object\s*\)", "free(object)", source)
           if alloc_count != 1 or free_count != 1:
               raise SystemExit(f"Unexpected JPEG allocator calls: malloc={alloc_count}, free={free_count}")
           if "CMemoryMgr" in source:
