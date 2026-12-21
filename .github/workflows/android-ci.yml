@@ -56,12 +56,12 @@ jobs:
           # assembly. Android targets ARM64, where a C cast provides the same
           # truncation-toward-zero behavior without architecture-specific asm.
           pngrwreal = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
-          pngrwreal_source = pngrwreal.read_text()
-          start = pngrwreal_source.index("static __inline int\\nint32fromfloat(float x)")
-          end_marker = "\\n#define int32fromreal(x)"
-          end = pngrwreal_source.index(end_marker, start)
-          replacement = "static inline int\\nint32fromfloat(float x)\\n{\\n   return (int)x;\\n}\\n"
-          pngrwreal.write_text(pngrwreal_source[:start] + replacement + pngrwreal_source[end:])
+          pngrwreal.write_text("""#ifndef PNGRWREAL_H
+          #define PNGRWREAL_H
+          static inline int int32fromfloat(float x) { return (int)x; }
+          #define int32fromreal(x) int32fromfloat((float)(x))
+          #endif
+          """)
           print("Patched libpng pngrwreal.h: replaced MSVC x87 asm with portable ARM64 C conversion")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
           script11_source = script11.read_text()
