@@ -90,6 +90,11 @@ int main(int argc, char** argv) {
     assert(!android_game_files::exists("../outside"));
     assert(!android_game_files::exists("/etc/passwd"));
     assert(!android_game_files::exists("data/../../etc/passwd"));
+    assert(android_game_files::open_read("data") == -1);
+    const auto outside = base.parent_path() / "outside-game-file";
+    std::ofstream(outside) << "outside";
+    std::filesystem::create_symlink(outside, base / "outside-link");
+    assert(!android_game_files::exists("outside-link"));
     const int fd = android_game_files::open_read("data/gta.dat");
     assert(fd >= 0);
     close(fd);
