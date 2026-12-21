@@ -1,6 +1,9 @@
+#include "precompiled.h"
 #include "platform.h"
 #include "skeleton/platform.h"
+#define gamma gta_android_gamma
 #include "win/osw.h"
+#undef gamma
 #include "android_platform_services.h"
 
 #include <chrono>
@@ -27,7 +30,9 @@ RwUInt32 psTimer() {
 void psWindowSetText(const RwChar* text) { PortWindowSetTitle(text ? text : "GTA: San Andreas"); }
 RwChar psPathGetSeparator() { return '/'; }
 void psCameraShowRaster(RwCamera*) { PortWindowSwap(true); }
-RwBool psCameraBeginUpdate(RwCamera* camera) { return camera ? RwCameraBeginUpdate(camera) : FALSE; }
+RwBool psCameraBeginUpdate(RwCamera* camera) {
+    return camera && RwCameraBeginUpdate(camera) != nullptr ? TRUE : FALSE;
+}
 RwBool psAlwaysOnTop(RwBool) { return FALSE; }
 void psMouseSetVisibility(RwBool) {}
 void psMouseSetPos(RwV2d*) {}
