@@ -309,7 +309,7 @@ jobs:
           path = Path("sa_modern/src/Game/jpeg/jpeg.h")
           source = path.read_text()
           include = '#include "jpeglib.h"'
-          wrapped = 'extern "C" {\\n#include "jpeglib.h"\\n}'
+          wrapped = 'extern "C" {\n#include "jpeglib.h"\n}'
           if source.count(include) == 1 and wrapped not in source:
               source = source.replace(include, wrapped)
               path.write_text(source)
