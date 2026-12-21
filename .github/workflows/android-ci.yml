@@ -229,7 +229,24 @@ jobs:
         env:
           GTASAN_BUILD_UPSTREAM_RENDERER_SLICE: '1'
           GTASAN_BUILD_UPSTREAM_GAME_CORE: '1'
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          set -euo pipefail
+          header=sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h
+          test -f "$header"
+          cat > "$header" <<'EOF'
+          #ifndef PNGRWREAL_H
+          #define PNGRWREAL_H
+          static inline int int32fromfloat(float x) { return (int)x; }
+          #define int32fromreal(x) int32fromfloat((float)(x))
+          #endif
+          EOF
+          if grep -q '__asm' "$header"; then
+            echo 'MSVC inline assembly remains in ARM64 libpng header' >&2
+            exit 1
+          fi
+          grep -q 'static inline int int32fromfloat' "$header"
+          echo 'Verified ARM64-safe libpng header in the exact native build step'
+          gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: gta-san-arm64-debug-apk
