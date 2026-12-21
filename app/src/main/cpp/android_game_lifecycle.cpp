@@ -7,14 +7,18 @@ namespace {
 std::mutex g_mutex;
 Hooks g_hooks{};
 bool g_hooks_installed = false;
+bool g_core_initialized = false;
+bool g_rw_engine_initialized = false;
+bool g_renderware_initialized = false;
+bool g_game_initialized = false;
 State g_state = State::kWaitingForPlatform;
 }
 
 bool install_hooks(const Hooks& hooks) {
-    if (!hooks.initialize_before_renderware || !hooks.attach_plugins ||
-        !hooks.initialize_renderware || !hooks.initialize_game ||
+    if (!hooks.initialize_before_renderware || !hooks.initialize_rw_engine ||
+        !hooks.attach_plugins || !hooks.initialize_renderware || !hooks.initialize_game ||
         !hooks.process_game || !hooks.render_scene ||
-        !hooks.shutdown_renderware || !hooks.final_shutdown) {
+        !hooks.shutdown_renderware || !hooks.shutdown_rw_engine || !hooks.final_shutdown) {
         return false;
     }
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -57,18 +61,22 @@ void frame() {
 void surface_lost() {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_state == State::kRunning) {
-        // Keep the game instance alive across a transient Android surface loss.
-        // The Android renderer must recreate its RenderWare device before frames resume.
+        // Keep core game data alive; only release the surface-bound RenderWare device.
+        if (g_renderware_initialized) g_hooks.shutdown_renderware();
+        g_renderware_initialized = false;
         g_state = State::kReady;
     }
 }
 
 void shutdown() {
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (g_state == State::kRunning || g_state == State::kFailed) {
-        g_hooks.shutdown_renderware();
-        g_hooks.final_shutdown();
-    }
+    if (g_renderware_initialized) g_hooks.shutdown_renderware();
+    g_renderware_initialized = false;
+    if (g_rw_engine_initialized) g_hooks.shutdown_rw_engine();
+    g_rw_engine_initialized = false;
+    if (g_game_initialized || g_core_initialized) g_hooks.final_shutdown();
+    g_game_initialized = false;
+    g_core_initialized = false;
     g_state = g_hooks_installed ? State::kReady : State::kStopped;
 }
 
