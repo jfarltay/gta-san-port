@@ -54,6 +54,11 @@ bool PortWindowIsHeadless() {
     return false;
 }
 
+// GLES2 is the only Android window backend; Vulkan/Metal window selection is ignored.
+void PortWindowUseVulkan(bool) {}
+void PortWindowUseMetal(bool) {}
+void* PortWindowMetalLayer() { return nullptr; }
+
 // The Android activity owns window lifetime and event delivery. These entry
 // points are intentionally inert: upstream must not create an SDL/desktop
 // window or poll a second event loop on Android.
