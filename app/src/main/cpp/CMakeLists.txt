@@ -311,8 +311,12 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12/png*.c")
     file(GLOB GTASAN_ZLIB_SOURCES
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3/*.c")
+    # Use the pinned prepared libjpeg tree. The raw vendor directory does
+    # not contain jconfig.h; the prepared tree contains the generated config
+    # and the Android-compatible memory backend required by this build.
+    set(GTASAN_JPEG_PREPARED_DIR "${GTASAN_PREPARED_DIR}/jpeg-6b")
     file(GLOB GTASAN_JPEG_SOURCES
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b/*.c")
+        "${GTASAN_JPEG_PREPARED_DIR}/*.c")
     if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_JPEG_SOURCES)
         message(FATAL_ERROR "Pinned libpng, zlib, or jpeg source inventory is empty")
     endif()
@@ -327,7 +331,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_include_directories(gtasan_upstream_image_code PRIVATE
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/jpeg-6b")
+        "${GTASAN_JPEG_PREPARED_DIR}")
     target_compile_definitions(gtasan_upstream_image_code PRIVATE
         PNG_USER_MEM_SUPPORTED PNG_NO_STDIO PNG_NO_PROGRESSIVE_READ PNG_NO_WRITE_tIME)
     target_compile_options(gtasan_upstream_image_code PRIVATE -w)
