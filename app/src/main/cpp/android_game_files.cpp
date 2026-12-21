@@ -3,9 +3,10 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cstdlib>
+#include <utility>
 #include <dirent.h>
 #include <fcntl.h>
-#include <limits>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -50,7 +51,7 @@ bool resolve(const std::string& relative_path, std::string* absolute_path) {
 bool exists(const std::string& relative_path) {
     std::string path;
     struct stat info{};
-    return resolve(relative_path, &path) && stat(path.c_str(), &info) == 0;
+    return resolve(relative_path, &path) && stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
 }
 
 std::int64_t size(const std::string& relative_path) {
@@ -64,6 +65,8 @@ std::int64_t size(const std::string& relative_path) {
 int open_read(const std::string& relative_path) {
     std::string path;
     if (!resolve(relative_path, &path)) return -1;
+    struct stat info{};
+    if (stat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) return -1;
     return open(path.c_str(), O_RDONLY | O_CLOEXEC);
 }
 
