@@ -50,7 +50,8 @@ class GameRenderActivity : Activity(), SensorEventListener {
             if (::status.isInitialized) {
                 val nativeStatus = runCatching { NativeEngine.getStatus() }
                     .getOrElse { "Native status unavailable: ${it.message}" }
-                status.text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED\n$nativeStatus"
+                val dataStatus = runCatching { NativeEngine.getGameDataStatus() }.getOrElse { "game-data status unavailable" }
+                status.text = "ANDROID HOST • GTA RUNTIME NOT LINKED\n$nativeStatus\nGame data: $dataStatus"
             }
             statusHandler.postDelayed(this, 500L)
         }
@@ -182,7 +183,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         }
         frame.addView(keyboardToggle, FrameLayout.LayoutParams(dp(54), dp(48), Gravity.RIGHT or Gravity.BOTTOM))
         status = TextView(this).apply {
-            text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
+            text = "ANDROID HOST • GTA RUNTIME NOT LINKED"
             textSize = 11f
             maxLines = 4
             setLineSpacing(2f, 1.05f)
@@ -249,8 +250,11 @@ class GameRenderActivity : Activity(), SensorEventListener {
                 val value = event.getAxisValue(axis)
                 return if (kotlin.math.abs(value) < 0.16f) 0f else value
             }
+            val leftX = axis(MotionEvent.AXIS_X)
+            val leftY = axis(MotionEvent.AXIS_Y)
             val rightX = axis(MotionEvent.AXIS_Z).takeIf { it != 0f } ?: axis(MotionEvent.AXIS_RX)
             val rightY = axis(MotionEvent.AXIS_RZ).takeIf { it != 0f } ?: axis(MotionEvent.AXIS_RY)
+            NativeEngine.setGamepadMove(leftX, leftY)
             NativeEngine.setMotionInput(rightX, rightY)
             return true
         }
@@ -287,6 +291,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         controls.resetControls()
         hardwareButtons = 0
         NativeEngine.setMotionInput(0f, 0f)
+        NativeEngine.setGamepadMove(0f, 0f)
         NativeEngine.setVirtualInput(0f, 0f, 0)
         NativeEngine.onAppPause()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
