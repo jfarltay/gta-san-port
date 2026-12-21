@@ -40,12 +40,29 @@ bool start(int width, int height) {
         width <= 0 || height <= 0) return false;
 
     g_state = State::kInitializing;
-    if (!g_hooks.initialize_before_renderware() ||
-        !g_hooks.attach_plugins() ||
-        !g_hooks.initialize_renderware(width, height) ||
-        !g_hooks.initialize_game("DATA\\\\GTA.DAT")) {
-        g_state = State::kFailed;
-        return false;
+    if (!g_core_initialized) {
+        if (!g_hooks.initialize_before_renderware() ||
+            !g_hooks.initialize_rw_engine() ||
+            !g_hooks.attach_plugins()) {
+            g_state = State::kFailed;
+            return false;
+        }
+        g_core_initialized = true;
+        g_rw_engine_initialized = true;
+    }
+    if (!g_renderware_initialized) {
+        if (!g_hooks.initialize_renderware(width, height)) {
+            g_state = State::kFailed;
+            return false;
+        }
+        g_renderware_initialized = true;
+    }
+    if (!g_game_initialized) {
+        if (!g_hooks.initialize_game("DATA\\GTA.DAT")) {
+            g_state = State::kFailed;
+            return false;
+        }
+        g_game_initialized = true;
     }
     g_state = State::kRunning;
     return true;
