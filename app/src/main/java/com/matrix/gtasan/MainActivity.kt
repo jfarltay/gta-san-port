@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.widget.*
 import android.widget.FrameLayout
 import android.content.SharedPreferences
+import android.media.AudioManager
 import android.animation.ObjectAnimator
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
@@ -25,6 +26,8 @@ class MainActivity : Activity() {
     private lateinit var folderImportButton: Button
     private lateinit var zipImportButton: Button
     private var importInProgress = false
+    private lateinit var uiFeedback: UiFeedback
+    private lateinit var audioManager: AudioManager
     private fun tr(key: String): String {
         val all = mapOf(
             "ar" to mapOf("title" to "GTA SAN", "subtitle" to "نسخة أندرويد • الرسومات والأداء", "language" to "اللغة", "presets" to "إعدادات الرسومات", "choose" to "اختر جودة الرسومات", "resolution" to "دقة العرض", "output" to "دقة الشاشة", "scale" to "مقياس التصيير", "fps" to "معدل الإطارات والسلاسة", "cap" to "حد معدل الإطارات", "advanced" to "إعدادات الرسومات المتقدمة", "game" to "ملفات اللعبة", "folder" to "استيراد مجلد", "zip" to "استيراد ZIP", "play" to "ابدأ اللعبة • المحرك قيد الدمج", "about" to "المحرك غير مدمج بعد"),
@@ -75,8 +78,8 @@ class MainActivity : Activity() {
             if (child is android.view.ViewGroup) animateEntrance(child)
             if (child is Button) child.setOnTouchListener { view, event ->
                 when (event.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.96f).scaleY(0.94f).setDuration(90).start()
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> view.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator(2.2f)).start()
+                    android.view.MotionEvent.ACTION_DOWN -> { uiFeedback.playClick(); view.animate().scaleX(0.94f).scaleY(0.92f).translationZ(dp(3).toFloat()).setDuration(75).setInterpolator(AccelerateDecelerateInterpolator()).start() }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> view.animate().scaleX(1f).scaleY(1f).translationZ(0f).setDuration(280).setInterpolator(OvershootInterpolator(1.7f)).start()
                 }
                 false
             }
@@ -120,6 +123,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); immersive()
         prefs = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
+        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        uiFeedback = UiFeedback(this).also { it.configure(prefs.getBoolean("ui_sounds", true), prefs.getInt("ui_sound_level", 65), prefs.getString("audio_mode", "Medium") ?: "Medium") }
         language = prefs.getString("language", "en") ?: "en"
         val stage = FrameLayout(this)
         val backdrop = ImageView(this).apply { setImageResource(R.drawable.gta_san_clean_bg); scaleType = ImageView.ScaleType.CENTER_CROP; contentDescription = "Los Santos animated launcher backdrop" }
@@ -172,6 +177,45 @@ class MainActivity : Activity() {
         addSpinner(detailCard, "Texture quality", listOf("Low", "Medium", "High", "Ultra"), prefs.getString("textures", "Medium") ?: "Medium") { save("textures", it) }
         addSpinner(detailCard, "View distance", listOf("Short", "Low", "Medium", "High", "Ultra"), prefs.getString("distance", "Medium") ?: "Medium") { save("distance", it) }
         addSpinner(detailCard, "Anti-aliasing", listOf("Off", "FXAA", "2×", "4×", "8×"), prefs.getString("aa", "Off") ?: "Off") { save("aa", it) }
+        gap(content)
+        // Audio and tactile-feel controls are part of the Android host UI, not a claim of system-wide DSP.
+        val audioCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }
+        content.addView(audioCard)
+        audioCard.addView(label(if (language == "ar") "الصوت واستجابة الواجهة" else "AUDIO & TOUCH FEEDBACK", 17f, Color.rgb(240, 185, 72), true))
+        addToggle(audioCard, if (language == "ar") "مؤثرات ضغط الأزرار" else "Button and menu sound effects", "ui_sounds", true).setOnCheckedChangeListener { _, enabled ->
+            save("ui_sounds", enabled)
+            uiFeedback.configure(enabled, prefs.getInt("ui_sound_level", 65), prefs.getString("audio_mode", "Medium") ?: "Medium")
+            if (enabled) uiFeedback.playConfirm()
+        }
+        addSpinner(audioCard, if (language == "ar") "نمط المؤثرات الصوتية" else "Sound feedback profile",
+            listOf("Normal", "Medium", "Ultra"), prefs.getString("audio_mode", "Medium") ?: "Medium") {
+            save("audio_mode", it)
+            uiFeedback.configure(prefs.getBoolean("ui_sounds", true), prefs.getInt("ui_sound_level", 65), it)
+            uiFeedback.playConfirm()
+        }
+        audioCard.addView(label(if (language == "ar") "مستوى صوت الوسائط في الجهاز" else "Device media volume", 13f, Color.LTGRAY, true))
+        val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val volumeBar = SeekBar(this).apply {
+            max = maxVolume
+            progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVolume)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (fromUser) audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) { uiFeedback.playConfirm() }
+            })
+        }
+        audioCard.addView(volumeBar, LinearLayout.LayoutParams(-1, dp(44)))
+        val volumeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val down = Button(this).apply { text = if (language == "ar") "خفض الصوت −" else "VOLUME −"; isAllCaps = false
+            setOnClickListener { audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0); volumeBar.progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC); uiFeedback.playClick() } }
+        val up = Button(this).apply { text = if (language == "ar") "رفع الصوت +" else "VOLUME +"; isAllCaps = false
+            setOnClickListener { audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0); volumeBar.progress = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC); uiFeedback.playClick() } }
+        volumeRow.addView(down, LinearLayout.LayoutParams(0, dp(48), 1f))
+        volumeRow.addView(up, LinearLayout.LayoutParams(0, dp(48), 1f))
+        audioCard.addView(volumeRow)
+        audioCard.addView(label(if (language == "ar") "ملاحظة: مستوى الوسائط يتبع حد الجهاز؛ أنماط الصوت تضبط مؤثرات الواجهة حالياً." else "Note: media volume follows Android's device limit; profiles currently tune app UI feedback.", 11f, Color.GRAY))
         gap(content)
         val importCard = vertical().apply { background = panel(); setPadding(dp(14), dp(12), dp(14), dp(12)) }; content.addView(importCard)
         importCard.addView(label(tr("game"), 17f, Color.rgb(240, 185, 72), true))
@@ -246,6 +290,7 @@ class MainActivity : Activity() {
         menuButton(tr("play"), importCard, Color.rgb(40, 255, 90), "▶")
         menuButton(tr("presets"), profileCard, Color.rgb(0, 210, 255), "◈")
         menuButton(tr("fps"), performanceCard, Color.rgb(255, 190, 40), "⚡")
+        menuButton(if (language == "ar") "الصوت واللمس" else "AUDIO & TOUCH", audioCard, Color.rgb(255, 90, 120), "♫")
         menuButton(tr("advanced"), detailCard, Color.rgb(210, 40, 255), "⚙")
         menuButton(tr("language"), langSpinner, Color.rgb(0, 220, 190), "文")
         content.addView(menuPanel, 2)
@@ -286,5 +331,6 @@ class MainActivity : Activity() {
             }
         }.start()
     }
+    override fun onDestroy() { uiFeedback.release(); super.onDestroy() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) immersive() }
 }
