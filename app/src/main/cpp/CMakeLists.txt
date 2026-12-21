@@ -266,6 +266,10 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     # upstream libpng and zlib sources for Android instead of leaving their
     # symbols unresolved at the final shared-library link.
     set(GTASAN_PREPARED_DIR "${GTASAN_SA_MODERN_ROOT}/thirdparty/prepared")
+    # sa_modern bundles an MSVC-only x87 implementation of this conversion.
+    # Replace it during CMake configure so Android Clang never parses inline asm.
+    file(WRITE "${GTASAN_PREPARED_DIR}/libpng-1.0.12/pngrwreal.h"
+        "#ifndef PNGRWREAL_H\\n#define PNGRWREAL_H\\nstatic inline int int32fromfloat(float x) { return (int)x; }\\n#define int32fromreal(x) int32fromfloat((float)(x))\\n#endif\\n")
     # Re-apply the ARM64-safe RenderWare libpng conversion at CMake configure
     # time, after source staging, so the compiler never sees MSVC x87 assembly.
     file(WRITE "${GTASAN_PREPARED_DIR}/libpng-1.0.12/pngrwreal.h"
