@@ -271,28 +271,30 @@ jobs:
               raise SystemExit("Android Win32 compatibility patch verification failed")
           print("Patched Android bionic compatibility: removed pthread_cancel and bypassed fopencookie")
           PY
-      - name: Make JPEG memory shim portable C with correct C ABI
+      - name: Normalize JPEG memory shim to portable C allocator
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
           source = path.read_text()
-          source = source.replace(
-              "class CMemoryMgr { public: static void * Malloc(size_t size, unsigned int hint); static void Free(void *ptr); };",
-              ""
-          )
-          source = source.replace("CMemoryMgr::Malloc(sizeofobject, 0)", "malloc(sizeofobject)")
-          source = source.replace("CMemoryMgr::Free(object)", "free(object)")
+          # This upstream file is a C source file containing a small C++ allocator
+          # adapter. Remove the adapter regardless of whitespace/line wrapping.
+          source, class_count = re.subn(r"class\\s+CMemoryMgr\\s*\\{.*?\\};", "", source, flags=re.S)
+          source, alloc_count = re.subn(r"CMemoryMgr::Malloc\\s*\\(\\s*sizeofobject\\s*,\\s*0\\s*\\)", "malloc(sizeofobject)", source)
+          source, free_count = re.subn(r"CMemoryMgr::Free\\s*\\(\\s*object\\s*\\)", "free(object)", source)
+          if alloc_count != 1 or free_count != 1:
+              raise SystemExit(f"Unexpected JPEG allocator calls: malloc={alloc_count}, free={free_count}")
+          if "CMemoryMgr" in source:
+              raise SystemExit("JPEG shim still contains CMemoryMgr references")
           if "#include <stdlib.h>" not in source:
-              source = source.replace('#define JPEG_INTERNALS', '#include <stdlib.h>\n#define JPEG_INTERNALS', 1)
-          if "CMemoryMgr::" in source or "class CMemoryMgr" in source:
-              raise SystemExit("JPEG shim still contains C++ allocator references")
+              source = "#include <stdlib.h>\\n" + source
           if source.count("jpeg_get_small") != 1 or source.count("jpeg_mem_init") != 1:
               raise SystemExit("Unexpected JPEG memory shim function inventory")
           path.write_text(source)
-          print("Verified JPEG memory shim is portable C and exports the standard libjpeg symbols")
+          print(f"Normalized JPEG C shim (removed {class_count} allocator class; malloc/free calls verified)")
           PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
