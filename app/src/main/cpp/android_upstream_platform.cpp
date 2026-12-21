@@ -21,6 +21,19 @@ bool ReadRegistryNumber(const char* name, int32* value) {
 }
 long WriteRegistryString(const char*, const char*) { return 0; }
 
+RwMemoryFunctions androidMemoryFunctions = {
+    CMemoryMgr::Malloc, CMemoryMgr::Free, CMemoryMgr::Realloc, CMemoryMgr::Calloc
+};
+RwMemoryFunctions* psGetMemoryFunctions() { return &androidMemoryFunctions; }
+RwBool psInitialize() { return TRUE; }
+RwImage* psGrabScreen(RwCamera*) { return nullptr; }
+void psErrorMessage(const RwChar* message) {
+    std::fprintf(stderr, "GTA error: %s\\n", message ? message : "(no message)");
+}
+void psWarningMessage(const RwChar* message) {
+    std::fprintf(stderr, "GTA warning: %s\\n", message ? message : "(no message)");
+}
+
 RwUInt32 psTimer() {
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
