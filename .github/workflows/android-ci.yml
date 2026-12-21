@@ -283,8 +283,8 @@ jobs:
           if 'extern "C" {' not in source:
               if source.count(marker) != 1:
                   raise SystemExit("Expected one JPEG memory shim function block")
-              source = source.replace(marker, 'extern "C" {\\n\\n' + marker, 1)
-              source = source.rstrip() + "\\n\\n} // extern \\\"C\\\"\\n"
+              source = source.replace(marker, 'extern "C" {' + chr(10) * 2 + marker, 1)
+              source = source.rstrip() + chr(10) * 2 + '} // extern "C"' + chr(10)
               path.write_text(source)
           check = path.read_text()
           if check.count('extern "C" {') != 1 or not check.rstrip().endswith('} // extern "C"'):
