@@ -246,6 +246,20 @@ jobs:
           fi
           grep -q 'static inline int int32fromfloat' "$header"
           echo 'Verified ARM64-safe libpng header in the exact native build step'
+          # Configure CMake first, then re-apply the header after configuration.
+          # This protects against source staging/configure steps restoring upstream
+          # MSVC assembly between the earlier compatibility checks and compilation.
+          gradle --no-daemon ':app:configureCMakeDebug[arm64-v8a]'
+          cat > "$header" <<'EOF'
+          #ifndef PNGRWREAL_H
+          #define PNGRWREAL_H
+          static inline int int32fromfloat(float x) { return (int)x; }
+          #define int32fromreal(x) int32fromfloat((float)(x))
+          #endif
+          EOF
+          ! grep -q '__asm' "$header"
+          grep -q 'static inline int int32fromfloat' "$header"
+          echo 'Re-applied ARM64 libpng header after CMake configuration'
           gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
