@@ -52,6 +52,27 @@ jobs:
               seek_source = seek_source.replace(anchor, anchor + include + "\n")
               seek.write_text(seek_source)
           print("Patched TaskSeekEntity.h: include TaskBasic declarations used by template bodies")
+          # RenderWare's bundled libpng contains MSVC-only inline x87 assembly.
+          # Android/ARM64 has no x87; preserve its documented truncation-to-int
+          # behavior with a portable cast and keep the original implementation
+          # unchanged for non-Android builds.
+          png_real = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
+          png_real_source = png_real.read_text()
+          start_marker = "#pragma function(pow)"
+          end_marker = "#define int32fromreal(x)"
+          if start_marker not in png_real_source or end_marker not in png_real_source:
+              raise SystemExit("Expected libpng RenderWare real-conversion block was not found")
+          if "#if defined(__ANDROID__)" not in png_real_source:
+              png_real_source = png_real_source.replace(
+                  start_marker,
+                  "#if defined(__ANDROID__)\\n"
+                  "static inline int int32fromfloat(float x) { return (int)x; }\\n"
+                  "#else\\n" + start_marker,
+                  1)
+              png_real_source = png_real_source.replace(
+                  end_marker, "#endif\\n\\n" + end_marker, 1)
+              png_real.write_text(png_real_source)
+          print("Patched libpng pngrwreal.h: Android uses portable ARM64 float-to-int conversion")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
           script11_source = script11.read_text()
           task_car_include = '#include "../Task/TaskCar.h"'
