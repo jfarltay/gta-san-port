@@ -13,6 +13,7 @@ import android.view.KeyEvent
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
+import android.view.Gravity
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -27,6 +28,16 @@ class GameRenderActivity : Activity(), SensorEventListener {
     private var gyroEnabled = true
     private var gyroSensitivity = 1.0f
     private var hardwareButtons = 0
+    private var stickScale = 1.0f
+    private var buttonScale = 1.0f
+    private var controlOpacity = 65
+    private var controlsVisible = true
+    private var jumpX = 91
+    private var jumpY = 78
+    private var actionX = 75
+    private var actionY = 83
+    private var runX = 92
+    private var runY = 50
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
     private lateinit var controls: VirtualControlsView
@@ -59,6 +70,16 @@ class GameRenderActivity : Activity(), SensorEventListener {
         val controlPrefs = getSharedPreferences("gtasan_controls", MODE_PRIVATE)
         gyroEnabled = controlPrefs.getBoolean("gyro_enabled", true)
         gyroSensitivity = controlPrefs.getInt("gyro_sensitivity", 100).coerceIn(10, 300) / 100f
+        stickScale = controlPrefs.getInt("stick_size", 100).coerceIn(70, 150) / 100f
+        buttonScale = controlPrefs.getInt("button_size", 100).coerceIn(60, 180) / 100f
+        controlOpacity = controlPrefs.getInt("control_opacity", 65).coerceIn(20, 100)
+        controlsVisible = controlPrefs.getBoolean("controls_visible", true)
+        jumpX = controlPrefs.getInt("jump_x", 91).coerceIn(5, 95)
+        jumpY = controlPrefs.getInt("jump_y", 78).coerceIn(5, 95)
+        actionX = controlPrefs.getInt("action_x", 75).coerceIn(5, 95)
+        actionY = controlPrefs.getInt("action_y", 83).coerceIn(5, 95)
+        runX = controlPrefs.getInt("run_x", 92).coerceIn(5, 95)
+        runY = controlPrefs.getInt("run_y", 50).coerceIn(5, 95)
         NativeEngine.mountGameData(java.io.File(filesDir, "game-data").absolutePath)
         val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
@@ -85,6 +106,54 @@ class GameRenderActivity : Activity(), SensorEventListener {
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         controls = VirtualControlsView(this)
         frame.addView(controls, FrameLayout.LayoutParams(-1, -1))
+        val keyboardPanel = android.widget.HorizontalScrollView(this).apply {
+            visibility = View.GONE
+            isHorizontalScrollBarEnabled = false
+            setBackgroundColor(0xCC090912.toInt())
+        }
+        val keyboardRow = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            setPadding(6, 4, 6, 4)
+        }
+        val keyCodes = listOf(
+            "ESC" to KeyEvent.KEYCODE_ESCAPE, "TAB" to KeyEvent.KEYCODE_TAB,
+            "Q" to KeyEvent.KEYCODE_Q, "W" to KeyEvent.KEYCODE_W,
+            "E" to KeyEvent.KEYCODE_E, "R" to KeyEvent.KEYCODE_R,
+            "A" to KeyEvent.KEYCODE_A, "S" to KeyEvent.KEYCODE_S,
+            "D" to KeyEvent.KEYCODE_D, "F" to KeyEvent.KEYCODE_F,
+            "SPACE" to KeyEvent.KEYCODE_SPACE, "SHIFT" to KeyEvent.KEYCODE_SHIFT_LEFT,
+            "CTRL" to KeyEvent.KEYCODE_CTRL_LEFT, "ENTER" to KeyEvent.KEYCODE_ENTER
+        )
+        keyCodes.forEach { (caption, code) ->
+            val key = android.widget.Button(this).apply {
+                text = caption
+                textSize = 10f
+                isAllCaps = false
+                setPadding(5, 0, 5, 0)
+                setOnTouchListener { _, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> controls.setKeyboardKey(code, true)
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> controls.setKeyboardKey(code, false)
+                    }
+                    true
+                }
+            }
+            keyboardRow.addView(key, android.widget.LinearLayout.LayoutParams(dp(58), dp(48)).apply { rightMargin = dp(4) })
+        }
+        keyboardPanel.addView(keyboardRow)
+        frame.addView(keyboardPanel, FrameLayout.LayoutParams(-1, dp(56), Gravity.BOTTOM))
+        val keyboardToggle = TextView(this).apply {
+            text = "⌨"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(0xAA17101F.toInt())
+            setOnClickListener {
+                keyboardPanel.visibility = if (keyboardPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                text = if (keyboardPanel.visibility == View.VISIBLE) "✕" else "⌨"
+            }
+        }
+        frame.addView(keyboardToggle, FrameLayout.LayoutParams(dp(54), dp(48), Gravity.RIGHT or Gravity.BOTTOM))
         status = TextView(this).apply {
             text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
             textSize = 11f
@@ -117,16 +186,28 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun controllerMask(keyCode: Int): Int = when (keyCode) {
         KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> 1 shl 0
-        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X -> 1 shl 1
-        KeyEvent.KEYCODE_BUTTON_Y -> 1 shl 2
+        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_E -> 1 shl 1
+        KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_F -> 1 shl 2
         KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_SHIFT_LEFT -> 1 shl 3
         KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_CTRL_LEFT -> 1 shl 4
         KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_ENTER -> 1 shl 5
-        KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BACK -> 1 shl 6
-        KeyEvent.KEYCODE_BUTTON_THUMBL -> 1 shl 7
-        KeyEvent.KEYCODE_BUTTON_THUMBR -> 1 shl 8
+        KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_ESCAPE -> 1 shl 6
+        KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_Q -> 1 shl 7
+        KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_R -> 1 shl 8
+        KeyEvent.KEYCODE_TAB -> 1 shl 9
+        KeyEvent.KEYCODE_1 -> 1 shl 10
+        KeyEvent.KEYCODE_2 -> 1 shl 11
+        KeyEvent.KEYCODE_3 -> 1 shl 12
+        KeyEvent.KEYCODE_4 -> 1 shl 13
+        KeyEvent.KEYCODE_5 -> 1 shl 14
+        KeyEvent.KEYCODE_6 -> 1 shl 15
+        KeyEvent.KEYCODE_7 -> 1 shl 16
+        KeyEvent.KEYCODE_8 -> 1 shl 17
+        KeyEvent.KEYCODE_9 -> 1 shl 18
         else -> 0
     }
 
@@ -147,6 +228,16 @@ class GameRenderActivity : Activity(), SensorEventListener {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::controls.isInitialized) {
+            val directional = event.keyCode == KeyEvent.KEYCODE_W ||
+                event.keyCode == KeyEvent.KEYCODE_A ||
+                event.keyCode == KeyEvent.KEYCODE_S ||
+                event.keyCode == KeyEvent.KEYCODE_D
+            if (directional) {
+                controls.setKeyboardKey(event.keyCode, event.action != KeyEvent.ACTION_UP)
+                return true
+            }
+        }
         val bit = controllerMask(event.keyCode)
         if (bit != 0) {
             if (event.action == KeyEvent.ACTION_DOWN) hardwareButtons = hardwareButtons or bit
@@ -187,33 +278,44 @@ class GameRenderActivity : Activity(), SensorEventListener {
         private val pressedPointers = mutableMapOf<Int, Int>()
         private val active = mutableSetOf<Int>()
         private var externalButtons = 0
+        private val keyboardPressed = mutableSetOf<Int>()
+        private var touchX = 0f
+        private var touchY = 0f
         fun setHardwareButtons(mask: Int) { externalButtons = mask; sendInput(); invalidate() }
+        fun setKeyboardKey(code: Int, down: Boolean) {
+            if (down) keyboardPressed.add(code) else keyboardPressed.remove(code)
+            sendInput()
+        }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            radius = (width.coerceAtMost(height) * 0.105f).coerceAtLeast(48f)
+            if (!controlsVisible) return
+            radius = (width.coerceAtMost(height) * 0.105f).coerceAtLeast(48f) * stickScale
             baseX = radius * 1.55f
             baseY = height - radius * 1.55f
             paint.style = Paint.Style.FILL
-            paint.color = 0x553FFFFFF.toInt()
+            val alpha = (controlOpacity * 2.55f).toInt().coerceIn(0,255)
+            paint.color = (alpha / 2 shl 24) or 0x003FFFFFF
             canvas.drawCircle(baseX, baseY, radius, paint)
-            paint.color = 0x99FFFFFF.toInt()
+            paint.color = (alpha shl 24) or 0x00FFFFFF
             canvas.drawCircle(baseX + dx, baseY + dy, radius * 0.42f, paint)
-            drawButton(canvas, width - radius * 1.5f, height - radius * 1.55f, "JUMP", 1)
-            drawButton(canvas, width - radius * 2.9f, height - radius * 1.2f, "ACTION", 2)
-            drawButton(canvas, width - radius * 1.25f, height - radius * 3.0f, "RUN", 3)
+            drawButton(canvas, width * jumpX / 100f, height * jumpY / 100f, "JUMP", 1)
+            drawButton(canvas, width * actionX / 100f, height * actionY / 100f, "ACTION", 2)
+            drawButton(canvas, width * runX / 100f, height * runY / 100f, "RUN", 3)
         }
 
         private fun drawButton(canvas: Canvas, x: Float, y: Float, label: String, id: Int) {
-            paint.color = if (id in active) 0xCCF4A340.toInt() else 0x668FFFFFF.toInt()
-            canvas.drawCircle(x, y, radius * 0.52f, paint)
+            val alpha = (controlOpacity * 2.55f).toInt().coerceIn(0,255)
+            paint.color = if (id in active) (alpha shl 24) or 0x00F4A340 else ((alpha * 0.68f).toInt() shl 24) or 0x00FFFFFF
+            canvas.drawCircle(x, y, radius * 0.52f * buttonScale, paint)
             paint.color = Color.WHITE
             paint.textAlign = Paint.Align.CENTER
-            paint.textSize = radius * 0.19f
+            paint.textSize = radius * 0.19f * buttonScale
             canvas.drawText(label, x, y + paint.textSize * 0.35f, paint)
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (!controlsVisible) return false
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val index = event.actionIndex
@@ -304,17 +406,28 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
         private fun sendInput(xAxis: Float = if (radius > 0f) dx / (radius * 0.58f) else 0f,
                               yAxis: Float = if (radius > 0f) dy / (radius * 0.58f) else 0f) {
-            val mask = active.fold(externalButtons) { acc, value -> acc or (1 shl (value - 1)) }
-            NativeEngine.setVirtualInput(xAxis, yAxis, mask)
+            touchX = xAxis
+            touchY = yAxis
+            val keyX = (if (KeyEvent.KEYCODE_D in keyboardPressed) 1f else 0f) -
+                (if (KeyEvent.KEYCODE_A in keyboardPressed) 1f else 0f)
+            val keyY = (if (KeyEvent.KEYCODE_S in keyboardPressed) 1f else 0f) -
+                (if (KeyEvent.KEYCODE_W in keyboardPressed) 1f else 0f)
+            var keyMask = 0
+            keyboardPressed.forEach { keyMask = keyMask or controllerMask(it) }
+            val mask = active.fold(externalButtons or keyMask) { acc, value -> acc or (1 shl (value - 1)) }
+            NativeEngine.setVirtualInput(if (keyX != 0f) keyX else touchX,
+                if (keyY != 0f) keyY else touchY, mask)
         }
 
         private fun buttonAt(x: Float, y: Float): Int {
             val buttons = listOf(
-                Triple(width - radius * 1.5f, height - radius * 1.55f, 1),
-                Triple(width - radius * 2.9f, height - radius * 1.2f, 2),
-                Triple(width - radius * 1.25f, height - radius * 3.0f, 3)
+                Triple(width * jumpX / 100f, height * jumpY / 100f, 1),
+                Triple(width * actionX / 100f, height * actionY / 100f, 2),
+                Triple(width * runX / 100f, height * runY / 100f, 3)
             )
-            return buttons.firstOrNull { hypot(x - it.first, y - it.second) < radius * 0.65f }?.third ?: 0
+            return buttons.firstOrNull {
+                hypot(x - it.first, y - it.second) < radius * 0.65f * buttonScale
+            }?.third ?: 0
         }
     }
 }
