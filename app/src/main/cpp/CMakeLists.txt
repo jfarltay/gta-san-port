@@ -5,6 +5,7 @@ add_library(
     gtasan_native
     SHARED
     native_bridge.cpp
+    android_platform_services.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -22,7 +23,8 @@ find_library(android-lib android REQUIRED)
 find_library(log-lib log REQUIRED)
 find_library(egl-lib EGL REQUIRED)
 find_library(gles-lib GLESv2 REQUIRED)
-target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib})
+find_library(aaudio-lib aaudio REQUIRED)
+target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib} ${aaudio-lib})
 target_compile_options(
     gtasan_native
     PRIVATE
