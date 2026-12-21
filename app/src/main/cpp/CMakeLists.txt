@@ -338,16 +338,24 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     # references SDL/window and PC RenderWare pipeline entry points; linking it
     # now would create an APK with unresolved platform dependencies. The next
     # porting stage must replace those APIs with Android EGL/ANativeWindow glue.
-    add_library(gtasan_upstream_engine STATIC
-        $<TARGET_OBJECTS:gtasan_upstream_game_core>
-        $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
-        $<TARGET_OBJECTS:gtasan_upstream_image_code>
-        $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
-        $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
-        $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
-    set_target_properties(gtasan_upstream_engine PROPERTIES
-        POSITION_INDEPENDENT_CODE ON)
+    # Compile every audited upstream object for Android validation, but keep
+    # the PC renderer objects out of libgtasan_native.so until Android platform
+    # replacements exist. A custom target creates no linkable archive, avoiding
+    # accidental extraction of SDL/window and PC pipeline references.
+    add_custom_target(gtasan_upstream_engine)
+    add_dependencies(gtasan_upstream_engine
+        gtasan_upstream_game_core
+        gtasan_upstream_renderware_core
+        gtasan_upstream_image_code
+        gtasan_upstream_es2_renderer
+        gtasan_upstream_rq_dispatch
+        gtasan_upstream_rq_gles2_table)
     add_dependencies(gtasan_native gtasan_upstream_engine)
+    get_target_property(GTASAN_NATIVE_LINK_LIBRARIES gtasan_native LINK_LIBRARIES)
+    if(GTASAN_NATIVE_LINK_LIBRARIES)
+        list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX "gtasan_upstream_engine")
+        set_property(TARGET gtasan_native PROPERTY LINK_LIBRARIES "${GTASAN_NATIVE_LINK_LIBRARIES}")
+    endif()
     target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
-    message(STATUS "GTA SAN: compiling pinned upstream Game, RenderWare, image and GLES2 archive; Android platform link is deferred")
+    message(STATUS "GTA SAN: compiling pinned upstream Game, RenderWare, image and GLES2 objects; final Android platform link remains deferred")
 endif()
