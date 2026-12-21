@@ -2,19 +2,15 @@
 
 namespace gtasan::android_game_lifecycle {
 
-// These callbacks mirror sa_modern's lifecycle boundaries. Android-specific
-// platform replacements must install the complete table before the game starts.
+// Mirrors the actual sa_modern event loop: rsINITIALIZE, rsRWINITIALIZE,
+// CGame::Initialise, Idle(TRUE), rsRWTERMINATE, and rsTERMINATE.
 struct Hooks {
-    bool (*initialize_before_renderware)();
-    bool (*initialize_rw_engine)();
-    bool (*attach_plugins)();
-    bool (*initialize_renderware)(int width, int height);
-    bool (*initialize_game)(const char* data_file);
-    void (*process_game)();
-    void (*render_scene)();
+    bool (*initialize_platform)();
+    bool (*initialize_renderware)(int width, int height, void* native_display);
+    bool (*initialize_game)();
+    void (*process_and_render_frame)();
     void (*shutdown_renderware)();
-    void (*shutdown_rw_engine)();
-    void (*final_shutdown)();
+    void (*shutdown_game)();
 };
 
 enum class State {
@@ -27,7 +23,7 @@ enum class State {
 };
 
 bool install_hooks(const Hooks& hooks);
-bool start(int width, int height);
+bool start(int width, int height, void* native_display);
 void frame();
 void surface_lost();
 void shutdown();
