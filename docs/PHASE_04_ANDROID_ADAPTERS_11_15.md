@@ -22,6 +22,8 @@ or RenderWare runtime has been linked.
 The adapter expects a filesystem path the app process can read. Android Storage
 Access Framework content URIs are not filesystem paths; SAF support still needs
 a Java ContentResolver/PFD bridge before selecting arbitrary external folders.
+The Android status panel now reports whether the mounted directory contains both
+required files, including the missing relative paths when validation fails.
 
 ## Step 13 — Android input translation
 
@@ -31,7 +33,7 @@ a Java ContentResolver/PFD bridge before selecting arbitrary external folders.
 - Preserves the current touch/gamepad bitmask and exposes jump/action/run and
   secondary button flags to a future game-pad bridge.
 
-This is an input translation seam, not yet the upstream game's CPad integration.
+This is an input translation seam, not yet the upstream game's CPad integration. Android joystick left-stick axes now enter the movement snapshot independently of the touch stick; active joystick movement takes priority until its axes return to the dead zone. Right-stick/secondary axes continue to feed look input.
 
 ## Step 14 — Runtime frame-boundary capture
 
@@ -60,3 +62,12 @@ This is an input translation seam, not yet the upstream game's CPad integration.
    user-supplied game-data set on a physical Android device.
 
 No proprietary game executable or assets are included.
+
+## Phase 4 integration follow-through
+
+- Added a separate gamepad movement channel so joystick movement does not overwrite the virtual-stick state; the active physical stick wins while outside the dead zone.
+- Exposed the required-layout validator through JNI and displayed its result in the Android host status panel.
+- Corrected the screen label: it now identifies the Android host and explicitly says the GTA runtime is not linked; the diagnostic pyramid was removed in the prior phase.
+- Native tests cover gamepad priority and fallback to touch/keyboard movement.
+
+These additions improve the Android adapter boundary only. They do not provide SAF folder mounting, CPad wiring, RenderWare plugin registration, or a playable GTA runtime.
