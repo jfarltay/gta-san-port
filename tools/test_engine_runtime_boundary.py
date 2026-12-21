@@ -42,7 +42,7 @@ assert "latest_game_input()" in jni, "JNI input snapshot must read the consumed 
 assert "getGameInputSnapshot" in jni and "getGameInputSnapshot" in native_engine
 assert "NewFloatArray(11)" in jni, "JNI snapshot layout must remain 11 values"
 assert "getGameInputSnapshot()" in render_activity, "render diagnostics must consume JNI snapshot"
-surface_lost = runtime.split("void on_surface_lost()", 1)[1].split("\\n}", 1)[0]
+surface_lost = runtime.split("void on_surface_lost()", 1)[1].split("\n}", 1)[0]
 assert "engine_input::reset()" in surface_lost
 assert "g_game_input = {}" in surface_lost
 
