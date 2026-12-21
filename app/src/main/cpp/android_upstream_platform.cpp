@@ -23,7 +23,7 @@
 int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
 uint32 gGameState = 0;
-CGamma gamma;
+CGamma gtasaGameGamma;
 
 extern void PortRendererSetGammaRamp(const unsigned short* red,
                                      const unsigned short* green,
