@@ -379,6 +379,7 @@ static inline int int32fromfloat(float x) { return (int)x; }
     target_compile_options(gtasan_upstream_platform PRIVATE -fms-extensions -fno-exceptions -fno-rtti)
 
     target_sources(gtasan_native PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_platform.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
@@ -400,6 +401,10 @@ static inline int int32fromfloat(float x) { return (int)x; }
         $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
         $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
     target_include_directories(gtasan_native PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/src"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
         "${GTASAN_SA_MODERN_ROOT}/src"
         "${GTASAN_SA_MODERN_ROOT}/src/Game"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
