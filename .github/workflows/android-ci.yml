@@ -52,6 +52,17 @@ jobs:
               seek_source = seek_source.replace(anchor, anchor + include + "\n")
               seek.write_text(seek_source)
           print("Patched TaskSeekEntity.h: include TaskBasic declarations used by template bodies")
+          # RenderWare's bundled libpng 1.0.12 contains MSVC x87 inline
+          # assembly. Android targets ARM64, where a C cast provides the same
+          # truncation-toward-zero behavior without architecture-specific asm.
+          pngrwreal = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
+          pngrwreal_source = pngrwreal.read_text()
+          start = pngrwreal_source.index("static __inline int\\nint32fromfloat(float x)")
+          end_marker = "\\n#define int32fromreal(x)"
+          end = pngrwreal_source.index(end_marker, start)
+          replacement = "static inline int\\nint32fromfloat(float x)\\n{\\n   return (int)x;\\n}\\n"
+          pngrwreal.write_text(pngrwreal_source[:start] + replacement + pngrwreal_source[end:])
+          print("Patched libpng pngrwreal.h: replaced MSVC x87 asm with portable ARM64 C conversion")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
           script11_source = script11.read_text()
           task_car_include = '#include "../Task/TaskCar.h"'
