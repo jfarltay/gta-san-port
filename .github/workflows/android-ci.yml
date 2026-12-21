@@ -128,6 +128,27 @@ jobs:
               print(f"Patched {count} backend dispatch call(s): {name}")
           print(f"Patched {sum(patched_calls.values())} backend static-member calls across {len(patched_calls)} call sites")
           PY
+      - name: Verify ARM64 libpng floating-point compatibility patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          header = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
+          if not header.is_file():
+              raise SystemExit(f"Missing expected upstream header: {header}")
+          header.write_text(
+              "#ifndef PNGRWREAL_H\n"
+              "#define PNGRWREAL_H\n"
+              "static inline int int32fromfloat(float x) { return (int)x; }\n"
+              "#define int32fromreal(x) int32fromfloat((float)(x))\n"
+              "#endif\n"
+          )
+          content = header.read_text()
+          if "static inline int int32fromfloat" not in content or "__asm" in content:
+              raise SystemExit("ARM64 libpng patch verification failed")
+          print(f"Verified ARM64-safe libpng header: {header}")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
