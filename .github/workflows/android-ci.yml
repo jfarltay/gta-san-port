@@ -56,13 +56,17 @@ jobs:
           # assembly. Android targets ARM64, where a C cast provides the same
           # truncation-toward-zero behavior without architecture-specific asm.
           pngrwreal = Path("sa_modern/thirdparty/prepared/libpng-1.0.12/pngrwreal.h")
-          pngrwreal.write_text("""#ifndef PNGRWREAL_H
-          #define PNGRWREAL_H
-          static inline int int32fromfloat(float x) { return (int)x; }
-          #define int32fromreal(x) int32fromfloat((float)(x))
-          #endif
-          """)
-          print("Patched libpng pngrwreal.h: replaced MSVC x87 assembly with portable ARM64 C conversion")
+          pngrwreal.write_text(
+              "#ifndef PNGRWREAL_H\n"
+              "#define PNGRWREAL_H\n"
+              "static inline int int32fromfloat(float x) { return (int)x; }\n"
+              "#define int32fromreal(x) int32fromfloat((float)(x))\n"
+              "#endif\n"
+          )
+          patched_pngrwreal = pngrwreal.read_text()
+          if "__asm" in patched_pngrwreal or "static inline int int32fromfloat" not in patched_pngrwreal:
+              raise SystemExit("Android libpng compatibility patch verification failed")
+          print("Patched and verified libpng pngrwreal.h: removed MSVC x87 assembly for ARM64")
           script11 = Path("sa_modern/src/Game/Control/script11.cpp")
           script11_source = script11.read_text()
           task_car_include = '#include "../Task/TaskCar.h"'
