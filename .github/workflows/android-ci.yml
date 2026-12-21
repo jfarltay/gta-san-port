@@ -86,16 +86,22 @@ jobs:
           member_classes = {
               "RQTexture": {"Create", "Delete", "CopyFromBackBuffer"},
               "RQRenderTarget": {"Create", "Select", "Delete"},
-              "RQVertexBuffer": {"Create", "Delete", "SetSafe"},
-              "RQIndexBuffer": {"Create", "Delete", "SetSafe"},
+              "RQVertexBuffer": {"Create", "SetSafe"},
+              "RQIndexBuffer": {"Create", "SetSafe"},
+              "RQVertexState": {"Create"},
           }
           patched_calls = {}
           for cpp in sdk.rglob("*.cpp"):
+              # RQBuffer.cpp owns common, unprefixed Delete methods; never rewrite
+              # those definitions. Backend calls in other translation units need
+              # the prefix declared by their corresponding headers.
+              if cpp.name == "RQBuffer.cpp":
+                  continue
               source = cpp.read_text()
               original = source
               for cls, methods in member_classes.items():
                   for method in methods:
-                      pattern = rf"\b{cls}::(?!RQ_BACKEND_MEMBER\(){method}\s*\("
+                      pattern = rf"(?<![A-Za-z0-9_]){cls}::(?!RQ_BACKEND_MEMBER\\(){method}\\s*\\("
                       source, count = re.subn(pattern, f"{cls}::RQ_BACKEND_MEMBER({method})(", source)
                       if count:
                           patched_calls[f"{cpp.relative_to(sdk)}:{cls}::{method}"] = count
