@@ -1,5 +1,6 @@
 #pragma once
 #include "engine_input.h"
+#include "android_input_adapter.h"
 
 namespace gtasan::engine_runtime {
 
@@ -24,5 +25,6 @@ State state();
 const char* state_name();
 Diagnostics diagnostics();
 engine_input::Snapshot latest_input();
+android_input_adapter::Frame latest_game_input();
 
 }  // namespace gtasan::engine_runtime
