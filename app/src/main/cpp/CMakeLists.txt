@@ -11,6 +11,8 @@ add_library(
     android_render_worker.cpp
     engine_runtime.cpp
     game_data_mount.cpp
+    android_game_files.cpp
+    android_input_adapter.cpp
     engine_input.cpp
     engine_clock.cpp
     engine_graphics_config.cpp
