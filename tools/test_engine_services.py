@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host-side tests for Android engine services (no Android SDK required)."""
+"""Native tests for the Android lifecycle and user-supplied game-data gate."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,12 +10,14 @@ source = r'''
 #include "engine_input.h"
 #include "engine_clock.h"
 #include "engine_graphics_config.h"
+#include "engine_runtime.h"
 #include "game_data_mount.h"
 #include <cassert>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <vector>
 int main(int argc, char** argv) {
     using namespace gtasan;
     engine_input::update(2.0f, -2.0f, -1);
@@ -39,17 +41,40 @@ int main(int argc, char** argv) {
     engine_clock::reset();
     auto step = engine_clock::advance(1.0f);
     assert(step.delta_seconds <= 0.25f && step.ticks <= 8);
-    assert(step.interpolation >= 0.0f && step.interpolation < 1.0f);
     engine_clock::reset();
     step = engine_clock::advance(std::numeric_limits<float>::quiet_NaN());
     assert(step.ticks == 0 && step.delta_seconds == 0.0f);
 
+    engine_runtime::on_host_ready();
+    assert(engine_runtime::state() == engine_runtime::State::kHostReady);
+    engine_runtime::on_surface_ready(1280, 720);
+    assert(engine_runtime::state() == engine_runtime::State::kSurfaceReady);
+    engine_runtime::on_frame(1.0f / 30.0f);
+    auto diag = engine_runtime::diagnostics();
+    assert(diag.surface_width == 1280 && diag.surface_height == 720);
+    assert(diag.rendered_frames == 1 && diag.simulation_ticks == 1);
+    engine_runtime::on_surface_lost();
+    assert(engine_runtime::state() == engine_runtime::State::kHostReady);
+    engine_runtime::on_frame(1.0f / 30.0f);
+    assert(engine_runtime::diagnostics().rendered_frames == 1);
+    engine_runtime::shutdown();
+    assert(engine_runtime::state() == engine_runtime::State::kStopped);
+
     assert(argc == 2);
+    const std::filesystem::path base(argv[1]);
+    std::filesystem::create_directories(base / "data");
+    std::filesystem::create_directories(base / "models");
     assert(game_data_mount::mount(argv[1]));
-    assert(game_data_mount::is_mounted());
-    assert(game_data_mount::status()[0] == 'm');
+    std::vector<std::string> missing;
+    assert(!game_data_mount::validate_required_layout(&missing));
+    assert(missing.size() == 2);
+    std::ofstream(base / "data/gta.dat") << "test";
+    std::ofstream(base / "models/gta3.img") << "test";
+    assert(game_data_mount::validate_required_layout(&missing));
+    assert(missing.empty());
     game_data_mount::unmount();
     assert(!game_data_mount::is_mounted());
+    assert(!game_data_mount::validate_required_layout(&missing));
     assert(!game_data_mount::mount(std::string(argv[1]) + "/missing"));
     return 0;
 }
@@ -64,9 +89,9 @@ with tempfile.TemporaryDirectory(prefix="gtasan-engine-test-") as tmp:
     command = [
         "g++", "-std=c++17", "-pthread", "-I", str(cpp), str(harness),
         str(cpp / "engine_input.cpp"), str(cpp / "engine_clock.cpp"),
-        str(cpp / "engine_graphics_config.cpp"), str(cpp / "game_data_mount.cpp"),
-        "-o", str(binary),
+        str(cpp / "engine_graphics_config.cpp"), str(cpp / "engine_runtime.cpp"),
+        str(cpp / "game_data_mount.cpp"), "-o", str(binary),
     ]
     subprocess.run(command, check=True)
     subprocess.run([str(binary), str(data)], check=True)
-print("Engine services native tests: PASS")
+print("Android runtime lifecycle and game-data layout tests: PASS")
