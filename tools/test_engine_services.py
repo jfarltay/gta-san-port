@@ -8,6 +8,8 @@ root = Path(__file__).resolve().parents[1]
 cpp = root / "app/src/main/cpp"
 source = r'''
 #include "engine_input.h"
+#include "android_game_files.h"
+#include "android_input_adapter.h"
 #include "engine_clock.h"
 #include "engine_graphics_config.h"
 #include "engine_runtime.h"
@@ -17,6 +19,7 @@ source = r'''
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <unistd.h>
 #include <vector>
 int main(int argc, char** argv) {
     using namespace gtasan;
@@ -29,6 +32,12 @@ int main(int argc, char** argv) {
     assert(input.move_x == 0.0f && input.move_y == 0.25f && input.buttons == 3);
     engine_input::reset();
     assert(engine_input::read().buttons == 0);
+    engine_input::set_key_state(android_input_adapter::kKeyW, true);
+    engine_input::update(0.25f, 0.5f, 7);
+    auto game_input = android_input_adapter::read();
+    assert(game_input.move_x == 0.25f && game_input.move_y == -1.0f);
+    assert(game_input.jump && game_input.action && game_input.run);
+    engine_input::set_key_state(android_input_adapter::kKeyW, false);
 
     auto config = engine_graphics_config::sanitize({9000, -2, 999, 9.0f, true, true});
     assert(config.width == 3840 && config.height == 0 && config.fps_cap == 120);
@@ -70,6 +79,17 @@ int main(int argc, char** argv) {
     assert(missing.size() == 2);
     std::ofstream(base / "data/gta.dat") << "test";
     std::ofstream(base / "models/gta3.img") << "test";
+    assert(android_game_files::exists("data/gta.dat"));
+    assert(android_game_files::size("data/gta.dat") == 4);
+    assert(!android_game_files::exists("../outside"));
+    assert(!android_game_files::exists("/etc/passwd"));
+    assert(!android_game_files::exists("data/../../etc/passwd"));
+    const int fd = android_game_files::open_read("data/gta.dat");
+    assert(fd >= 0);
+    close(fd);
+    std::vector<std::string> entries;
+    assert(android_game_files::list_directory("data", &entries));
+    assert(entries.size() == 1 && entries[0] == "gta.dat");
     assert(game_data_mount::validate_required_layout(&missing));
     assert(missing.empty());
     game_data_mount::unmount();
@@ -90,7 +110,8 @@ with tempfile.TemporaryDirectory(prefix="gtasan-engine-test-") as tmp:
         "g++", "-std=c++17", "-pthread", "-I", str(cpp), str(harness),
         str(cpp / "engine_input.cpp"), str(cpp / "engine_clock.cpp"),
         str(cpp / "engine_graphics_config.cpp"), str(cpp / "engine_runtime.cpp"),
-        str(cpp / "game_data_mount.cpp"), "-o", str(binary),
+        str(cpp / "game_data_mount.cpp"), str(cpp / "android_game_files.cpp"),
+        str(cpp / "android_input_adapter.cpp"), "-o", str(binary),
     ]
     subprocess.run(command, check=True)
     subprocess.run([str(binary), str(data)], check=True)
