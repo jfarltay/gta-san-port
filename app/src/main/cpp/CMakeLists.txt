@@ -305,7 +305,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
     target_include_directories(gtasan_upstream_image_code PRIVATE
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12"
         "${GTASAN_PREPARED_DIR}/jpeg-6b"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3")
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include"
+        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include")
     target_compile_definitions(gtasan_upstream_image_code PRIVATE
         PNG_USER_MEM_SUPPORTED PNG_NO_STDIO PNG_NO_PROGRESSIVE_READ PNG_NO_WRITE_tIME)
     target_compile_options(gtasan_upstream_image_code PRIVATE -w)
