@@ -8,7 +8,6 @@ add_library(
     android_platform_services.cpp
     android_upstream_bridge.cpp
     android_upstream_platform.cpp
-    android_upstream_platform.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -359,31 +358,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
     # Android implementations for the upstream Linux-port hooks referenced by
     # the game and GLES2 renderer. The audio null device is temporary until
     # the AAudio mixer adapter is connected to CAEAudioHardware.
-    # Compile the Linux-port platform glue as a dedicated object target. These
-    # translation units provide the ps* skeleton hooks, registry adapters,
-    # headless window functions, and DirectInput pad bridge required by Game.
-    add_library(gtasan_upstream_platform OBJECT
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/aliases.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/osw_linux.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_port.cpp"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/dinput_pads.cpp")
-    target_compile_features(gtasan_upstream_platform PRIVATE cxx_std_17)
-    target_include_directories(gtasan_upstream_platform PRIVATE
-        "${GTASAN_SA_MODERN_ROOT}/src"
-        "${GTASAN_SA_MODERN_ROOT}/src/Game"
-        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare"
-        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/include"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
-        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/gtasamf/include"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libvorbis-1.3.7/include"
-        "${GTASAN_SA_MODERN_ROOT}/thirdparty/libogg-1.3.6/include")
-    target_compile_definitions(gtasan_upstream_platform PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
-    target_compile_options(gtasan_upstream_platform PRIVATE
-        -fms-extensions -fno-exceptions -fno-rtti
-        "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/sa_modern_android_compat.h")
-
     target_sources(gtasan_native PRIVATE
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
@@ -391,7 +365,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
-        $<TARGET_OBJECTS:gtasan_upstream_platform>
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
@@ -416,8 +389,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/include")
     target_compile_definitions(gtasan_native PRIVATE PLATFORM_LINUX NOASM GTASA_PORT_GLES2)
     target_compile_options(gtasan_native PRIVATE -fms-extensions)
-    target_link_libraries(gtasan_native PRIVATE
-        gtasan_upstream_platform
-        m)
+    target_link_libraries(gtasan_native PRIVATE m)
     message(STATUS "GTA SAN: upstream Game, RenderWare, image code and GLES2 renderer linked into gtasan_native")
 endif()
