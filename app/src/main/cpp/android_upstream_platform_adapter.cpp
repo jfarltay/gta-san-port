@@ -13,6 +13,9 @@
 #include "win/win.h"
 
 #include <android/log.h>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 
 namespace {
 constexpr char kTag[] = "GTASAN_PlatformAdapter";
@@ -73,9 +76,17 @@ RwImage* psGrabScreen(RwCamera* camera) {
 
 // Android keeps the legacy graphics settings in the portable sa.ini.
 bool ReadRegistryNumber(const char* name, int32* value) {
-    // Legacy registry/settings.ini import is not available on Android.
-    // The Android port reads persistent options from sa.ini instead.
-    (void)name;
-    (void)value;
-    return false;
+    if (!name || !value) return false;
+    char text[32] = {};
+    if (!UserSettingsGetNamed(name, text, sizeof(text))) return false;
+
+    errno = 0;
+    char* end = nullptr;
+    const long parsed = std::strtol(text, &end, 0);
+    if (errno == ERANGE || end == text || *end != '\\0' ||
+        parsed < INT_MIN || parsed > INT_MAX) {
+        return false;
+    }
+    *value = static_cast<int32>(parsed);
+    return true;
 }
