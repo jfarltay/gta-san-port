@@ -14,6 +14,7 @@
 
 int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
+uint32 gGameState = 0;
 
 bool ReadRegistryNumber(const char* name, int32* value) {
     if (!name || !value) return false;
@@ -50,6 +51,9 @@ RwBool psAlwaysOnTop(RwBool) { return FALSE; }
 void psMouseSetVisibility(RwBool) {}
 void psMouseSetPos(RwV2d*) {}
 RwBool psSelectDevice() { return TRUE; }
+RwBool psInstallFileSystem() { return TRUE; }
+// GLES2 handles texture formats through the Android renderer; do not advertise D3D9-native texture support.
+RwBool psNativeTextureSupport() { return FALSE; }
 void psPathnameDestroy(RwChar* buffer) { std::free(buffer); }
 RwChar* psPathnameCreate(const RwChar* source) {
     if (!source) return nullptr;
@@ -68,3 +72,7 @@ int PortWindowGetVideoModes(PortVideoMode* modes, int maxModes) {
 void PortWindowSetVideoMode(const PortVideoMode&) {}
 void PortPadRumble(int, unsigned short, unsigned short, unsigned) {}
 void diPadInit() { nPadsEnumerated = 0; }
+
+// Android input and lifecycle events are delivered by the Java/native host bridge.
+// The upstream desktop message pump is intentionally not linked into the Android target.
+void MessageLoop() {}
