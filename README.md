@@ -21,6 +21,10 @@ The OpenGL ES diagnostic scene renders into an off-screen framebuffer using the 
 ## Planned optimization work
 Frame pacing, dynamic resolution, texture streaming, shader caching, asset budgets, thermal-aware quality adjustment and repeatable 4 GB / 6 GB / 8 GB device benchmarks. Preset FPS values are targets only and will be clamped to what the display and renderer can actually sustain. These require native engine implementation and real-device validation; launcher preferences alone do not improve game performance.
 
+## Android platform services
+
+The Android host now includes app-private filesystem/path helpers, monotonic time, logcat logging, and a bounded AAudio PCM output service, initialized through JNI from the render activity. These are platform-adapter foundations; the upstream game filesystem and audio mixer are not yet wired to them. See [docs/ANDROID_PLATFORM_SERVICES.md](docs/ANDROID_PLATFORM_SERVICES.md). The app is still a diagnostic renderer, not a playable GTA runtime.
+
 ## Game files and licensing
 No Rockstar game assets or executable files are included. Supply game data you are legally entitled to use. Structural validation does not prove ownership or guarantee compatibility.
 
