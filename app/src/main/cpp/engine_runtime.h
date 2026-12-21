@@ -3,13 +3,16 @@
 
 namespace gtasan::engine_runtime {
 
-// Android-facing lifecycle boundary for the future sa_modern game runtime.
-// This adapter deliberately does not claim that the upstream engine is linked.
-enum class State {
-    kNotLinked,
-    kHostReady,
-    kSurfaceReady,
-    kStopped
+// Android host lifecycle boundary. kNotLinked remains explicit until the
+// pinned upstream game core and Android platform/plugin adapters are linked.
+enum class State { kNotLinked, kHostReady, kSurfaceReady, kStopped };
+
+struct Diagnostics {
+    State state;
+    int surface_width;
+    int surface_height;
+    unsigned long long rendered_frames;
+    unsigned long long simulation_ticks;
 };
 
 void on_host_ready();
@@ -19,6 +22,7 @@ void on_frame(float delta_seconds);
 void shutdown();
 State state();
 const char* state_name();
+Diagnostics diagnostics();
 engine_input::Snapshot latest_input();
 
 }  // namespace gtasan::engine_runtime
