@@ -173,6 +173,7 @@ jobs:
           python3 tools/test_verify_sa_modern_lock.py
           python3 tools/test_engine_runtime_boundary.py
           python3 tools/test_android_game_lifecycle.py
+          python3 tools/test_android_upstream_lifecycle.py
           python3 tools/test_engine_services.py
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
