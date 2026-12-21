@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_host.cpp
     android_egl.cpp
+    android_renderware_window.cpp
     android_gles_caps.cpp
     android_render_worker.cpp
     android_game_lifecycle.cpp
@@ -38,8 +39,7 @@ target_compile_options(
 )
 target_link_options(gtasan_native PRIVATE -Wl,--gc-sections)
 
-# Pinned upstream GLES2 renderer compile gate. This remains opt-in and
-# compile-only until Android platform glue and engine dependencies are audited.
+# Pinned upstream GLES2 renderer and Android PortWindow adapter integration.
 option(GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE
        "Compile the audited sa_modern GLES2 backend, glue, and shared render-queue slice" OFF)
 set(GTASAN_SA_MODERN_ROOT "" CACHE PATH
@@ -337,14 +337,22 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT TARGET gtasan_upstream_es2_renderer)
         message(FATAL_ERROR "Game core integration requires GTASAN_ENABLE_UPSTREAM_RENDERER_SLICE=ON")
     endif()
-    # Link the actual upstream Game and RenderWare object files into the
-    # Android JNI shared library. Keep the Linux GLES glue out until its SDL
-    # window entry points have Android replacements; the native EGL host stays
-    # responsible for owning the Android context and surface.
+    # Link the actual upstream GLES2 backend, RenderQueue dispatcher/table,
+    # renderer glue, Game and RenderWare objects into the Android JNI library.
+    # android_renderware_window.cpp supplies the PortWindow EGL entry points;
+    # the Android host remains the sole owner of ANativeWindow and EGL lifetime.
+    target_include_directories(gtasan_native PRIVATE
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/platform"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer"
+        "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue"
+        "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include")
     target_sources(gtasan_native PRIVATE
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
-        $<TARGET_OBJECTS:gtasan_upstream_image_code>)
+        $<TARGET_OBJECTS:gtasan_upstream_image_code>
+        $<TARGET_OBJECTS:gtasan_upstream_es2_renderer>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_dispatch>
+        $<TARGET_OBJECTS:gtasan_upstream_rq_gles2_table>)
 
     add_custom_target(gtasan_upstream_engine)
     add_dependencies(gtasan_upstream_engine
@@ -356,5 +364,5 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         gtasan_upstream_rq_gles2_table)
     add_dependencies(gtasan_native gtasan_upstream_engine)
     target_link_options(gtasan_native PRIVATE -Wl,--no-undefined)
-    message(STATUS "GTA SAN: upstream Game + RenderWare + image objects are linked into libgtasan_native.so; Android GLES driver glue remains separate")
+    message(STATUS "GTA SAN: Android EGL PortWindow adapter + upstream GLES2 backend, RenderQueue, Game and RenderWare objects are linked into libgtasan_native.so")
 endif()
