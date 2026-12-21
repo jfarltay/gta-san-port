@@ -1,4 +1,5 @@
 #include "android_render_worker.h"
+#include "android_game_lifecycle.h"
 
 #include "android_egl.h"
 #include "android_gles_caps.h"
@@ -109,17 +110,26 @@ void render_loop() {
         int width = 0;
         int height = 0;
         android_egl::drawable_size(&width, &height);
-        glViewport(0, 0, width, height);
-        // Clear first, then let the upstream Idle(TRUE) frame render into
-        // this EGL back buffer, and only then present it.
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        // Before RenderWare takes ownership, the Android host presents a
+        // cleared diagnostic frame. Once the upstream lifecycle is running,
+        // its RenderQueue thread owns EGL and PortWindowSwap performs present;
+        // the host must not issue GL calls or a second eglSwapBuffers.
+        const bool upstream_renderer_active =
+            android_game_lifecycle::state() == android_game_lifecycle::State::kRunning;
+        if (!upstream_renderer_active) {
+            glViewport(0, 0, width, height);
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }
         const auto frame_now = std::chrono::steady_clock::now();
         const float delta_seconds = std::chrono::duration<float>(frame_now - previous_frame_time).count();
         previous_frame_time = frame_now;
         engine_runtime::on_frame(delta_seconds);
 
-        if (!android_egl::swap(true)) {
+        const bool renderer_owns_present =
+            android_game_lifecycle::state() == android_game_lifecycle::State::kRunning;
+        const bool presented = renderer_owns_present || android_egl::swap(true);
+        if (!presented) {
             engine_runtime::on_surface_lost();
             android_egl::destroy();
             android_host::set_gl_context_ready(false);
