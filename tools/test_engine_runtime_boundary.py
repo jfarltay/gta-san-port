@@ -50,7 +50,9 @@ assert "gtasan_upstream_game_core" in cmake
 assert "gtasan_upstream_renderware_core" in cmake
 assert "add_library(gtasan_upstream_engine STATIC" not in cmake
 assert "target_link_libraries(gtasan_native PRIVATE gtasan_upstream_engine)" not in cmake
-assert "list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX \"gtasan_upstream_engine\")" in cmake
+assert "list(FILTER GTASAN_NATIVE_LINK_LIBRARIES EXCLUDE REGEX \"gtasan_upstream_engine\")" not in cmake
+assert "$<TARGET_OBJECTS:gtasan_upstream_game_core>" in cmake
+assert "$<TARGET_OBJECTS:gtasan_upstream_renderware_core>" in cmake
 assert "target_sources(gtasan_native PRIVATE upstream_engine_link.cpp)" not in cmake
 assert "-Wl,--no-undefined" in cmake
 assert "game-runtime=%s" in host
