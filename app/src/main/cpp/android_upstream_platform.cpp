@@ -1,4 +1,5 @@
 #include "precompiled.h"
+#include <windows.h>
 #include "platform.h"
 #include "skeleton/platform.h"
 #include "sa_modern_android_compat.h"
