@@ -36,7 +36,7 @@ assert "host=%s" in host and "engine_runtime::state_name()" in host
 assert "game-runtime=%s" in host
 assert "android_game_lifecycle::state_name()" in host
 assert "android_game_lifecycle::frame()" in runtime
-assert "android_game_lifecycle::start(width, height)" in runtime
+assert "android_game_lifecycle::start(width, height, native_display)" in runtime
 assert "android_game_lifecycle::surface_lost()" in runtime
 assert "android_game_lifecycle::shutdown()" in runtime
 assert "not-linked" in runtime, "unlinked engine state must remain explicit"
