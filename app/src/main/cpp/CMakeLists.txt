@@ -258,7 +258,8 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
 
     add_library(gtasan_upstream_game_core OBJECT ${GTASAN_GAME_CORE_SOURCES})
     target_sources(gtasan_upstream_game_core PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_lifecycle_adapter.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_lifecycle_adapter.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_platform_services.cpp")
     set_target_properties(gtasan_upstream_game_core PROPERTIES
         CXX_STANDARD 11
         CXX_STANDARD_REQUIRED YES
