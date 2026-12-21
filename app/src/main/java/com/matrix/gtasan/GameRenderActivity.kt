@@ -90,10 +90,20 @@ class GameRenderActivity : Activity(), SensorEventListener {
             .replace("×", "").toFloatOrNull() ?: 0.75f
         val fpsText = graphics.getString("fps", "60") ?: "60"
         val fpsCap = fpsText.toIntOrNull() ?: 60
+        fun qualityIndex(value: String?, values: List<String>, fallback: Int): Int =
+            values.indexOf(value).let { if (it < 0) fallback else it }
+        val textureQuality = qualityIndex(graphics.getString("textures", "Medium"), listOf("Low","Medium","High","Ultra"), 1)
+        val viewDistance = qualityIndex(graphics.getString("distance", "Medium"), listOf("Short","Low","Medium","High","Ultra"), 2)
+        val antiAliasing = qualityIndex(graphics.getString("aa", "Off"), listOf("Off","FXAA","2×","4×","8×"), 0)
+        val memoryBudget = (graphics.getString("memory_budget", "256 MB") ?: "256 MB").substringBefore(" ").toIntOrNull() ?: 256
         NativeEngine.configureGraphics(
             targetWidth, targetHeight, fpsCap, renderScale,
             graphics.getBoolean("shadows", false),
-            graphics.getBoolean("reflections", false)
+            graphics.getBoolean("reflections", false),
+            textureQuality, viewDistance, antiAliasing, memoryBudget,
+            graphics.getBoolean("effects", true),
+            graphics.getBoolean("texture_streaming", true),
+            graphics.getBoolean("adaptive_memory", true)
         )
         scene = SurfaceView(this)
         scene.holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
