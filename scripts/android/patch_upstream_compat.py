@@ -8,11 +8,11 @@ ROOT = Path("sa_modern")
 def replace_once_or_verify(path: Path, old: str, new: str, label: str) -> None:
     source = path.read_text(encoding="utf-8")
     count = source.count(old)
-    if count == 1:
-        source = source.replace(old, new, 1)
+    if count > 0:
+        source = source.replace(old, new)
         path.write_text(source, encoding="utf-8")
-    elif count != 0 or new not in source:
-        raise SystemExit(f"{label}: expected one old expression or an already-patched expression in {path}")
+    elif new not in source:
+        raise SystemExit(f"{label}: expected the old or already-patched expression in {path}")
 
 
 # POSIX Android provides strcasecmp() through strings.h. The upstream Windows
