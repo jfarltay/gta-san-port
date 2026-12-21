@@ -7,7 +7,6 @@ add_library(
     native_bridge.cpp
     android_host.cpp
     android_egl.cpp
-    android_renderware_window.cpp
     android_gles_caps.cpp
     android_render_worker.cpp
     android_game_lifecycle.cpp
@@ -347,6 +346,7 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
         "${GTASAN_SA_MODERN_ROOT}/port/linux/renderer/glue"
         "${GTASAN_SA_MODERN_ROOT}/src/RenderWare/include")
     target_sources(gtasan_native PRIVATE
+        android_renderware_window.cpp
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
