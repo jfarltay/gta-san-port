@@ -10,6 +10,8 @@ struct Snapshot {
 };
 void update(float x, float y, int buttons);
 void update_motion(float yaw_rate, float pitch_rate);
+void set_key_state(int key_code, bool pressed);
+bool key_pressed(int key_code);
 Snapshot read();
 void reset();
 }
