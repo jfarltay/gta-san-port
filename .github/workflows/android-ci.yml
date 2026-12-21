@@ -280,21 +280,25 @@ jobs:
           import re
           path = Path("sa_modern/thirdparty/prepared/jpeg-6b/jmemnobs.c")
           source = path.read_text()
-          # This upstream file is a C source file containing a small C++ allocator
-          # adapter. Remove the adapter regardless of whitespace/line wrapping.
-          source, class_count = re.subn(r"class\s+CMemoryMgr\s*\{.*?\};", "", source, flags=re.S)
-          source, alloc_count = re.subn(r"CMemoryMgr::Malloc\s*\(\s*sizeofobject\s*,\s*0\s*\)", "malloc(sizeofobject)", source)
-          source, free_count = re.subn(r"CMemoryMgr::Free\s*\(\s*object\s*\)", "free(object)", source)
-          if alloc_count != 1 or free_count != 1:
-              raise SystemExit(f"Unexpected JPEG allocator calls: malloc={alloc_count}, free={free_count}")
+          # Replace the game's C++ allocator adapter with the portable C runtime.
+          source, class_count = re.subn(r"class\\s+CMemoryMgr\\s*\\{[^}]*\\};", "", source)
+          alloc_token = "CMemoryMgr::Malloc(sizeofobject, 0)"
+          free_token = "CMemoryMgr::Free(object)"
+          alloc_count = source.count(alloc_token)
+          free_count = source.count(free_token)
+          if alloc_count != 2 or free_count != 2:
+              raise SystemExit(f"Expected two small/large JPEG allocator calls; found malloc={alloc_count}, free={free_count}")
+          source = source.replace(alloc_token, "malloc(sizeofobject)")
+          source = source.replace(free_token, "free(object)")
           if "CMemoryMgr" in source:
               raise SystemExit("JPEG shim still contains CMemoryMgr references")
           if "#include <stdlib.h>" not in source:
-              source = "#include <stdlib.h>\n" + source
-          if source.count("jpeg_get_small") != 1 or source.count("jpeg_mem_init") != 1:
-              raise SystemExit("Unexpected JPEG memory shim function inventory")
+              source = source.replace('#define JPEG_INTERNALS', '#include <stdlib.h>\\n#define JPEG_INTERNALS', 1)
+          for symbol in ("jpeg_get_small", "jpeg_free_small", "jpeg_get_large", "jpeg_free_large", "jpeg_mem_init"):
+              if source.count(symbol) != 1:
+                  raise SystemExit(f"JPEG shim function check failed for {symbol}")
           path.write_text(source)
-          print(f"Normalized JPEG C shim (removed {class_count} allocator class; malloc/free calls verified)")
+          print(f"JPEG shim normalized: removed {class_count} C++ allocator declaration; replaced 2 allocators and 2 frees")
           PY
       - name: Build debug APK with upstream Game, RenderWare, and GLES2 integration
         env:
