@@ -381,8 +381,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/paths.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/settings.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/gl_loader.cpp"
-        # Pull the complete platform adapter object set into the final .so.
-        $<TARGET_OBJECTS:gtasan_upstream_platform>
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
