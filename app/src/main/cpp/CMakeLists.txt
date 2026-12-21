@@ -325,16 +325,15 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     if(NOT GTASAN_LIBPNG_SOURCES OR NOT GTASAN_ZLIB_SOURCES OR NOT GTASAN_JPEG_SOURCES)
         message(FATAL_ERROR "Pinned libpng, zlib, or jpeg source inventory is empty")
     endif()
-    # Upstream jmemnobs.c is intentionally C++ despite its .c suffix: it
-    # delegates allocation to the game CMemoryMgr class. Compile that one
-    # translation unit as C++ while keeping the remaining JPEG sources as C.
-    set_source_files_properties(
-        "${GTASAN_JPEG_PREPARED_DIR}/jmemnobs.c"
-        PROPERTIES LANGUAGE CXX)
+    # Replace upstream's C++-mangled jmemnobs.c shim with the Android-owned
+    # implementation that exports the JPEG memory API using C linkage.
+    list(REMOVE_ITEM GTASAN_JPEG_SOURCES
+        "${GTASAN_JPEG_PREPARED_DIR}/jmemnobs.c")
     add_library(gtasan_upstream_image_code OBJECT
         ${GTASAN_LIBPNG_SOURCES}
         ${GTASAN_ZLIB_SOURCES}
-        ${GTASAN_JPEG_SOURCES})
+        ${GTASAN_JPEG_SOURCES}
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_jpeg_memory.cpp")
     target_compile_features(gtasan_upstream_image_code PRIVATE cxx_std_11)
     set_target_properties(gtasan_upstream_image_code PROPERTIES
         C_STANDARD 99
@@ -346,7 +345,8 @@ if(GTASAN_ENABLE_UPSTREAM_GAME_CORE)
     target_include_directories(gtasan_upstream_image_code PRIVATE
         "${GTASAN_PREPARED_DIR}/libpng-1.0.12"
         "${GTASAN_SA_MODERN_ROOT}/thirdparty/zlib-1.1.3"
-        "${GTASAN_JPEG_PREPARED_DIR}")
+        "${GTASAN_JPEG_PREPARED_DIR}"
+        "${GTASAN_SA_MODERN_ROOT}/src/Game")
     target_compile_definitions(gtasan_upstream_image_code PRIVATE
         PNG_USER_MEM_SUPPORTED PNG_NO_STDIO PNG_NO_PROGRESSIVE_READ PNG_NO_WRITE_tIME)
     target_compile_options(gtasan_upstream_image_code PRIVATE -w)
