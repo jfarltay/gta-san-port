@@ -15,8 +15,10 @@ headers.
 4. Each frame calls upstream `Idle(TRUE)`, which updates the timer, runs
    `CGame::Process()`, services audio, prepares the render list, calls
    `RenderScene()`, and ends the frame.
-5. `RsEventHandler(rsRWTERMINATE)` shuts down RenderWare.
-6. `RsEventHandler(rsTERMINATE)` calls `CGame::FinalShutdown()`.
+5. Android calls `CGame::ShutdownRenderWare()` and `RsRwTerminate()` directly,
+   matching upstream teardown while avoiding the PC-only D3D9 gamma-ramp branch.
+6. Android calls `CGame::FinalShutdown()` directly, avoiding the PC-only Discord
+   presence callback in the generic termination event.
 
 ## Android integration boundary
 
