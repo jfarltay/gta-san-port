@@ -33,9 +33,10 @@ void psMouseSetVisibility(RwBool visible) {
     PortWindowShowCursor(visible != FALSE);
 }
 
-RwBool psCameraBeginUpdate(RwCamera*) {
-    // Match the upstream game path: Scene.camera is the active world camera.
-    return RwCameraBeginUpdate(Scene.camera) ? TRUE : FALSE;
+RwBool psCameraBeginUpdate(RwCamera* camera) {
+    // Use the camera supplied by the Android RenderWare caller. This avoids
+    // depending on the desktop-only Scene global while preserving the hook ABI.
+    return camera && RwCameraBeginUpdate(camera) ? TRUE : FALSE;
 }
 
 void psCameraShowRaster(RwCamera* camera) {
