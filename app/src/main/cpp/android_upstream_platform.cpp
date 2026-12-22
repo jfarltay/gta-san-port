@@ -74,6 +74,9 @@ void PortDescribeAddress(const void* address, char* text, unsigned size) {
     if (text && size) std::snprintf(text, size, "%p", address);
 }
 
+CGamma::CGamma() = default;
+CGamma::~CGamma() = default;
+
 extern void PortRendererSetGammaRamp(const unsigned short* red,
                                      const unsigned short* green,
                                      const unsigned short* blue);
