@@ -8,6 +8,7 @@ add_library(
     android_platform_services.cpp
     android_upstream_bridge.cpp
     android_upstream_platform.cpp
+    android_upstream_input.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
