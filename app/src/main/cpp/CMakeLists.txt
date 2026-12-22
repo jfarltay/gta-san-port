@@ -8,7 +8,6 @@ add_library(
     android_platform_services.cpp
     android_upstream_bridge.cpp
     android_upstream_platform.cpp
-    android_upstream_input.cpp
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
@@ -384,7 +383,11 @@ static inline int int32fromfloat(float x) { return (int)x; }
     # Android implementations for the upstream Linux-port hooks referenced by
     # the game and GLES2 renderer. The audio null device is temporary until
     # the AAudio mixer adapter is connected to CAEAudioHardware.
+    if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp")
+        message(FATAL_ERROR "Android upstream input bridge is missing")
+    endif()
     target_sources(gtasan_native PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
