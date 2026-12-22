@@ -25,6 +25,32 @@
 #include "pads.h"
 #include "win/win.h"
 
+// Minimal Win32 type compatibility required by the upstream platform declarations.
+// Android does not provide DirectInput or the D3D9 gamma-ramp typedef.
+#ifndef REG_SZ
+#define REG_SZ 1
+#endif
+
+#ifndef GTASAN_ANDROID_D3D_GAMMA_RAMP_DEFINED
+#define GTASAN_ANDROID_D3D_GAMMA_RAMP_DEFINED
+struct _D3DGAMMARAMP {
+    WORD red[256];
+    WORD green[256];
+    WORD blue[256];
+};
+typedef struct _D3DGAMMARAMP D3DGAMMARAMP;
+#endif
+
+#ifndef GTASAN_ANDROID_DIMOUSESTATE2_DEFINED
+#define GTASAN_ANDROID_DIMOUSESTATE2_DEFINED
+struct DIMOUSESTATE2 {
+    LONG lX;
+    LONG lY;
+    LONG lZ;
+    BYTE rgbButtons[8];
+};
+#endif
+
 int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
 uint32 gGameState = 0;
