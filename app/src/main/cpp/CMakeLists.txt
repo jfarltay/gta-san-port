@@ -394,6 +394,9 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
+        # Keep the Android input/focus implementation in the final shared-library
+        # link. Its symbols are referenced by the upstream Game objects.
+        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
