@@ -7,6 +7,7 @@ add_library(
     native_bridge.cpp
     android_platform_services.cpp
     android_upstream_bridge.cpp
+    android_upstream_input.cpp
     android_upstream_platform.cpp
     android_host.cpp
     android_egl.cpp
@@ -387,7 +388,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         message(FATAL_ERROR "Android upstream input bridge is missing")
     endif()
     target_sources(gtasan_native PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
@@ -397,9 +397,6 @@ static inline int int32fromfloat(float x) { return (int)x; }
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/cdstream_linux.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/discord_presence.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/usertracks_null.cpp"
-        # Keep the Android input/focus implementation in the final shared-library
-        # link. Its symbols are referenced by the upstream Game objects.
-        "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp"
         $<TARGET_OBJECTS:gtasan_upstream_game_core>
         $<TARGET_OBJECTS:gtasan_upstream_renderware_core>
         $<TARGET_OBJECTS:gtasan_upstream_image_code>
