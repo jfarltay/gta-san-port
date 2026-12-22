@@ -55,18 +55,6 @@ int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
 uint32 gGameState = 0;
 CGamma gtasaGameGamma;
-CJoySticks AllValidWinJoys;
-
-CJoySticks::CJoySticks() {
-    ClearJoyInfo(0);
-    ClearJoyInfo(1);
-}
-
-void CJoySticks::ClearJoyInfo(int index) {
-    if (index < 0 || index >= 2) return;
-    std::memset(&JoyStickNum[index], 0, sizeof(JoyStickNum[index]));
-}
-
 // Android does not expose the desktop DirectInput mouse. Touch and virtual-pad
 // input are supplied by the Android host; keep the shared platform state valid.
 psGlobalType PsGlobal = {};
@@ -96,30 +84,6 @@ void psFatalErrorMessage(const RwChar* message) {
     std::abort();
 }
 
-int PortPadFamily(int) { return PORT_PAD_FAMILY_NONE; }
-int PortPadButtonOf(int, int) { return PORT_PAD_BUTTON_NONE; }
-bool PortPadGetState(int, PortPadState* state) {
-    if (state) std::memset(state, 0, sizeof(*state));
-    return false;
-}
-bool PortPadsActive() { return false; }
-long DInput_InitMouseDevice(bool) { return E_FAIL; }
-long DInput8_GetMouseState(struct _DIMOUSESTATE2* state) {
-    if (state) std::memset(state, 0, sizeof(*state));
-    return E_FAIL;
-}
-bool IsForeground() { return true; }
-bool isForegroundWindow() { return true; }
-int CapturePad(unsigned int) { return 0; }
-void DIReleaseMouse() {}
-char* getDvdGamePath() { return nullptr; }
-extern "C" void gtaTranslateShiftKey(RsKeyCodes* key, int down) {
-    (void)down;
-    if (!key) return;
-    *key = PortWindowIsShiftDown(false) ? rsLSHIFT : rsNULL;
-    if (*key != rsNULL) return;
-    *key = PortWindowIsShiftDown(true) ? rsRSHIFT : rsNULL;
-}
 RwInt32 j__RwEngineGetNumVideoModes() { return RwEngineGetNumVideoModes(); }
 RwUInt8 isCurrentModeFullscreen() { return 0; }
 void PortDescribeAddress(const void* address, char* text, unsigned size) {
