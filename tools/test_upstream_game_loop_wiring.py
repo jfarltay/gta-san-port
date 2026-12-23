@@ -24,7 +24,9 @@ require("GAME ENGINE NOT LINKED" not in ACTIVITY, "stale not-linked UI label rem
 
 # The worker owns the render thread and drives the real upstream lifecycle.
 require('#include "android_upstream_game.h"' in WORKER, "render worker must include upstream game bridge")
-require("android_upstream_game::initialize(width, height)" in WORKER, "worker must initialize Game Core")
+require("android_upstream_game::initialize(probe, width, height)" in WORKER, "worker must initialize Game Core with the active Android window")
+require("android_egl::create(window)" in GAME, "Game Core must create EGL from the active Android window before RenderWare")
+require("ANativeWindow_release(probe)" in WORKER, "worker must release acquired Android window references")
 require("android_upstream_game::frame()" in WORKER, "worker must execute upstream frames")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
 
