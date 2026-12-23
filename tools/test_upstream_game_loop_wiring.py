@@ -35,22 +35,26 @@ for symbol in (
     "RsEventHandler(rsRWINITIALIZE, nullptr)",
     "CGame::InitialiseEssentialsAfterRW()",
     "CGame::InitialiseCoreDataAfterRW()",
-    "InitialiseGame();",
     "RsEventHandler(rsIDLE, reinterpret_cast<void*>(1))",
 ):
     require(symbol in GAME, "missing real sa_modern startup/frame call: " + symbol)
 
-# Core data must be ready before the upstream loading screen draws, and every
-# initialization failure must stop startup instead of entering the game loop.
-require("if (!CGame::InitialiseCoreDataAfterRW())" in GAME, "core-data initialization failure must be handled")
+# Match the pinned upstream startup order. In particular, the core-data
+# function's bool return is not a success flag (the upstream Linux entry point
+# deliberately ignores it), and the first visible state is the frontend.
+require(GAME.index("CLoadingScreen::Init(true)") < GAME.index("CGame::InitialiseEssentialsAfterRW()"),
+        "loading screen must initialize before game essentials")
 require(GAME.index("CGame::InitialiseEssentialsAfterRW()") < GAME.index("CGame::InitialiseCoreDataAfterRW()"),
         "game essentials must initialize before core data")
-require(GAME.index("CGame::InitialiseCoreDataAfterRW()") < GAME.index("CLoadingScreen::Init(true)"),
-        "loading screen must start after core game services")
-require(GAME.index("CLoadingScreen::Init(true)") < GAME.index("InitialiseGame();"),
-        "loading screen must be prepared before loading the game world")
+require("if (!CGame::InitialiseCoreDataAfterRW())" not in GAME,
+        "core-data return value must not be treated as a fatal startup result")
+require("gGameState = GS_INIT_FRONTEND;" in GAME, "startup must enter the upstream frontend state")
+require("RsEventHandler(rsFRONTENDIDLE, nullptr)" in GAME, "frontend must render through rsFRONTENDIDLE")
+require("CLoadingScreen::DoPCTitleFadeOut()" in GAME, "frontend transition must fade out the loading screen")
+PLATFORM = (CPP / "android_upstream_platform.cpp").read_text()
+require("FrontEndMenuManager.LoadSettings()" in PLATFORM, "Android platform must load frontend settings")
 for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES2 renderer",
-              "Initializing core game data", "Loading DATA/GTA.DAT and initializing the game world"):
+              "Initializing core game data", "GTA frontend initialized; rendering main menu"):
     require(stage in GAME, "missing startup diagnostic stage: " + stage)
 
 # Ensure the native shared library receives both upstream object groups.
