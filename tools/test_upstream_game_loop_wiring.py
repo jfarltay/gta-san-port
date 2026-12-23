@@ -96,7 +96,7 @@ require("RsEventHandler(rsFRONTENDIDLE, nullptr)" in GAME, "frontend must render
 require("CLoadingScreen::DoPCTitleFadeOut()" in GAME, "frontend transition must fade out the loading screen")
 PLATFORM = (CPP / "android_upstream_platform.cpp").read_text()
 require("FrontEndMenuManager.LoadSettings()" in PLATFORM, "Android platform must load frontend settings")
-for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES2 renderer",
+for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES3 renderer",
               "Initializing core game data", "GTA frontend initialized; rendering main menu"):
     require(stage in GAME, "missing startup diagnostic stage: " + stage)
 
