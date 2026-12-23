@@ -51,7 +51,28 @@ void reset_locked() {
 
 bool create(ANativeWindow* window) {
     std::lock_guard<std::mutex> lock(state_mutex);
-    if (context_thread_set && context_thread != std::this_thread::get_id()) {
+    const std::thread::id caller = std::this_thread::get_id();
+    // sa_modern's platform hook can request a GL context after the Android
+    // host has already created it. Reuse the live context for the same window;
+    // destroying/recreating it here invalidates RenderWare's active context.
+    if (display != EGL_NO_DISPLAY && context != EGL_NO_CONTEXT &&
+        surface != EGL_NO_SURFACE && native_window == window) {
+        if (context_thread_set && context_thread != caller) {
+            std::snprintf(error_text, sizeof(error_text),
+                          "EGL context is current on another thread");
+            return false;
+        }
+        if (eglMakeCurrent(display, surface, surface, context)) {
+            context_thread = caller;
+            context_thread_set = true;
+            std::snprintf(error_text, sizeof(error_text),
+                          "EGL ES2 context reused for upstream platform request");
+            return true;
+        }
+        set_error("eglMakeCurrent(reuse)");
+        return false;
+    }
+    if (context_thread_set && context_thread != caller) {
         std::snprintf(error_text, sizeof(error_text), "EGL create must run on the context owner thread");
         return false;
     }
