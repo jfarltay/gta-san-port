@@ -56,7 +56,7 @@ void terminate_partial() {
 }
 }  // namespace
 
-bool initialize(int width, int height) {
+bool initialize(ANativeWindow* window, int width, int height) {
     if (initialized && rw_initialized && android_egl::ready()) return true;
     if (initialized || rw_initialized) terminate_partial();
 
