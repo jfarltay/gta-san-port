@@ -11,6 +11,8 @@ namespace gtasan::android_host {
 void replace_surface(ANativeWindow* owned_window);
 // Returns an independently acquired reference; caller must release it.
 ANativeWindow* acquire_surface();
+// Acquires the active window and captures its generation atomically.
+ANativeWindow* acquire_surface(std::uint64_t* generation);
 std::uint64_t surface_generation();
 bool is_resumed();
 void on_surface_changed(int width, int height);
