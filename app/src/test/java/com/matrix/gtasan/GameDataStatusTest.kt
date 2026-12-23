@@ -32,6 +32,7 @@ class GameDataStatusTest {
         File(root, "models").mkdirs()
         File(root, "models/gta3.img").writeText("img")
         File(root, "audio").mkdirs()
+        writePcVersionMarker(File(root, "models/coll/peds.col"))
 
         assertTrue(GameDataStatus.inspect(root).startsWith("Ready"))
     }
@@ -47,6 +48,7 @@ class GameDataStatusTest {
         File(nested, "models").mkdirs()
         File(nested, "models/gta3.img").writeText("img")
         File(nested, "audio").mkdirs()
+        writePcVersionMarker(File(nested, "models/coll/peds.col"))
 
         assertTrue(GameDataStatus.inspect(root).startsWith("Ready"))
     }
@@ -56,5 +58,14 @@ class GameDataStatusTest {
         val root = temporaryFolder.newFolder("game-data")
         File(root, "gta_sa.exe").writeText("exe")
         assertTrue(GameDataStatus.inspect(root).startsWith("Incomplete"))
+    }
+
+    private fun writePcVersionMarker(file: File) {
+        check(file.parentFile?.mkdirs() == true || file.parentFile?.isDirectory == true)
+        val bytes = ByteArray(100 + "grandtheftauto3".length * 100)
+        "grandtheftauto3".forEachIndexed { index, character ->
+            bytes[100 + index * 100] = (character.code + 23).toByte()
+        }
+        file.writeBytes(bytes)
     }
 }
