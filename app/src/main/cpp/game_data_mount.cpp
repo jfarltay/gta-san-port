@@ -44,6 +44,11 @@ bool is_game_root(const fs::path& candidate, std::string& reason) {
         reason = "missing models/gta3.img";
         return false;
     }
+    // sa_modern's ValidateVersion reads this exact file before the Game Core starts.
+    if (!regular_file(candidate / "models" / "coll" / "peds.col")) {
+        reason = "missing models/coll/peds.col";
+        return false;
+    }
     if (!directory(candidate / "audio")) {
         reason = "missing audio/";
         return false;
