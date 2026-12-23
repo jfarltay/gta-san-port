@@ -111,11 +111,7 @@ bool create(ANativeWindow* window) {
         reset_locked();
         return false;
     }
-    if (ANativeWindow_setBuffersGeometry(window, 0, 0, visual) != 0) {
-        std::snprintf(error_text, sizeof(error_text), "ANativeWindow_setBuffersGeometry failed");
-        reset_locked();
-        return false;
-    }
+    ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
 
     const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
     context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr);
