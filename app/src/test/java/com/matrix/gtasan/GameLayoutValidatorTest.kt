@@ -34,7 +34,8 @@ class GameLayoutValidatorTest {
         File(root, "MoDeLs").mkdirs()
         File(root, "MoDeLs/GTA3.IMG").writeText("img")
         File(root, "AuDiO").mkdirs()
-        assertTrue(GameLayoutValidator.validate(root, 4, 10).startsWith("Validated:"))
+        writePcVersionMarker(File(root, "MoDeLs/coll/peds.col"))
+        assertTrue(GameLayoutValidator.validate(root, 5, 10).startsWith("Validated:"))
     }
 
     @Test
@@ -70,5 +71,15 @@ class GameLayoutValidatorTest {
         File(root, "models").mkdirs()
         File(root, "models/gta3.img").writeText("img")
         File(root, "audio").mkdirs()
+        writePcVersionMarker(File(root, "models/coll/peds.col"))
+    }
+
+    private fun writePcVersionMarker(file: File) {
+        check(file.parentFile?.mkdirs() == true || file.parentFile?.isDirectory == true)
+        val bytes = ByteArray(100 + "grandtheftauto3".length * 100)
+        "grandtheftauto3".forEachIndexed { index, character ->
+            bytes[100 + index * 100] = (character.code + 23).toByte()
+        }
+        file.writeBytes(bytes)
     }
 }
