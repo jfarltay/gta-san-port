@@ -48,11 +48,12 @@ int main(int argc, char** argv) {
     const std::filesystem::path selected(argv[1]);
     const auto game = selected / "Nested" / "Grand Theft Auto San Andreas";
     std::filesystem::create_directories(game / "data");
-    std::filesystem::create_directories(game / "models");
+    std::filesystem::create_directories(game / "models" / "coll");
     std::filesystem::create_directories(game / "audio");
     std::ofstream(game / "gta_sa.exe").put('x');
     std::ofstream(game / "data" / "gta.dat").put('x');
     std::ofstream(game / "models" / "gta3.img").put('x');
+    std::ofstream(game / "models" / "coll" / "peds.col").put('x');
 
     std::string error;
     assert(game_data_mount::validate(selected.string(), &error));
