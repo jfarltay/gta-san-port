@@ -64,6 +64,10 @@ bool initialize(ANativeWindow* window, int width, int height) {
         set_error("Invalid Android surface dimensions");
         return false;
     }
+    if (!window) {
+        set_error("Android native window is unavailable");
+        return false;
+    }
     if (!android_platform::ready()) {
         set_error("Android platform services are not initialized");
         return false;
