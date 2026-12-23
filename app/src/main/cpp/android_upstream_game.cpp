@@ -4,17 +4,18 @@
 #include "android_platform_services.h"
 #include "game_data_mount.h"
 
-#include <Game.h>
-#include <Main.h>
-#include <Timer.h>
-#include <skeleton.h>
-#include <loadingscreen.h>
-#include <AudioEngine.h>
-#include <Frontend.h>
-#include <GameState.h>
+#include <Core/Game.h>
+#include <Core/Main.h>
+#include <Core/Timer.h>
+#include <skeleton/skeleton.h>
+#include <FrontEnd/loadingscreen.h>
+#include <Audio/AudioEngine.h>
+#include <FrontEnd/Frontend.h>
+#include <win/GameState.h>
 
 #include <android/log.h>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <unistd.h>
