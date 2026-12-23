@@ -1,6 +1,9 @@
 #include "android_egl.h"
 
 #include <EGL/eglext.h>
+#ifndef EGL_OPENGL_ES3_BIT_KHR
+#define EGL_OPENGL_ES3_BIT_KHR 0x0040
+#endif
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -95,18 +98,36 @@ bool create(ANativeWindow* window) {
 
     EGLint count = 0;
     const EGLint rgba_depth24[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
     };
     const EGLint rgba_depth16[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
     };
     const EGLint rgb565_depth16[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 5, EGL_GREEN_SIZE, 6, EGL_BLUE_SIZE, 5, EGL_ALPHA_SIZE, 0,
+        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
+    };
+    const EGLint rgba_depth24_es2[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
+    };
+    const EGLint rgba_depth16_es2[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
+    };
+    const EGLint rgb565_depth16_es2[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 5, EGL_GREEN_SIZE, 6, EGL_BLUE_SIZE, 5, EGL_ALPHA_SIZE, 0,
@@ -119,7 +140,10 @@ bool create(ANativeWindow* window) {
     };
     if (!choose_config(rgba_depth24) &&
         !choose_config(rgba_depth16) &&
-        !choose_config(rgb565_depth16)) {
+        !choose_config(rgb565_depth16) &&
+        !choose_config(rgba_depth24_es2) &&
+        !choose_config(rgba_depth16_es2) &&
+        !choose_config(rgb565_depth16_es2)) {
         std::snprintf(error_text, sizeof(error_text),
                       "No compatible EGL ES2 window config (RGBA8888/RGB565, depth16/24)");
         reset_locked();
@@ -134,10 +158,18 @@ bool create(ANativeWindow* window) {
     }
     ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
 
-    const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
-    context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr);
+    // The upstream GLES2 renderer's swap path uses ES3 blit/resolve
+    // functions when the driver exposes them. Request ES3 first, while keeping
+    // a strict ES2 fallback for older Android GPUs.
+    const EGLint context_attr_es3[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+    context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr_es3);
     if (context == EGL_NO_CONTEXT) {
-        set_error("eglCreateContext");
+        (void)eglGetError(); // consume ES3 rejection before the ES2 fallback
+        const EGLint context_attr_es2[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+        context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr_es2);
+    }
+    if (context == EGL_NO_CONTEXT) {
+        set_error("eglCreateContext(ES3 and ES2)");
         reset_locked();
         return false;
     }
