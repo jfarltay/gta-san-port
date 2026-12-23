@@ -32,7 +32,7 @@ Java_com_matrix_gtasan_NativeEngine_shutdownPlatformServices(JNIEnv*, jobject) {
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_matrix_gtasan_NativeEngine_getStatus(JNIEnv* env, jobject) {
-    char status[256];
+    char status[768];
     gtasan::android_host::get_status(status, sizeof(status));
     return env->NewStringUTF(status);
 }
