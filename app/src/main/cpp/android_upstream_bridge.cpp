@@ -6,6 +6,7 @@
 #include <rpworld.h>
 
 #include <string>
+#include <android/log.h>
 
 namespace {
 std::string user_path;
@@ -19,10 +20,22 @@ bool PortWindowCreateGLContext() {
     return ok;
 }
 void PortWindowSetTitle(const char*) {}
-void PortWindowGLMakeCurrent(bool current) { gtasan::android_egl::make_current(current); }
+void PortWindowGLMakeCurrent(bool current) {
+    if (!gtasan::android_egl::make_current(current)) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "RenderWare context handoff failed: %s",
+                            gtasan::android_egl::last_error());
+    }
+}
 void PortWindowGetDrawableSize(int* width, int* height) { gtasan::android_egl::drawable_size(width, height); }
 void* PortWindowGLGetProcAddress(const char* name) { return gtasan::android_egl::get_proc_address(name); }
-void PortWindowSwap(bool vsync) { gtasan::android_egl::swap(vsync); }
+void PortWindowSwap(bool vsync) {
+    if (!gtasan::android_egl::swap(vsync)) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "RenderWare frame presentation failed: %s",
+                            gtasan::android_egl::last_error());
+    }
+}
 const char* PortWindowLastError() { return gtasan::android_egl::last_error(); }
 void PortWindowKeepAlive(const char*) {}
 bool PortTakeScreenshotRequest(char*, unsigned) { return false; }
