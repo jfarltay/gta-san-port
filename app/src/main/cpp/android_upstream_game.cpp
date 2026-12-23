@@ -31,6 +31,11 @@ bool initialized = false;
 bool rw_initialized = false;
 char error_text[256] = "Game Core not initialized";
 
+void set_stage(const char* message) {
+    std::snprintf(error_text, sizeof(error_text), "%s", message ? message : "starting upstream game");
+    __android_log_print(ANDROID_LOG_INFO, kTag, "Startup: %s", error_text);
+}
+
 void set_error(const char* message) {
     std::snprintf(error_text, sizeof(error_text), "%s", message ? message : "unknown upstream error");
     __android_log_print(ANDROID_LOG_ERROR, kTag, "%s", error_text);
@@ -68,6 +73,7 @@ bool initialize(int width, int height) {
         return false;
     }
 
+    set_stage("Preparing GTA data paths");
     const std::string data_root = game_data_mount::root();
     if (data_root.empty() || chdir(data_root.c_str()) != 0) {
         set_error("Cannot set the upstream game data directory");
@@ -85,6 +91,7 @@ bool initialize(int width, int height) {
         return false;
     }
 
+    set_stage("Initializing sa_modern platform");
     if (RsEventHandler(rsINITIALIZE, nullptr) == rsEVENTERROR) {
         set_error("sa_modern rsINITIALIZE failed");
         terminate_partial();
@@ -96,6 +103,7 @@ bool initialize(int width, int height) {
     RsGlobal.screenHeight = height;
     RsGlobal.maxFPS = 60;
 
+    set_stage("Creating RenderWare and GLES2 renderer");
     if (RsEventHandler(rsRWINITIALIZE, nullptr) == rsEVENTERROR) {
         char detail[256];
         std::snprintf(detail, sizeof(detail), "sa_modern RenderWare/GLES2 initialization failed: %.150s",
@@ -106,22 +114,39 @@ bool initialize(int width, int height) {
     }
     rw_initialized = true;
 
+    set_stage("Configuring game camera");
     RwRect rect{0, 0, width, height};
-    RsEventHandler(rsCAMERASIZE, &rect);
+    if (RsEventHandler(rsCAMERASIZE, &rect) == rsEVENTERROR) {
+        set_error("sa_modern camera-size event failed");
+        terminate_partial();
+        return false;
+    }
 
-    CLoadingScreen::Init(true);
-    CLoadingScreen::DoPCTitleFadeIn();
+    set_stage("Initializing game essentials");
     if (!CGame::InitialiseEssentialsAfterRW()) {
         set_error("CGame::InitialiseEssentialsAfterRW failed");
         terminate_partial();
         return false;
     }
-    CGame::InitialiseCoreDataAfterRW();
+    set_stage("Initializing core game data");
+    if (!CGame::InitialiseCoreDataAfterRW()) {
+        set_error("CGame::InitialiseCoreDataAfterRW failed");
+        terminate_partial();
+        return false;
+    }
+
+    // The loading screen uses initialized text, fonts and core game services.
+    // Starting it before these systems are ready can leave the Android surface black.
+    set_stage("Preparing GTA loading screen");
+    CLoadingScreen::Init(true);
+    CLoadingScreen::DoPCTitleFadeIn();
 
     gGameState = GS_INIT_PLAYING_GAME;
+    set_stage("Loading DATA/GTA.DAT and initializing the game world");
     InitialiseGame();
     gGameState = GS_PLAYING_GAME;
     FrontEndMenuManager.m_MainMenu = false;
+    set_stage("Starting post-load audio");
     AudioEngine.InitialisePostLoading();
 
     if (!android_egl::ready()) {
@@ -130,8 +155,7 @@ bool initialize(int width, int height) {
         return false;
     }
 
-    std::snprintf(error_text, sizeof(error_text), "sa_modern Game Core running");
-    __android_log_print(ANDROID_LOG_INFO, kTag, "%s", error_text);
+    set_stage("sa_modern Game Core running");
     return true;
 }
 
