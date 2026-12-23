@@ -35,14 +35,14 @@ require(BRIDGE.index("gtasan::android_egl::create(window)") <
         BRIDGE.index("PortLoadGL(gtasan::android_egl::get_proc_address, false)"),
         "GLES entry points must load only after EGL context creation")
 EGL = (CPP / "android_egl.cpp").read_text()
-require("EGL ES2 context reused for upstream platform request" in EGL,
+require("EGL ES3 context reused for upstream platform request" in EGL,
         "upstream platform GL-context request must reuse the Android-created EGL context")
 require("native_window == window" in EGL,
         "EGL context reuse must be restricted to the same native window")
 require("EGL_OPENGL_ES3_BIT_KHR" in EGL,
         "EGL configs must advertise GLES3 for the upstream RenderWare back-buffer blit path")
 require("EGL_CONTEXT_CLIENT_VERSION, 3" in EGL,
-        "EGL must request a GLES3 context before falling back to GLES2")
+        "EGL must request a GLES3 context required by the RenderWare blit path")
 require("client_version < 3" in EGL,
         "Android must reject an ES2 context because the upstream renderer requires glBlitFramebuffer")
 require("EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR" in EGL,
