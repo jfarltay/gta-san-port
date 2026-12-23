@@ -54,7 +54,12 @@ void replace_surface(ANativeWindow* owned_window) {
 }
 
 ANativeWindow* acquire_surface() {
+    return acquire_surface(nullptr);
+}
+
+ANativeWindow* acquire_surface(std::uint64_t* generation) {
     std::lock_guard<std::mutex> lock(window_mutex);
+    if (generation) *generation = surface_revision.load();
     if (window == nullptr) return nullptr;
     ANativeWindow_acquire(window);
     return window;
