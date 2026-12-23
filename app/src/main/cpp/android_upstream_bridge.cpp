@@ -32,6 +32,22 @@ bool PortWindowCreateGLContext() {
         gtasan::android_egl::destroy();
         return false;
     }
+
+    // A successful loader call is not enough: this renderer's resolve path
+    // requires the ES 3.0 BlitFramebuffer entry point. Fail before RenderWare
+    // starts issuing commands rather than allowing a silent black frame.
+    const GLubyte* version = glGetString(GL_VERSION);
+    if (!version || !GLAD_GL_ES_VERSION_3_0 || !gtasa_gl.BlitFramebuffer) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "Renderer requires GLES 3.0 and glBlitFramebuffer; version=%s, ES3=%d, blit=%s",
+                            version ? reinterpret_cast<const char*>(version) : "unavailable",
+                            GLAD_GL_ES_VERSION_3_0 ? 1 : 0,
+                            gtasa_gl.BlitFramebuffer ? "available" : "missing");
+        gtasan::android_egl::destroy();
+        return false;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "GTASAN_EGL",
+                        "GLES renderer ready: %s", reinterpret_cast<const char*>(version));
     return true;
 }
 void PortWindowSetTitle(const char*) {}
