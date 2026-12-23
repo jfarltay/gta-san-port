@@ -40,6 +40,12 @@ require("ANativeWindow_release(probe)" in WORKER, "worker must release acquired 
 require("acquire_surface(&generation)" in WORKER, "surface window and generation must be acquired atomically")
 require("ANativeWindow_release(probe);\n            android_upstream_game::shutdown();" not in WORKER,
         "surface replacement must not release the new window before Game Core initialization")
+HOST = (CPP / "android_host.cpp").read_text()
+PAUSE = HOST[HOST.index("void on_pause()"):HOST.index("void set_gl_context_ready")]
+require("release_window_locked()" not in PAUSE,
+        "Activity pause must preserve a still-valid SurfaceView native window for resume")
+require("surface_revision.fetch_add(1)" not in PAUSE,
+        "Activity pause must not invalidate a SurfaceView generation without surface destruction")
 require("android_upstream_game::frame()" in WORKER, "worker must execute upstream frames")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
 
