@@ -2,6 +2,7 @@
 #include <windows.h>
 #include "platform.h"
 #include "skeleton/platform.h"
+#include "skeleton/skeleton.h"
 #include "sa_modern_android_compat.h"
 #include "win/osw.h"
 #include "android_platform_services.h"
@@ -179,7 +180,11 @@ RwMemoryFunctions androidMemoryFunctions = {
     CMemoryMgr::Malloc, CMemoryMgr::Free, CMemoryMgr::Realloc, CMemoryMgr::Calloc
 };
 RwMemoryFunctions* psGetMemoryFunctions() { return &androidMemoryFunctions; }
-RwBool psInitialize() { return TRUE; }
+RwBool psInitialize() {
+    // The upstream Win32 platform layer expects PSGLOBAL() to address this object.
+    RsGlobal.ps = &PsGlobal;
+    return TRUE;
+}
 RwImage* psGrabScreen(RwCamera*) { return nullptr; }
 void psErrorMessage(const RwChar* message) {
     std::fprintf(stderr, "GTA error: %s\\n", message ? message : "(no message)");
