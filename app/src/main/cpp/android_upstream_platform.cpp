@@ -6,6 +6,8 @@
 #include "sa_modern_android_compat.h"
 #include "win/osw.h"
 #include "android_platform_services.h"
+#include "android_host.h"
+#include <android/native_window.h>
 // windows.h defines MoveMemory as a 3-argument macro, which collides with
 // CMemoryMgr::MoveMemory overload declarations. Preserve the Win32 macro for
 // later platform headers, but hide it while parsing MemoryMgr.h.
@@ -183,6 +185,11 @@ RwMemoryFunctions* psGetMemoryFunctions() { return &androidMemoryFunctions; }
 RwBool psInitialize() {
     // The upstream Win32 platform layer expects PSGLOBAL() to address this object.
     RsGlobal.ps = &PsGlobal;
+    PsGlobal.m_field0 = gtasan::android_host::acquire_surface();
+    if (!PsGlobal.m_field0) {
+        RsGlobal.ps = nullptr;
+        return FALSE;
+    }
     return TRUE;
 }
 RwImage* psGrabScreen(RwCamera*) { return nullptr; }
@@ -204,7 +211,7 @@ void psCameraShowRaster(RwCamera* camera) {
     if (!camera) return;
     // Let RenderWare's raster backend flush the upstream render queue and present
     // on its graphics thread; swapping the Android EGL surface here bypasses it.
-    RwCameraShowRaster(camera, nullptr, rwRASTERFLIPWAITVSYNC);
+    RwCameraShowRaster(camera, PSGLOBAL(m_field0), rwRASTERFLIPWAITVSYNC);
 }
 RwBool psCameraBeginUpdate(RwCamera* camera) {
     return camera && RwCameraBeginUpdate(camera) != nullptr ? TRUE : FALSE;
@@ -224,7 +231,13 @@ RwChar* psPathnameCreate(const RwChar* source) {
     if (result) std::memcpy(result, source, length);
     return result;
 }
-void psTerminate() {}
+void psTerminate() {
+    if (PsGlobal.m_field0) {
+        ANativeWindow_release(static_cast<ANativeWindow*>(PsGlobal.m_field0));
+        PsGlobal.m_field0 = nullptr;
+    }
+    RsGlobal.ps = nullptr;
+}
 
 int PortWindowGetVideoModes(PortVideoMode* modes, int maxModes) {
     if (!modes || maxModes <= 0) return 0;
