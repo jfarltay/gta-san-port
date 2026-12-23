@@ -69,13 +69,15 @@ void render_loop() {
         }
 
         if (!game_ready) {
-            if (!android_upstream_game::initialize(width, height)) {
+            if (!android_upstream_game::initialize(probe, width, height)) {
                 __android_log_print(ANDROID_LOG_ERROR, kTag, "Game Core start deferred: %s",
                                     android_upstream_game::last_error());
+                ANativeWindow_release(probe);
                 android_host::set_render_stats(0, width, height);
                 std::this_thread::sleep_for(std::chrono::milliseconds(500));
                 continue;
             }
+            ANativeWindow_release(probe);
             game_ready = true;
             active_generation = generation;
             android_host::set_gl_context_ready(true);
