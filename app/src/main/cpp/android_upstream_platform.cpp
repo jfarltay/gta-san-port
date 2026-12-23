@@ -5,6 +5,9 @@
 #include "skeleton/skeleton.h"
 #include "sa_modern_android_compat.h"
 #include "win/osw.h"
+#include "win/GameState.h"
+#include "FrontEnd/Frontend.h"
+#include "Text/text.h"
 #include "android_platform_services.h"
 #include "android_host.h"
 #include <android/native_window.h>
