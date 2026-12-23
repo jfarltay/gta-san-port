@@ -26,6 +26,16 @@ require("GAME ENGINE NOT LINKED" not in ACTIVITY, "stale not-linked UI label rem
 require('#include "android_upstream_game.h"' in WORKER, "render worker must include upstream game bridge")
 require("android_upstream_game::initialize(probe, width, height)" in WORKER, "worker must initialize Game Core with the active Android window")
 require("android_egl::create(window)" in GAME, "Game Core must create EGL from the active Android window before RenderWare")
+EGL = (CPP / "android_egl.cpp").read_text()
+require("EGL ES2 context reused for upstream platform request" in EGL,
+        "upstream platform GL-context request must reuse the Android-created EGL context")
+require("native_window == window" in EGL,
+        "EGL context reuse must be restricted to the same native window")
+BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
+require("RenderWare context handoff failed" in BRIDGE,
+        "RenderWare EGL context handoff failures must be logged")
+require("RenderWare frame presentation failed" in BRIDGE,
+        "RenderWare EGL swap failures must be logged")
 require("ANativeWindow_release(probe)" in WORKER, "worker must release acquired Android window references")
 require("acquire_surface(&generation)" in WORKER, "surface window and generation must be acquired atomically")
 require("ANativeWindow_release(probe);\n            android_upstream_game::shutdown();" not in WORKER,
