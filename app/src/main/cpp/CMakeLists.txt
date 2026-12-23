@@ -388,7 +388,15 @@ static inline int int32fromfloat(float x) { return (int)x; }
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/android_upstream_input.cpp")
         message(FATAL_ERROR "Android upstream input bridge is missing")
     endif()
+    # GLAD is generated as a standalone C translation unit in the pinned
+    # upstream checkout. gl_loader.cpp only wraps its API; without gl.c the
+    # final Android shared-library link has undefined gladLoad* symbols.
+    set(GTASAN_GLAD_SOURCE "${GTASAN_SA_MODERN_ROOT}/thirdparty/glad/src/gl.c")
+    if(NOT EXISTS "${GTASAN_GLAD_SOURCE}")
+        message(FATAL_ERROR "Pinned upstream GLAD implementation is missing: ${GTASAN_GLAD_SOURCE}")
+    endif()
     target_sources(gtasan_native PRIVATE
+        "${GTASAN_GLAD_SOURCE}"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/audio_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/stubs/render_null.cpp"
         "${GTASAN_SA_MODERN_ROOT}/port/linux/platform/win32.cpp"
