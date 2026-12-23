@@ -42,3 +42,10 @@ char* InitUserDirectories() {
 
 // Touch input is mapped by the Android host; the desktop mouse warp has no Android target.
 void PortWindowWarpMouse(int, int) {}
+
+// Android currently routes touch and virtual-pad input through the host bridge;
+// no desktop keyboard state is exposed to the upstream startup-window logic.
+bool PortWindowIsShiftDown(bool right) {
+    (void)right;
+    return false;
+}
