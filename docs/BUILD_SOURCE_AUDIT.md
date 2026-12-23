@@ -47,3 +47,45 @@ The latest failed CI run (run 658) compiled the upstream source and renderer obj
 ## Status
 
 This is a build/source integration audit, not a claim that the game is playable. A successful APK build is necessary but does not prove that GTA gameplay starts or runs correctly on a device.
+
+
+## Second-pass runtime and platform-boundary audit
+
+The source-level review also inspected the Android host, JNI entry points, render worker, input service, and AAudio service.
+
+### Confirmed: the current render loop is a host diagnostic, not GTA rendering
+
+- `android_render_worker.cpp` compiles a small GLES2 shader program and submits hard-coded vertices for a rotating pyramid. It does not call a RenderWare camera/world render path or the upstream game's frame/render entry point.
+- `engine_runtime.cpp` advances a clock, reads the Android input snapshot, and counts fixed-step ticks. Its own comment says the upstream game tick is not connected.
+- `NativeEngine.mountGameData()` reaches `game_data_mount::mount()`; it records/validates the selected game-data directory but does not invoke the upstream game initialization or asset-loading pipeline.
+- `NativeEngine.onTouch(action, x, y)` currently drops all three arguments in JNI and only increments a touch counter. Virtual-pad input is stored in the host snapshot, but it is not translated into the upstream `CPad` / `RsInputDevice` state.
+- The current lifecycle therefore proves that an Android surface, EGL context, host render loop, and data-directory selection can operate. It does not prove GTA gameplay startup, world rendering, animation, collision, mission logic, or save/load integration.
+
+### Confirmed: Android services are not yet adapters for the upstream engine
+
+- The AAudio implementation owns a ring buffer and output stream, but the linked upstream target still includes `port/linux/stubs/audio_null.cpp`. No verified call path from the upstream CAE mixer into `android_platform::write_audio()` was found in the inspected sources.
+- The Android input service is a host-side snapshot. The upstream input compatibility unit contains neutral/false fallback implementations for desktop mouse and pad APIs. Those are link compatibility fallbacks, not functional Android controller support.
+- `android_upstream_bridge.cpp` supplies EGL/window hooks and Android user-directory paths, but several desktop-oriented hooks are no-ops (title, keep-alive, screenshot request, mouse warp). These must be classified as intentionally unsupported or implemented before the corresponding engine features are enabled.
+- The build still compiles selected Linux platform translation units and defines `PLATFORM_LINUX` for Android. This is a temporary compatibility configuration; it must not be described as a native Android platform port.
+
+### Build configuration and reproducibility
+
+- CI sets `GTASAN_BUILD_UPSTREAM_RENDERER_SLICE=1` and `GTASAN_BUILD_UPSTREAM_GAME_CORE=1` for the APK build. The Gradle project only passes the CMake enable flags when those environment variables are set. A local `gradle :app:assembleDebug` without them compiles the Android host shell, not the upstream Game/RenderWare/GLES2 integration.
+- No Gradle wrapper files are present in the repository tree. CI installs Gradle 8.11.1 explicitly; local builds need a compatible Gradle installation.
+- The workflow performs multiple overlapping edits to the staged upstream source, including repeated rewrites of the libpng compatibility header. This should be consolidated into one patch script and verified by an idempotence test.
+- The upstream game source list and RenderWare source list are recursive globs. The renderer source list is hand-maintained. The build should emit a machine-readable source manifest and compare the selected source list against an allowlist so upstream changes cannot silently alter the Android target.
+- `PLATFORM_LINUX` is applied to the game, RenderWare and native host targets. This allows compilation against the Linux-oriented source layer but may select incorrect OS behavior at runtime. Replace this with a dedicated `PLATFORM_ANDROID` contract and narrowly scoped shared-platform compatibility headers; do not globally alias Android as Linux.
+
+### Verification status at this audit pass
+
+The Android unit tests and source-staging checks passed in workflow run 660. The native build step was still running when this second-pass audit was written; its final result and artifact availability must be checked separately. No APK success or playable-game claim is made here.
+
+### Recommended order of engineering work
+
+1. Complete the current full upstream native build and inspect the final linker output; do not mask unresolved symbols with empty stubs.
+2. Add a dedicated Android platform contract and remove the broad `PLATFORM_LINUX` assumption in controlled source groups.
+3. Replace the diagnostic pyramid loop with a real RenderWare/GLES2 bootstrap, including engine init, camera/world setup, frame tick, render, and shutdown.
+4. Implement Android input translation into the upstream pad/input structures and test touch plus gamepad paths.
+5. Connect the upstream audio mixer to the AAudio ring buffer with explicit format, thread-safety, underrun, pause/resume, and shutdown handling.
+6. Add runtime tests for game-data validation, RenderWare device creation, EGL context loss/recreation, app pause/resume, clean shutdown, and a first in-game scene.
+7. Only after those checks pass, describe the APK as an integrated playable port.
