@@ -37,16 +37,17 @@ void set_error(const char* message) {
 }
 
 void terminate_partial() {
+    // Keep EGL current until RenderWare and the upstream platform release resources.
     if (rw_initialized) {
         RsEventHandler(rsRWTERMINATE, nullptr);
         rw_initialized = false;
     }
-    android_egl::destroy();
     if (initialized) {
         RsEventHandler(rsTERMINATE, nullptr);
-        psTerminate();
         initialized = false;
     }
+    android_egl::destroy();
+    psTerminate();
 }
 }  // namespace
 
@@ -96,7 +97,10 @@ bool initialize(int width, int height) {
     RsGlobal.maxFPS = 60;
 
     if (RsEventHandler(rsRWINITIALIZE, nullptr) == rsEVENTERROR) {
-        set_error("sa_modern RenderWare/GLES2 initialization failed");
+        char detail[256];
+        std::snprintf(detail, sizeof(detail), "sa_modern RenderWare/GLES2 initialization failed: %.150s",
+                      android_egl::last_error());
+        set_error(detail);
         terminate_partial();
         return false;
     }
@@ -132,9 +136,17 @@ bool initialize(int width, int height) {
 }
 
 bool frame() {
-    if (!initialized || !rw_initialized || !android_egl::ready()) return false;
+    if (!initialized || !rw_initialized || !android_egl::ready()) {
+        set_error("Frame requested before Game Core and EGL initialization completed");
+        return false;
+    }
     const RsEventStatus status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
-    return status != rsEVENTERROR && !RsGlobal.quit;
+    if (status == rsEVENTERROR || RsGlobal.quit) {
+        set_error(RsGlobal.quit ? "sa_modern requested application quit" :
+                                  "sa_modern rsIDLE returned rsEVENTERROR");
+        return false;
+    }
+    return true;
 }
 
 void shutdown() {
