@@ -40,6 +40,19 @@ for symbol in (
 ):
     require(symbol in GAME, "missing real sa_modern startup/frame call: " + symbol)
 
+# Core data must be ready before the upstream loading screen draws, and every
+# initialization failure must stop startup instead of entering the game loop.
+require("if (!CGame::InitialiseCoreDataAfterRW())" in GAME, "core-data initialization failure must be handled")
+require(GAME.index("CGame::InitialiseEssentialsAfterRW()") < GAME.index("CGame::InitialiseCoreDataAfterRW()"),
+        "game essentials must initialize before core data")
+require(GAME.index("CGame::InitialiseCoreDataAfterRW()") < GAME.index("CLoadingScreen::Init(true)"),
+        "loading screen must start after core game services")
+require(GAME.index("CLoadingScreen::Init(true)") < GAME.index("InitialiseGame();"),
+        "loading screen must be prepared before loading the game world")
+for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES2 renderer",
+              "Initializing core game data", "Loading DATA/GTA.DAT and initializing the game world"):
+    require(stage in GAME, "missing startup diagnostic stage: " + stage)
+
 # Ensure the native shared library receives both upstream object groups.
 require("$<TARGET_OBJECTS:gtasan_upstream_game_core>" in CMAKE, "Game Core objects are not linked")
 require("$<TARGET_OBJECTS:gtasan_upstream_renderware_core>" in CMAKE, "RenderWare objects are not linked")
