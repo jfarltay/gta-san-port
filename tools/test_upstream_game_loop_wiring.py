@@ -43,8 +43,12 @@ require("EGL_OPENGL_ES3_BIT_KHR" in EGL,
         "EGL configs must advertise GLES3 for the upstream RenderWare back-buffer blit path")
 require("EGL_CONTEXT_CLIENT_VERSION, 3" in EGL,
         "EGL must request a GLES3 context before falling back to GLES2")
-require("EGL_CONTEXT_CLIENT_VERSION, 2" in EGL,
-        "EGL must retain a GLES2 fallback for older devices")
+require("client_version < 3" in EGL,
+        "Android must reject an ES2 context because the upstream renderer requires glBlitFramebuffer")
+require("EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR" in EGL,
+        "EGL must select a config capable of creating an ES3 context")
+require("rgba_depth24_es2" not in EGL and "rgba_depth16_es2" not in EGL,
+        "ES2-only EGL configs must not be accepted by the renderer")
 BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
 require("RenderWare context handoff failed" in BRIDGE,
         "RenderWare EGL context handoff failures must be logged")
