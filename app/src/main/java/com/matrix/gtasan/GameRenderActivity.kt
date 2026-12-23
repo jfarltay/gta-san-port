@@ -36,7 +36,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
             if (::status.isInitialized) {
                 val nativeStatus = runCatching { NativeEngine.getStatus() }
                     .getOrElse { "Native status unavailable: ${it.message}" }
-                status.text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED\n$nativeStatus"
+                status.text = "GTA SAN • SA-MODERN GAME CORE • GLES2\n$nativeStatus"
             }
             statusHandler.postDelayed(this, 500L)
         }
@@ -89,7 +89,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         controls = VirtualControlsView(this)
         frame.addView(controls, FrameLayout.LayoutParams(-1, -1))
         status = TextView(this).apply {
-            text = "GTA SAN • GLES2 RENDER TEST • GAME ENGINE NOT LINKED"
+            text = "GTA SAN • SA-MODERN GAME CORE • GLES2"
             textSize = 11f
             maxLines = 4
             setLineSpacing(2f, 1.05f)
