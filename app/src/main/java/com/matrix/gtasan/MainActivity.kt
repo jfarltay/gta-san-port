@@ -245,7 +245,21 @@ class MainActivity : Activity() {
         importRow.addView(zipImportButton, LinearLayout.LayoutParams(0, dp(52), 1f))
         val nativeStatus = try { NativeEngine.getStatus() } catch (error: UnsatisfiedLinkError) { "Native bridge failed to load: ${error.message}" }
         content.addView(label("NATIVE STATUS: " + nativeStatus, 11f, Color.LTGRAY))
-        content.addView(Button(this).apply { text = tr("play"); setOnClickListener { startActivity(Intent(this@MainActivity, GameRenderActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(58)))
+        content.addView(Button(this).apply {
+            text = tr("play")
+            setOnClickListener {
+                val readiness = GameDataStatus.inspect(java.io.File(filesDir, "game-data"))
+                gameDataStatus.text = "GAME DATA: $readiness"
+                if (!readiness.startsWith("Ready")) {
+                    Toast.makeText(this@MainActivity,
+                        if (language == "ar") "استورد مجلد GTA San Andreas PC متوافق أولاً" else "Import a compatible GTA San Andreas PC folder first",
+                        Toast.LENGTH_LONG).show()
+                    root.post { root.smoothScrollTo(0, (importCard.top - dp(12)).coerceAtLeast(0)) }
+                    return@setOnClickListener
+                }
+                startActivity(Intent(this@MainActivity, GameRenderActivity::class.java))
+            }
+        }, LinearLayout.LayoutParams(-1, dp(58)))
         content.addView(Button(this).apply { text = if (language == "ar") "إعدادات أزرار التحكم والجيروسكوب" else "TOUCH & GYROSCOPE CONTROLS"; setOnClickListener { startActivity(Intent(this@MainActivity, ControlsActivity::class.java)) } }, LinearLayout.LayoutParams(-1, dp(54)))
         content.addView(label(tr("about"), 11f, Color.GRAY))
 
