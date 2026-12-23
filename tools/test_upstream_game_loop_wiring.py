@@ -27,6 +27,9 @@ require('#include "android_upstream_game.h"' in WORKER, "render worker must incl
 require("android_upstream_game::initialize(probe, width, height)" in WORKER, "worker must initialize Game Core with the active Android window")
 require("android_egl::create(window)" in GAME, "Game Core must create EGL from the active Android window before RenderWare")
 require("ANativeWindow_release(probe)" in WORKER, "worker must release acquired Android window references")
+require("acquire_surface(&generation)" in WORKER, "surface window and generation must be acquired atomically")
+require("ANativeWindow_release(probe);\n            android_upstream_game::shutdown();" not in WORKER,
+        "surface replacement must not release the new window before Game Core initialization")
 require("android_upstream_game::frame()" in WORKER, "worker must execute upstream frames")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
 
