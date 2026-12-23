@@ -1,6 +1,7 @@
 #include "game_data_mount.h"
 
 #include <filesystem>
+#include <fstream>
 #include <mutex>
 #include <string>
 #include <system_error>
@@ -16,6 +17,22 @@ bool mounted = false;
 bool regular_file(const fs::path& path) {
     std::error_code ec;
     return fs::is_regular_file(path, ec) && !ec;
+}
+
+bool has_pc_version_marker(const fs::path& path) {
+    // sa_modern ValidateVersion decodes one byte per 100-byte record, starting at offset 100.
+    // Validate the same fixed prefix here so malformed data cannot reach its upstream infinite wait.
+    static constexpr char expected[] = "grandtheftauto3";
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return false;
+    for (std::size_t i = 0; i < sizeof(expected) - 1; ++i) {
+        input.seekg(static_cast<std::streamoff>(100 + i * 100), std::ios::beg);
+        unsigned char encoded = 0;
+        if (!input.read(reinterpret_cast<char*>(&encoded), 1)) return false;
+        const unsigned char decoded = static_cast<unsigned char>(encoded - 23u);
+        if (decoded != static_cast<unsigned char>(expected[i])) return false;
+    }
+    return true;
 }
 
 bool directory(const fs::path& path) {
@@ -45,8 +62,13 @@ bool is_game_root(const fs::path& candidate, std::string& reason) {
         return false;
     }
     // sa_modern's ValidateVersion reads this exact file before the Game Core starts.
-    if (!regular_file(candidate / "models" / "coll" / "peds.col")) {
+    const fs::path version_file = candidate / "models" / "coll" / "peds.col";
+    if (!regular_file(version_file)) {
         reason = "missing models/coll/peds.col";
+        return false;
+    }
+    if (!has_pc_version_marker(version_file)) {
+        reason = "models/coll/peds.col is not a compatible GTA SA PC version";
         return false;
     }
     if (!directory(candidate / "audio")) {
