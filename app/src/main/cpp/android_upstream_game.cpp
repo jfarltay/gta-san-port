@@ -45,9 +45,9 @@ void terminate_partial() {
     if (initialized) {
         RsEventHandler(rsTERMINATE, nullptr);
         initialized = false;
+        psTerminate();
     }
     android_egl::destroy();
-    psTerminate();
 }
 }  // namespace
 
