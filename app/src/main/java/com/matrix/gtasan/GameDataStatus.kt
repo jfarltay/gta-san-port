@@ -9,12 +9,10 @@ import java.io.File
 internal object GameDataStatus {
     fun inspect(gameData: File): String {
         if (!gameData.exists() || !gameData.isDirectory) return "Not imported"
-        val files = gameData.walkTopDown().filter { it.isFile }.toList()
-        if (files.isEmpty()) return "Incomplete game data • no files found"
-        val bytes = files.sumOf { it.length() }
-        val report = GameLayoutValidator.validate(gameData, files.size, bytes)
+        // Inspect only required layout entries; avoid walking every asset on each refresh.
+        val report = GameLayoutValidator.validate(gameData, 0, 0)
         return if (report.startsWith("Validated:")) {
-            "Ready • ${files.size} files • ${bytes / (1024 * 1024)} MB"
+            "Ready • GTA San Andreas data folder validated"
         } else {
             "Incomplete • " + report.substringAfter("incomplete:").trim()
         }
