@@ -31,6 +31,10 @@ require('#include "gl_loader.h"' in BRIDGE,
         "Android renderer bridge must include the upstream GLAD loader")
 require("PortLoadGL(gtasan::android_egl::get_proc_address, false)" in BRIDGE,
         "Android must load GLES entry points from the current EGL context")
+require("GLAD_GL_ES_VERSION_3_0" in BRIDGE and "gtasa_gl.BlitFramebuffer" in BRIDGE,
+        "Android must reject a loader result that lacks the GLES3 framebuffer blit entry point")
+require("glGetString(GL_VERSION)" in BRIDGE,
+        "Android must record the actual current GL implementation before RenderWare startup")
 require(BRIDGE.index("gtasan::android_egl::create(window)") <
         BRIDGE.index("PortLoadGL(gtasan::android_egl::get_proc_address, false)"),
         "GLES entry points must load only after EGL context creation")
