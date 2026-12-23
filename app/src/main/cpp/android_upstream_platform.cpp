@@ -195,7 +195,12 @@ RwUInt32 psTimer() {
 }
 void psWindowSetText(const RwChar* text) { PortWindowSetTitle(text ? text : "GTA: San Andreas"); }
 RwChar psPathGetSeparator() { return '/'; }
-void psCameraShowRaster(RwCamera*) { PortWindowSwap(true); }
+void psCameraShowRaster(RwCamera* camera) {
+    if (!camera) return;
+    // Let RenderWare's raster backend flush the upstream render queue and present
+    // on its graphics thread; swapping the Android EGL surface here bypasses it.
+    RwCameraShowRaster(camera, nullptr, rwRASTERFLIPWAITVSYNC);
+}
 RwBool psCameraBeginUpdate(RwCamera* camera) {
     return camera && RwCameraBeginUpdate(camera) != nullptr ? TRUE : FALSE;
 }
