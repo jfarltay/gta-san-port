@@ -1,11 +1,12 @@
 #pragma once
 
+#include <android/native_window.h>
+
 namespace gtasan::android_upstream_game {
 
 // Starts the pinned sa_modern game through its real RenderWare and Game Core
 // initialization path. The caller must own the Android render thread and pass
 // a live ANativeWindow reference for EGL surface creation.
-#include <android/native_window.h>
 
 bool initialize(ANativeWindow* window, int width, int height);
 bool frame();
