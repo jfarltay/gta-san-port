@@ -30,6 +30,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
     private lateinit var controls: VirtualControlsView
+    private var gameDataMounted = false
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
         override fun run() {
@@ -62,7 +63,10 @@ class GameRenderActivity : Activity(), SensorEventListener {
         val platformReady = NativeEngine.initializePlatformServices(filesDir.absolutePath, cacheDir.absolutePath)
         val gameDataPath = java.io.File(filesDir, "game-data").absolutePath
         if (!platformReady) android.util.Log.e("GTASAN", "Android platform services initialization failed")
-        NativeEngine.mountGameData(gameDataPath)
+        gameDataMounted = NativeEngine.mountGameData(gameDataPath)
+        if (!gameDataMounted) {
+            android.util.Log.e("GTASAN", "Game data mount failed: " + NativeEngine.getStatus())
+        }
         val graphics = getSharedPreferences("gtasan_graphics", MODE_PRIVATE)
         val resolution = graphics.getString("resolution", "Device native") ?: "Device native"
         val dimensions = Regex("(\\d+)\\s*[×x]\\s*(\\d+)").find(resolution)
@@ -104,7 +108,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        NativeEngine.onAppResume()
+        if (gameDataMounted) NativeEngine.onAppResume()
         if (gyroEnabled) gyroSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         statusHandler.removeCallbacks(statusTicker)
         statusHandler.post(statusTicker)
