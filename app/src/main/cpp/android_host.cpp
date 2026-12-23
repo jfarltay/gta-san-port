@@ -103,11 +103,10 @@ void on_pause() {
     move_y.store(0.0f);
     buttons.store(0);
     engine_input::reset();
-    {
-        std::lock_guard<std::mutex> lock(window_mutex);
-        release_window_locked();
-        surface_revision.fetch_add(1);
-    }
+    // Keep the SurfaceHolder-owned native window reference across Activity
+    // pause/resume. SurfaceView commonly keeps the same Surface alive; clearing
+    // it here would leave the resumed render worker with no window because
+    // surfaceCreated is not guaranteed to fire again.
     lifecycle_events.fetch_add(1);
 }
 
