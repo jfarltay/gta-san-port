@@ -122,32 +122,31 @@ bool initialize(int width, int height) {
         return false;
     }
 
+    // Match sa_modern's native startup order: the loading screen is initialized
+    // before the post-RenderWare game services, not after core-data setup.
+    set_stage("Preparing GTA loading screen");
+    CLoadingScreen::Init(true);
+    CLoadingScreen::DoPCTitleFadeIn();
+
     set_stage("Initializing game essentials");
     if (!CGame::InitialiseEssentialsAfterRW()) {
         set_error("CGame::InitialiseEssentialsAfterRW failed");
         terminate_partial();
         return false;
     }
+
+    // sa_modern's Linux startup intentionally ignores this function's bool:
+    // its decompiled return convention is inverted for a successful IK init.
+    // Treating false as fatal prevented the frontend from ever being entered.
     set_stage("Initializing core game data");
-    if (!CGame::InitialiseCoreDataAfterRW()) {
-        set_error("CGame::InitialiseCoreDataAfterRW failed");
-        terminate_partial();
-        return false;
-    }
+    CGame::InitialiseCoreDataAfterRW();
 
-    // The loading screen uses initialized text, fonts and core game services.
-    // Starting it before these systems are ready can leave the Android surface black.
-    set_stage("Preparing GTA loading screen");
-    CLoadingScreen::Init(true);
-    CLoadingScreen::DoPCTitleFadeIn();
-
-    gGameState = GS_INIT_PLAYING_GAME;
-    set_stage("Loading DATA/GTA.DAT and initializing the game world");
-    InitialiseGame();
-    gGameState = GS_PLAYING_GAME;
-    FrontEndMenuManager.m_MainMenu = false;
-    set_stage("Starting post-load audio");
-    AudioEngine.InitialisePostLoading();
+    // Enter the same frontend state used by the upstream startup state machine.
+    // The menu is rendered by rsFRONTENDIDLE; a game world is started only after
+    // the frontend's New Game/Load selection.
+    FrontEndMenuManager.m_field33 = true;
+    FrontEndMenuManager.m_MainMenu = true;
+    gGameState = GS_INIT_FRONTEND;
 
     if (!android_egl::ready()) {
         set_error("RenderWare initialized without a current Android EGL context");
@@ -164,10 +163,26 @@ bool frame() {
         set_error("Frame requested before Game Core and EGL initialization completed");
         return false;
     }
-    const RsEventStatus status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
+    RsEventStatus status = rsEVENTNOTPROCESSED;
+    if (gGameState == GS_INIT_FRONTEND) {
+        gGameState = GS_FRONTEND;
+        CLoadingScreen::DoPCTitleFadeOut();
+        set_stage("GTA frontend initialized; rendering main menu");
+    }
+
+    if (gGameState == GS_FRONTEND) {
+        status = RsEventHandler(rsFRONTENDIDLE, nullptr);
+    } else if (gGameState == GS_PLAYING_GAME) {
+        status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
+    } else {
+        set_error("Unexpected GTA startup state; frontend transition did not complete");
+        return false;
+    }
+
     if (status == rsEVENTERROR || RsGlobal.quit) {
         set_error(RsGlobal.quit ? "sa_modern requested application quit" :
-                                  "sa_modern rsIDLE returned rsEVENTERROR");
+                  (gGameState == GS_FRONTEND ? "sa_modern rsFRONTENDIDLE returned rsEVENTERROR" :
+                                               "sa_modern rsIDLE returned rsEVENTERROR"));
         return false;
     }
     return true;
