@@ -16,6 +16,7 @@ source = r'''
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <vector>
 int main(int argc, char** argv) {
     using namespace gtasan;
     engine_input::update(2.0f, -2.0f, -1);
@@ -53,7 +54,14 @@ int main(int argc, char** argv) {
     std::ofstream(game / "gta_sa.exe").put('x');
     std::ofstream(game / "data" / "gta.dat").put('x');
     std::ofstream(game / "models" / "gta3.img").put('x');
-    std::ofstream(game / "models" / "coll" / "peds.col").put('x');
+    {
+        static constexpr char version[] = "grandtheftauto3";
+        std::vector<char> bytes(100 + (sizeof(version) - 2) * 100 + 1, 0);
+        for (std::size_t i = 0; i < sizeof(version) - 1; ++i)
+            bytes[100 + i * 100] = static_cast<char>(static_cast<unsigned char>(version[i]) + 23u);
+        std::ofstream peds(game / "models" / "coll" / "peds.col", std::ios::binary);
+        peds.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    }
 
     std::string error;
     assert(game_data_mount::validate(selected.string(), &error));
