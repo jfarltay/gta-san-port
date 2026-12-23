@@ -96,7 +96,7 @@ bool initialize(ANativeWindow* window, int width, int height) {
         return false;
     }
 
-    set_stage("Creating Android EGL ES2 context and window surface");
+    set_stage("Creating Android EGL ES3 context and window surface");
     if (!android_egl::create(window)) {
         char detail[256];
         std::snprintf(detail, sizeof(detail), "Android EGL initialization failed: %.180s",
@@ -117,7 +117,7 @@ bool initialize(ANativeWindow* window, int width, int height) {
     RsGlobal.screenHeight = height;
     RsGlobal.maxFPS = 60;
 
-    set_stage("Creating RenderWare and GLES2 renderer");
+    set_stage("Creating RenderWare and GLES3 renderer");
     if (RsEventHandler(rsRWINITIALIZE, nullptr) == rsEVENTERROR) {
         char detail[256];
         std::snprintf(detail, sizeof(detail), "sa_modern RenderWare/GLES2 initialization failed: %.150s",
