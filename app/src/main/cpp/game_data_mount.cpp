@@ -1,28 +1,175 @@
 #include "game_data_mount.h"
-#include <sys/stat.h>
+
+#include <filesystem>
 #include <mutex>
 #include <string>
-#include <cstdlib>
+#include <system_error>
 
 namespace gtasan::game_data_mount {
-namespace { std::mutex mutex; std::string mounted_root; bool mounted=false; }
+namespace {
+namespace fs = std::filesystem;
+std::mutex mutex;
+std::string mounted_root;
+std::string last_error = "not-mounted";
+bool mounted = false;
+
+bool regular_file(const fs::path& path) {
+    std::error_code ec;
+    return fs::is_regular_file(path, ec) && !ec;
+}
+
+bool directory(const fs::path& path) {
+    std::error_code ec;
+    return fs::is_directory(path, ec) && !ec;
+}
+
+bool is_game_root(const fs::path& candidate, std::string& reason) {
+    if (!regular_file(candidate / "gta_sa.exe")) {
+        reason = "missing gta_sa.exe";
+        return false;
+    }
+    if (!directory(candidate / "data")) {
+        reason = "missing data/";
+        return false;
+    }
+    if (!regular_file(candidate / "data" / "gta.dat")) {
+        reason = "missing data/gta.dat";
+        return false;
+    }
+    if (!directory(candidate / "models")) {
+        reason = "missing models/";
+        return false;
+    }
+    if (!regular_file(candidate / "models" / "gta3.img")) {
+        reason = "missing models/gta3.img";
+        return false;
+    }
+    if (!directory(candidate / "audio")) {
+        reason = "missing audio/";
+        return false;
+    }
+    reason.clear();
+    return true;
+}
+
+bool locate_game_root(const fs::path& selected, fs::path& result, std::string& reason) {
+    if (!directory(selected)) {
+        reason = "selected path is not a directory";
+        return false;
+    }
+
+    if (is_game_root(selected, reason)) {
+        result = selected;
+        return true;
+    }
+
+    // Importers may place the original game folder one level (or several levels)
+    // below app-private game-data/. Bound traversal to avoid pathological trees.
+    std::error_code ec;
+    fs::recursive_directory_iterator it(
+        selected, fs::directory_options::skip_permission_denied, ec), end;
+    if (ec) {
+        reason = "cannot scan selected directory";
+        return false;
+    }
+    for (; it != end; it.increment(ec)) {
+        if (ec) {
+            ec.clear();
+            continue;
+        }
+        if (!it->is_directory(ec) || ec) {
+            ec.clear();
+            continue;
+        }
+        if (it.depth() > 8) {
+            it.disable_recursion_pending();
+            continue;
+        }
+        std::string candidate_reason;
+        if (is_game_root(it->path(), candidate_reason)) {
+            result = it->path();
+            reason.clear();
+            return true;
+        }
+    }
+    return false;
+}
+}  // namespace
+
+bool validate(const std::string& path, std::string* error) {
+    if (path.empty() || path.size() > 4096) {
+        if (error) *error = "invalid selected path";
+        return false;
+    }
+    std::error_code ec;
+    const fs::path selected = fs::canonical(fs::path(path), ec);
+    if (ec) {
+        if (error) *error = "selected path does not exist";
+        return false;
+    }
+    fs::path game_root;
+    std::string reason;
+    const bool ok = locate_game_root(selected, game_root, reason);
+    if (!ok && error) *error = reason.empty() ? "compatible PC game data not found" : reason;
+    return ok;
+}
+
 bool mount(const std::string& path) {
-    if (path.empty() || path.size() > 4096) return false;
-    char resolved[4096];
-    if (!realpath(path.c_str(), resolved)) return false;
-    struct stat info{};
-    if (stat(resolved, &info) != 0 || !S_ISDIR(info.st_mode)) return false;
+    if (path.empty() || path.size() > 4096) {
+        std::lock_guard<std::mutex> lock(mutex);
+        last_error = "invalid selected path";
+        return false;
+    }
+    std::error_code ec;
+    const fs::path selected = fs::canonical(fs::path(path), ec);
+    if (ec) {
+        std::lock_guard<std::mutex> lock(mutex);
+        last_error = "selected path does not exist";
+        return false;
+    }
+
+    fs::path game_root;
+    std::string reason;
+    if (!locate_game_root(selected, game_root, reason)) {
+        std::lock_guard<std::mutex> lock(mutex);
+        mounted_root.clear();
+        mounted = false;
+        last_error = reason.empty() ? "compatible PC game data not found" : reason;
+        return false;
+    }
+
+    const std::string resolved = game_root.string();
     std::lock_guard<std::mutex> lock(mutex);
     mounted_root = resolved;
     mounted = true;
+    last_error.clear();
     return true;
 }
+
 void unmount() {
     std::lock_guard<std::mutex> lock(mutex);
     mounted_root.clear();
     mounted = false;
+    last_error = "not-mounted";
 }
-bool is_mounted() { std::lock_guard<std::mutex> lock(mutex); return mounted; }
-std::string root() { std::lock_guard<std::mutex> lock(mutex); return mounted_root; }
-const char* status() { return is_mounted() ? "mounted" : "not-mounted"; }
+
+bool is_mounted() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return mounted;
 }
+
+std::string root() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return mounted_root;
+}
+
+std::string error() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return last_error;
+}
+
+const char* status() {
+    std::lock_guard<std::mutex> lock(mutex);
+    return mounted ? "validated-and-mounted" : "not-mounted";
+}
+}  // namespace gtasan::game_data_mount
