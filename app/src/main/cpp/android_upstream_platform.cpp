@@ -47,15 +47,7 @@ struct _D3DGAMMARAMP {
 typedef struct _D3DGAMMARAMP D3DGAMMARAMP;
 #endif
 
-#ifndef GTASAN_ANDROID_DIMOUSESTATE2_DEFINED
-#define GTASAN_ANDROID_DIMOUSESTATE2_DEFINED
-struct _DIMOUSESTATE2 {
-    LONG lX;
-    LONG lY;
-    LONG lZ;
-    BYTE rgbButtons[8];
-};
-#endif
+// DIMOUSESTATE2 is already declared by upstream dinput.h.
 
 int32 PC_Scratch[4096] = {};
 RwInt32 nPadsEnumerated = 0;
