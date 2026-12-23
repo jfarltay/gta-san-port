@@ -95,6 +95,15 @@ bool initialize(ANativeWindow* window, int width, int height) {
         return false;
     }
 
+    set_stage("Creating Android EGL ES2 context and window surface");
+    if (!android_egl::create(window)) {
+        char detail[256];
+        std::snprintf(detail, sizeof(detail), "Android EGL initialization failed: %.180s",
+                      android_egl::last_error());
+        set_error(detail);
+        return false;
+    }
+
     set_stage("Initializing sa_modern platform");
     if (RsEventHandler(rsINITIALIZE, nullptr) == rsEVENTERROR) {
         set_error("sa_modern rsINITIALIZE failed");
