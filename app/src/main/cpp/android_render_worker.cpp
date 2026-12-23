@@ -42,8 +42,8 @@ void render_loop() {
         }
 
         const bool resumed = android_host::is_resumed();
-        const std::uint64_t generation = android_host::surface_generation();
-        ANativeWindow* probe = resumed ? android_host::acquire_surface() : nullptr;
+        std::uint64_t generation = 0;
+        ANativeWindow* probe = resumed ? android_host::acquire_surface(&generation) : nullptr;
         if (!resumed || !probe) {
             if (probe) ANativeWindow_release(probe);
             if (game_ready) {
@@ -60,7 +60,7 @@ void render_loop() {
         int height = ANativeWindow_getHeight(probe);
 
         if (game_ready && generation != active_generation) {
-            ANativeWindow_release(probe);
+            // Keep probe alive: it is the new surface and is passed to initialize below.
             android_upstream_game::shutdown();
             game_ready = false;
             active_generation = 0;
