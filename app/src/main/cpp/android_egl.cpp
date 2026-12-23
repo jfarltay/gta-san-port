@@ -72,16 +72,35 @@ bool create(ANativeWindow* window) {
         return false;
     }
 
-    const EGLint attributes[] = {
+    EGLint count = 0;
+    const EGLint rgba_depth24[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8,
-        EGL_NONE
+        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
     };
-    EGLint count = 0;
-    if (!eglChooseConfig(display, attributes, &config, 1, &count) || count < 1) {
-        set_error("eglChooseConfig");
+    const EGLint rgba_depth16[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
+    };
+    const EGLint rgb565_depth16[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 5, EGL_GREEN_SIZE, 6, EGL_BLUE_SIZE, 5, EGL_ALPHA_SIZE, 0,
+        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
+    };
+    auto choose_config = [&](const EGLint* attributes) {
+        count = 0;
+        config = nullptr;
+        return eglChooseConfig(display, attributes, &config, 1, &count) == EGL_TRUE && count > 0;
+    };
+    if (!choose_config(rgba_depth24) &&
+        !choose_config(rgba_depth16) &&
+        !choose_config(rgb565_depth16)) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "No compatible EGL ES2 window config (RGBA8888/RGB565, depth16/24)");
         reset_locked();
         return false;
     }
@@ -92,7 +111,11 @@ bool create(ANativeWindow* window) {
         reset_locked();
         return false;
     }
-    ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
+    if (ANativeWindow_setBuffersGeometry(window, 0, 0, visual) != 0) {
+        std::snprintf(error_text, sizeof(error_text), "ANativeWindow_setBuffersGeometry failed");
+        reset_locked();
+        return false;
+    }
 
     const EGLint context_attr[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
     context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr);
