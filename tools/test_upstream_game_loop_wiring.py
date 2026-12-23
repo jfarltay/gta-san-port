@@ -30,7 +30,12 @@ EGL = (CPP / "android_egl.cpp").read_text()
 require("EGL ES2 context reused for upstream platform request" in EGL,
         "upstream platform GL-context request must reuse the Android-created EGL context")
 require("native_window == window" in EGL,
-        "EGL context reuse must be restricted to the same native window")
+        "EGL context reuse must be restricted to the same native window")\nrequire("EGL_OPENGL_ES3_BIT_KHR" in EGL,
+        "EGL configs must advertise GLES3 for the upstream RenderWare back-buffer blit path")
+require("EGL_CONTEXT_CLIENT_VERSION, 3" in EGL,
+        "EGL must request a GLES3 context before falling back to GLES2")
+require("EGL_CONTEXT_CLIENT_VERSION, 2" in EGL,
+        "EGL must retain a GLES2 fallback for older devices")
 BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
 require("RenderWare context handoff failed" in BRIDGE,
         "RenderWare EGL context handoff failures must be logged")
