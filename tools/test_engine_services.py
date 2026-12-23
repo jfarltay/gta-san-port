@@ -45,12 +45,27 @@ int main(int argc, char** argv) {
     assert(step.ticks == 0 && step.delta_seconds == 0.0f);
 
     assert(argc == 2);
-    assert(game_data_mount::mount(argv[1]));
+    const std::filesystem::path selected(argv[1]);
+    const auto game = selected / "Nested" / "Grand Theft Auto San Andreas";
+    std::filesystem::create_directories(game / "data");
+    std::filesystem::create_directories(game / "models");
+    std::filesystem::create_directories(game / "audio");
+    std::ofstream(game / "gta_sa.exe").put('x');
+    std::ofstream(game / "data" / "gta.dat").put('x');
+    std::ofstream(game / "models" / "gta3.img").put('x');
+
+    std::string error;
+    assert(game_data_mount::validate(selected.string(), &error));
+    assert(error.empty());
+    assert(game_data_mount::mount(selected.string()));
     assert(game_data_mount::is_mounted());
-    assert(game_data_mount::status()[0] == 'm');
+    assert(std::filesystem::equivalent(game_data_mount::root(), game));
+    assert(std::string(game_data_mount::status()) == "validated-and-mounted");
     game_data_mount::unmount();
     assert(!game_data_mount::is_mounted());
-    assert(!game_data_mount::mount(std::string(argv[1]) + "/missing"));
+    assert(!game_data_mount::mount((selected / "missing").string()));
+    assert(!game_data_mount::validate(selected.string() + "/missing", &error));
+    assert(!error.empty());
     return 0;
 }
 '''
