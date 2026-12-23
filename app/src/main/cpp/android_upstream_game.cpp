@@ -22,6 +22,7 @@
 
 extern char* InitUserDirectories();
 extern uint32 gGameState;
+extern void psTerminate();
 
 namespace gtasan::android_upstream_game {
 namespace {
@@ -43,6 +44,7 @@ void terminate_partial() {
     android_egl::destroy();
     if (initialized) {
         RsEventHandler(rsTERMINATE, nullptr);
+        psTerminate();
         initialized = false;
     }
 }
