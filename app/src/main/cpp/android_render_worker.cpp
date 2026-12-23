@@ -58,9 +58,9 @@ void render_loop() {
 
         int width = ANativeWindow_getWidth(probe);
         int height = ANativeWindow_getHeight(probe);
-        ANativeWindow_release(probe);
 
         if (game_ready && generation != active_generation) {
+            ANativeWindow_release(probe);
             android_upstream_game::shutdown();
             game_ready = false;
             active_generation = 0;
