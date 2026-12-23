@@ -69,7 +69,7 @@ bool create(ANativeWindow* window) {
             context_thread = caller;
             context_thread_set = true;
             std::snprintf(error_text, sizeof(error_text),
-                          "EGL ES2 context reused for upstream platform request");
+                          "EGL ES3 context reused for upstream platform request");
             return true;
         }
         set_error("eglMakeCurrent(reuse)");
@@ -97,38 +97,22 @@ bool create(ANativeWindow* window) {
     }
 
     EGLint count = 0;
+    // The pinned RenderWare GLES backend calls glBlitFramebuffer, which is core ES 3.0.
+    // Do not accept an ES2-only config: it creates a surface but cannot present game frames.
     const EGLint rgba_depth24[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
     };
     const EGLint rgba_depth16[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
     };
     const EGLint rgb565_depth16[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT_KHR,
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        EGL_RED_SIZE, 5, EGL_GREEN_SIZE, 6, EGL_BLUE_SIZE, 5, EGL_ALPHA_SIZE, 0,
-        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
-    };
-    const EGLint rgba_depth24_es2[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-        EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
-    };
-    const EGLint rgba_depth16_es2[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
-        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
-        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
-        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
-    };
-    const EGLint rgb565_depth16_es2[] = {
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 5, EGL_GREEN_SIZE, 6, EGL_BLUE_SIZE, 5, EGL_ALPHA_SIZE, 0,
         EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
@@ -140,12 +124,9 @@ bool create(ANativeWindow* window) {
     };
     if (!choose_config(rgba_depth24) &&
         !choose_config(rgba_depth16) &&
-        !choose_config(rgb565_depth16) &&
-        !choose_config(rgba_depth24_es2) &&
-        !choose_config(rgba_depth16_es2) &&
-        !choose_config(rgb565_depth16_es2)) {
+        !choose_config(rgb565_depth16)) {
         std::snprintf(error_text, sizeof(error_text),
-                      "No compatible EGL ES2 window config (RGBA8888/RGB565, depth16/24)");
+                      "No compatible EGL ES3 window config (RenderWare requires glBlitFramebuffer)");
         reset_locked();
         return false;
     }
@@ -158,18 +139,20 @@ bool create(ANativeWindow* window) {
     }
     ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
 
-    // The upstream GLES2 renderer's swap path uses ES3 blit/resolve
-    // functions when the driver exposes them. Request ES3 first, while keeping
-    // a strict ES2 fallback for older Android GPUs.
+    // ES2 is insufficient for the renderer's framebuffer resolve path.
     const EGLint context_attr_es3[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
     context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr_es3);
     if (context == EGL_NO_CONTEXT) {
-        (void)eglGetError(); // consume ES3 rejection before the ES2 fallback
-        const EGLint context_attr_es2[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
-        context = eglCreateContext(display, config, EGL_NO_CONTEXT, context_attr_es2);
+        set_error("eglCreateContext(ES3 required)");
+        reset_locked();
+        return false;
     }
-    if (context == EGL_NO_CONTEXT) {
-        set_error("eglCreateContext(ES3 and ES2)");
+    EGLint client_version = 0;
+    if (!eglQueryContext(display, context, EGL_CONTEXT_CLIENT_VERSION, &client_version) ||
+        client_version < 3) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "OpenGL ES 3.0 required by RenderWare; EGL context version is %d",
+                      static_cast<int>(client_version));
         reset_locked();
         return false;
     }
@@ -192,7 +175,7 @@ bool create(ANativeWindow* window) {
     surface_width = std::max(0, static_cast<int>(w));
     surface_height = std::max(0, static_cast<int>(h));
     refresh_hz = 0; // Android display refresh is supplied by the Java host.
-    std::snprintf(error_text, sizeof(error_text), "EGL ES2 context ready");
+    std::snprintf(error_text, sizeof(error_text), "EGL ES3 context ready");
     return true;
 }
 
