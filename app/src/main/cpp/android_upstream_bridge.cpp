@@ -2,6 +2,8 @@
 #include "android_platform_services.h"
 #include "android_host.h"
 
+#include "gl_loader.h"
+
 #include <rwcore.h>
 #include <rpworld.h>
 
@@ -15,9 +17,22 @@ std::string user_path;
 bool PortWindowCreateGLContext() {
     ANativeWindow* window = gtasan::android_host::acquire_surface();
     if (!window) return false;
-    const bool ok = gtasan::android_egl::create(window);
+    const bool context_ready = gtasan::android_egl::create(window);
     ANativeWindow_release(window);
-    return ok;
+    if (!context_ready) return false;
+
+    // sa_modern's desktop window layer loads GLAD immediately after making
+    // its context current. Android must do the same before PortRendererMakeCurrent
+    // binds the back buffer or RenderQueue executes rqInit. Without this step,
+    // the generated GL entry points remain null and the first renderer calls
+    // can leave the app on a black surface despite a valid EGL context.
+    if (!PortLoadGL(gtasan::android_egl::get_proc_address, false)) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "OpenGL ES function loading failed after EGL creation");
+        gtasan::android_egl::destroy();
+        return false;
+    }
+    return true;
 }
 void PortWindowSetTitle(const char*) {}
 void PortWindowGLMakeCurrent(bool current) {
