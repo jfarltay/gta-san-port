@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.io.FileOutputStream
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 
 /**
  * Copies user-selected PC game data into app-private storage.
@@ -13,6 +15,7 @@ import java.io.FileOutputStream
 object GameDataImporter {
     private const val MAX_FILES = 12000
     private const val MAX_UNPACKED_BYTES = 12L * 1024L * 1024L * 1024L
+    private const val COPY_BUFFER_BYTES = 1024 * 1024
 
     fun importFolder(context: Context, uri: Uri): String {
         val source = DocumentFile.fromTreeUri(context, uri)
@@ -38,18 +41,20 @@ object GameDataImporter {
                     "Invalid file path"
                 }
                 check(!out.exists()) { "Import contains duplicate file names" }
-                context.contentResolver.openInputStream(node.uri).use { input ->
-                    requireNotNull(input) { "Cannot read selected file" }
-                    FileOutputStream(out).use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            bytes += n
-                            check(bytes <= MAX_UNPACKED_BYTES) {
-                                "Import exceeds 12 GB safety limit"
+                context.contentResolver.openInputStream(node.uri).use { raw ->
+                    requireNotNull(raw) { "Cannot read selected file" }
+                    BufferedInputStream(raw, COPY_BUFFER_BYTES).use { input ->
+                        BufferedOutputStream(FileOutputStream(out), COPY_BUFFER_BYTES).use { output ->
+                            val buffer = ByteArray(COPY_BUFFER_BYTES)
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                bytes += n
+                                check(bytes <= MAX_UNPACKED_BYTES) {
+                                    "Import exceeds 12 GB safety limit"
+                                }
+                                output.write(buffer, 0, n)
                             }
-                            output.write(buffer, 0, n)
                         }
                     }
                 }
