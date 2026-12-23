@@ -190,6 +190,12 @@ RwBool psInitialize() {
         RsGlobal.ps = nullptr;
         return FALSE;
     }
+
+    // Match the upstream platform startup: settings are loaded before the
+    // frontend state is entered, and the text subsystem starts unloaded.
+    gGameState = GS_START_UP;
+    FrontEndMenuManager.LoadSettings();
+    TheText.Unload(false);
     return TRUE;
 }
 RwImage* psGrabScreen(RwCamera*) { return nullptr; }
