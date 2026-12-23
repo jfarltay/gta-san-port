@@ -96,5 +96,8 @@ for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES2 
 require("$<TARGET_OBJECTS:gtasan_upstream_game_core>" in CMAKE, "Game Core objects are not linked")
 require("$<TARGET_OBJECTS:gtasan_upstream_renderware_core>" in CMAKE, "RenderWare objects are not linked")
 require("$<TARGET_OBJECTS:gtasan_upstream_es2_renderer>" in CMAKE, "GLES2 renderer objects are not linked")
+require('thirdparty/glad/src/gl.c' in CMAKE, "pinned GLAD implementation is not compiled into gtasan_native")
+require('GTASAN_GLAD_SOURCE' in CMAKE and 'if(NOT EXISTS "${GTASAN_GLAD_SOURCE}")' in CMAKE,
+        "CMake must fail early when the pinned GLAD implementation is missing")
 
 print("PASS: Android SurfaceView -> native render worker -> sa_modern Game Core -> RenderWare/GLES2 frame loop")
