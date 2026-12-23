@@ -12,6 +12,7 @@ add_library(
     android_host.cpp
     android_egl.cpp
     android_render_worker.cpp
+    android_upstream_game.cpp
     engine_runtime.cpp
     game_data_mount.cpp
     engine_input.cpp
