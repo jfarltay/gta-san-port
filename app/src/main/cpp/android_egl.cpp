@@ -130,15 +130,36 @@ bool make_current(bool current) {
         std::snprintf(error_text, sizeof(error_text), "EGL context is not created");
         return false;
     }
-    if (!context_thread_set || context_thread != std::this_thread::get_id()) {
-        std::snprintf(error_text, sizeof(error_text), "EGL make_current called from non-owner thread");
+
+    const std::thread::id caller = std::this_thread::get_id();
+    if (current) {
+        if (context_thread_set && context_thread != caller) {
+            std::snprintf(error_text, sizeof(error_text), "EGL context is still current on another thread");
+            return false;
+        }
+        if (!eglMakeCurrent(display, surface, surface, context)) {
+            set_error("eglMakeCurrent");
+            return false;
+        }
+        // RenderWare's RenderQueue explicitly releases the context on its creator
+        // thread before its graphics thread takes ownership.
+        context_thread = caller;
+        context_thread_set = true;
+        return true;
+    }
+
+    if (!context_thread_set) return true;
+    if (context_thread != caller) {
+        std::snprintf(error_text, sizeof(error_text), "EGL unbind called from non-owner thread");
         return false;
     }
-    const EGLBoolean ok = current
-        ? eglMakeCurrent(display, surface, surface, context)
-        : eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-    if (!ok) set_error("eglMakeCurrent");
-    return ok == EGL_TRUE;
+    if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
+        set_error("eglMakeCurrent");
+        return false;
+    }
+    context_thread = std::thread::id{};
+    context_thread_set = false;
+    return true;
 }
 
 bool swap(bool vsync) {
