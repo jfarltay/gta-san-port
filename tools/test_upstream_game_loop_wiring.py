@@ -26,6 +26,14 @@ require("GAME ENGINE NOT LINKED" not in ACTIVITY, "stale not-linked UI label rem
 require('#include "android_upstream_game.h"' in WORKER, "render worker must include upstream game bridge")
 require("android_upstream_game::initialize(probe, width, height)" in WORKER, "worker must initialize Game Core with the active Android window")
 require("android_egl::create(window)" in GAME, "Game Core must create EGL from the active Android window before RenderWare")
+BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
+require('#include "gl_loader.h"' in BRIDGE,
+        "Android renderer bridge must include the upstream GLAD loader")
+require("PortLoadGL(gtasan::android_egl::get_proc_address, false)" in BRIDGE,
+        "Android must load GLES entry points from the current EGL context")
+require(BRIDGE.index("gtasan::android_egl::create(window)") <
+        BRIDGE.index("PortLoadGL(gtasan::android_egl::get_proc_address, false)"),
+        "GLES entry points must load only after EGL context creation")
 EGL = (CPP / "android_egl.cpp").read_text()
 require("EGL ES2 context reused for upstream platform request" in EGL,
         "upstream platform GL-context request must reuse the Android-created EGL context")
