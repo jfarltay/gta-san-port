@@ -125,7 +125,7 @@ void set_render_stats(int fps, int render_w, int render_h) {
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
     std::snprintf(output, output_size,
-        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu",
+        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | presentFPS=%llu | EGL-thread=%llu/%llu fail=%llu",
         width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
         touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
@@ -139,7 +139,11 @@ void get_status(char* output, unsigned long output_size) {
         static_cast<unsigned long long>(android_render_diagnostics::read().camera_show_calls),
         static_cast<unsigned long long>(android_render_diagnostics::read().swap_success),
         static_cast<unsigned long long>(android_render_diagnostics::read().swap_calls),
-        static_cast<unsigned long long>(android_render_diagnostics::read().swap_failures));
+        static_cast<unsigned long long>(android_render_diagnostics::read().swap_failures),
+        static_cast<unsigned long long>(android_render_diagnostics::presented_fps.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(android_render_diagnostics::read().context_handoff_success),
+        static_cast<unsigned long long>(android_render_diagnostics::read().context_handoff_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().context_handoff_failures));
 }
 
 }  // namespace gtasan::android_host
