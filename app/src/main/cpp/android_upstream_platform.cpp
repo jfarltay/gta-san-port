@@ -210,17 +210,33 @@ RwUInt32 psTimer() {
 void psWindowSetText(const RwChar* text) { PortWindowSetTitle(text ? text : "GTA: San Andreas"); }
 RwChar psPathGetSeparator() { return '/'; }
 void psCameraShowRaster(RwCamera* camera) {
-    if (!camera) return;
-    gtasan::android_render_diagnostics::camera_show_calls.fetch_add(1, std::memory_order_relaxed);
-    // Let RenderWare's raster backend flush the upstream render queue and present
-    // on its graphics thread; swapping the Android EGL surface here bypasses it.
+    using namespace gtasan::android_render_diagnostics;
+    camera_show_calls.fetch_add(1, std::memory_order_relaxed);
+    if (!camera) {
+        camera_null_calls.fetch_add(1, std::memory_order_relaxed);
+        std::fprintf(stderr, "GTA render: psCameraShowRaster received a null camera\\n");
+        return;
+    }
     RwCameraShowRaster(camera, PSGLOBAL(m_field0), rwRASTERFLIPWAITVSYNC);
 }
 RwBool psCameraBeginUpdate(RwCamera* camera) {
-    gtasan::android_render_diagnostics::camera_begin_calls.fetch_add(1, std::memory_order_relaxed);
-    const bool began = camera && RwCameraBeginUpdate(camera) != nullptr;
+    using namespace gtasan::android_render_diagnostics;
+    camera_begin_calls.fetch_add(1, std::memory_order_relaxed);
+    if (!camera) {
+        camera_null_calls.fetch_add(1, std::memory_order_relaxed);
+        camera_begin_failures.fetch_add(1, std::memory_order_relaxed);
+        return FALSE;
+    }
+    RwRaster* raster = camera->frameBuffer;
+    camera_raster_width.store(raster ? static_cast<std::uint64_t>(raster->width) : 0,
+                              std::memory_order_relaxed);
+    camera_raster_height.store(raster ? static_cast<std::uint64_t>(raster->height) : 0,
+                               std::memory_order_relaxed);
+    const bool began = RwCameraBeginUpdate(camera) != nullptr;
     if (began)
-        gtasan::android_render_diagnostics::camera_begin_success.fetch_add(1, std::memory_order_relaxed);
+        camera_begin_success.fetch_add(1, std::memory_order_relaxed);
+    else
+        camera_begin_failures.fetch_add(1, std::memory_order_relaxed);
     return began ? TRUE : FALSE;
 }
 RwBool psAlwaysOnTop(RwBool) { return FALSE; }
