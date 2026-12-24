@@ -1,5 +1,6 @@
 #include "android_host.h"
 #include "android_egl.h"
+#include "android_render_diagnostics.h"
 #include "android_upstream_game.h"
 #include "engine_runtime.h"
 #include "engine_input.h"
@@ -124,12 +125,21 @@ void set_render_stats(int fps, int render_w, int render_h) {
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
     std::snprintf(output, output_size,
-        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s",
+        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu",
         width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
         touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
         gl_ready.load() ? "ready" : "waiting", lifecycle_events.load(), engine_runtime::state_name(),
-        game_data_mount::status(), game_data_mount::error().c_str(), android_upstream_game::last_error(), android_egl::last_error());
+        game_data_mount::status(), game_data_mount::error().c_str(), android_upstream_game::last_error(), android_egl::last_error(),
+        static_cast<unsigned long long>(android_render_diagnostics::read().game_frames),
+        static_cast<unsigned long long>(android_render_diagnostics::read().frontend_frames),
+        static_cast<unsigned long long>(android_render_diagnostics::read().gameplay_frames),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_begin_success),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_begin_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_show_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().swap_success),
+        static_cast<unsigned long long>(android_render_diagnostics::read().swap_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().swap_failures));
 }
 
 }  // namespace gtasan::android_host
