@@ -15,6 +15,9 @@ struct Snapshot {
     std::uint64_t swap_calls;
     std::uint64_t swap_success;
     std::uint64_t swap_failures;
+    std::uint64_t context_handoff_calls;
+    std::uint64_t context_handoff_success;
+    std::uint64_t context_handoff_failures;
 };
 
 inline std::atomic<std::uint64_t> game_frames{0};
@@ -26,6 +29,10 @@ inline std::atomic<std::uint64_t> camera_show_calls{0};
 inline std::atomic<std::uint64_t> swap_calls{0};
 inline std::atomic<std::uint64_t> swap_success{0};
 inline std::atomic<std::uint64_t> swap_failures{0};
+inline std::atomic<std::uint64_t> context_handoff_calls{0};
+inline std::atomic<std::uint64_t> context_handoff_success{0};
+inline std::atomic<std::uint64_t> context_handoff_failures{0};
+inline std::atomic<std::uint64_t> presented_fps{0};
 
 inline Snapshot read() {
     return {
@@ -37,7 +44,10 @@ inline Snapshot read() {
         camera_show_calls.load(std::memory_order_relaxed),
         swap_calls.load(std::memory_order_relaxed),
         swap_success.load(std::memory_order_relaxed),
-        swap_failures.load(std::memory_order_relaxed)
+        swap_failures.load(std::memory_order_relaxed),
+        context_handoff_calls.load(std::memory_order_relaxed),
+        context_handoff_success.load(std::memory_order_relaxed),
+        context_handoff_failures.load(std::memory_order_relaxed)
     };
 }
 
@@ -51,6 +61,10 @@ inline void reset() {
     swap_calls.store(0, std::memory_order_relaxed);
     swap_success.store(0, std::memory_order_relaxed);
     swap_failures.store(0, std::memory_order_relaxed);
+    context_handoff_calls.store(0, std::memory_order_relaxed);
+    context_handoff_success.store(0, std::memory_order_relaxed);
+    context_handoff_failures.store(0, std::memory_order_relaxed);
+    presented_fps.store(0, std::memory_order_relaxed);
 }
 
 } // namespace gtasan::android_render_diagnostics
