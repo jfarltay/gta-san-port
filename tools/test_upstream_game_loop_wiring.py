@@ -131,6 +131,12 @@ require(GAME.index("CLoadingScreen::Init(true)") < GAME.index("CGame::Initialise
         "loading screen must initialize before game essentials")
 require(GAME.index("CGame::InitialiseEssentialsAfterRW()") < GAME.index("CGame::InitialiseCoreDataAfterRW()"),
         "game essentials must initialize before core data")
+require("android_upstream_initialize_gamma();" in GAME,
+        "Android must initialize the upstream gamma ramp after RenderWare opens")
+require("switch (gGameState)" in GAME and "case GS_INIT_FRONTEND:" in GAME and
+        "case GS_FRONTEND:" in GAME and "case GS_INIT_PLAYING_GAME:" in GAME and
+        "case GS_PLAYING_GAME:" in GAME,
+        "Android game loop must mirror the upstream one-state-per-turn switch")
 require("if (!CGame::InitialiseCoreDataAfterRW())" not in GAME,
         "core-data return value must not be treated as a fatal startup result")
 require("gGameState = GS_INIT_FRONTEND;" in GAME, "startup must enter the upstream frontend state")
