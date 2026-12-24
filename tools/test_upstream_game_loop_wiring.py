@@ -91,6 +91,14 @@ require("PCTempJoyState" in GAME and "engine_input::read()" in GAME,
         "Android virtual controls and keyboard state must reach the upstream CPad input path")
 require("state.ButtonCross = down(0)" in GAME and "state.LeftStickX" in GAME,
         "Android pad buttons and analog stick must be mapped into GTA controller state")
+require('setenv("GTASA_PORT_PLAY", "1", 1)' in GAME,
+        "Android first launch must use upstream direct-to-game startup mode")
+require('std::getenv("GTASA_PORT_PLAY") && FrontEndMenuManager.m_field5c' in GAME,
+        "direct play must clear the frontend pause before starting the game")
+require("CTimer::EndUserPause()" in GAME and "android_upstream_restore_frontend_gamma()" in GAME,
+        "direct play must restore the game timer and configured gamma to prevent a persistent dark screen")
+require("gtasaGameGamma.setGamma(FrontEndMenuManager.m_field3c / BRIGHTNESS_GAMMA_SCALE, true)" in PLATFORM,
+        "Android frontend exit must restore the configured gamma ramp")
 require("FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad" in GAME,
         "frontend must remain active until it closes or requests a load")
 require("gGameState = GS_INIT_PLAYING_GAME" in GAME and "InitialiseGame()" in GAME,
