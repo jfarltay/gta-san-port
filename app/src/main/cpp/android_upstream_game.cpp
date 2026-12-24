@@ -306,4 +306,12 @@ const char* last_error() {
     return error_text;
 }
 
+void report_exception(const char* stage, const char* detail) {
+    char message[256];
+    std::snprintf(message, sizeof(message), "%s: %.180s",
+                  stage ? stage : "Native game exception",
+                  detail ? detail : "unknown C++ exception");
+    set_error(message);
+}
+
 }  // namespace gtasan::android_upstream_game
