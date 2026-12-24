@@ -4,6 +4,7 @@
 #include <cctype>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <mutex>
 #include <string>
 #include <system_error>
@@ -21,23 +22,39 @@ bool regular_file(const fs::path& path) {
     return fs::is_regular_file(path, ec) && !ec;
 }
 
-fs::path find_case_insensitive_file(const fs::path& directory_path, const char* expected_name) {
+fs::path find_case_insensitive_entry(const fs::path& directory_path, const char* expected_name, bool want_directory) {
     std::error_code ec;
     if (!fs::is_directory(directory_path, ec) || ec) return {};
+    const std::string expected(expected_name);
     for (fs::directory_iterator it(directory_path, fs::directory_options::skip_permission_denied, ec), end;
          !ec && it != end; it.increment(ec)) {
         const auto name = it->path().filename().string();
-        if (fs::is_regular_file(it->path(), ec) && !ec &&
-            name.size() == std::char_traits<char>::length(expected_name) &&
-            std::equal(name.begin(), name.end(), expected_name,
-                [](unsigned char a, unsigned char b) {
-                    return std::tolower(a) == std::tolower(b);
-                })) {
-            return it->path();
+        if (name.size() != expected.size() ||
+            !std::equal(name.begin(), name.end(), expected.begin(),
+                [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); })) {
+            continue;
         }
+        ec.clear();
+        const bool matches = want_directory ? fs::is_directory(it->path(), ec)
+                                            : fs::is_regular_file(it->path(), ec);
+        if (!ec && matches) return it->path();
         ec.clear();
     }
     return {};
+}
+
+fs::path resolve_case_insensitive(const fs::path& base, std::initializer_list<const char*> parts,
+                                  bool final_is_directory = false) {
+    fs::path current = base;
+    std::size_t index = 0;
+    const std::size_t count = parts.size();
+    for (const char* part : parts) {
+        ++index;
+        current = find_case_insensitive_entry(current, part,
+            index < count || final_is_directory);
+        if (current.empty()) return {};
+    }
+    return current;
 }
 
 bool has_pc_version_marker(const fs::path& path) {
@@ -62,32 +79,35 @@ bool directory(const fs::path& path) {
 }
 
 bool is_game_root(const fs::path& candidate, std::string& reason) {
-    // Android storage is case-sensitive, while Windows game folders commonly
-    // contain GTA_SA.EXE or other casing. Resolve the executable case-insensitively
-    // to match the Kotlin import validator and avoid a false "missing gta_sa.exe".
-    if (find_case_insensitive_file(candidate, "gta_sa.exe").empty()) {
+    // Windows game archives commonly use Data/Models/Audio and GTA_SA.EXE.
+    // Android paths are case-sensitive, so resolve every required component
+    // using the same case-insensitive rules as the Kotlin import validator.
+    if (find_case_insensitive_entry(candidate, "gta_sa.exe", false).empty()) {
         reason = "missing gta_sa.exe";
         return false;
     }
-    if (!directory(candidate / "data")) {
+    const fs::path data_dir = resolve_case_insensitive(candidate, {"data"}, true);
+    if (data_dir.empty()) {
         reason = "missing data/";
         return false;
     }
-    if (!regular_file(candidate / "data" / "gta.dat")) {
+    if (resolve_case_insensitive(candidate, {"data", "gta.dat"}).empty()) {
         reason = "missing data/gta.dat";
         return false;
     }
-    if (!directory(candidate / "models")) {
+    const fs::path models_dir = resolve_case_insensitive(candidate, {"models"}, true);
+    if (models_dir.empty()) {
         reason = "missing models/";
         return false;
     }
-    if (!regular_file(candidate / "models" / "gta3.img")) {
+    if (resolve_case_insensitive(candidate, {"models", "gta3.img"}).empty()) {
         reason = "missing models/gta3.img";
         return false;
     }
     // sa_modern's ValidateVersion reads this exact file before the Game Core starts.
-    const fs::path version_file = candidate / "models" / "coll" / "peds.col";
-    if (!regular_file(version_file)) {
+    const fs::path version_file =
+        resolve_case_insensitive(candidate, {"models", "coll", "peds.col"});
+    if (version_file.empty()) {
         reason = "missing models/coll/peds.col";
         return false;
     }
@@ -95,7 +115,7 @@ bool is_game_root(const fs::path& candidate, std::string& reason) {
         reason = "models/coll/peds.col is not a compatible GTA SA PC version";
         return false;
     }
-    if (!directory(candidate / "audio")) {
+    if (resolve_case_insensitive(candidate, {"audio"}, true).empty()) {
         reason = "missing audio/";
         return false;
     }
