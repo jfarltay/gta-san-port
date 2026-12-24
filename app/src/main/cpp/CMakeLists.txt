@@ -27,8 +27,10 @@ find_library(android-lib android REQUIRED)
 find_library(log-lib log REQUIRED)
 find_library(egl-lib EGL REQUIRED)
 find_library(gles-lib GLESv2 REQUIRED)
+find_library(gles3-lib GLESv3 REQUIRED)
+find_library(dl-lib dl REQUIRED)
 find_library(aaudio-lib aaudio REQUIRED)
-target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib} ${aaudio-lib})
+target_link_libraries(gtasan_native PRIVATE ${android-lib} ${log-lib} ${egl-lib} ${gles-lib} ${gles3-lib} ${dl-lib} ${aaudio-lib})
 target_compile_options(
     gtasan_native
     PRIVATE
