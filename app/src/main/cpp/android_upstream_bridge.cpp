@@ -46,8 +46,28 @@ bool PortWindowCreateGLContext() {
         gtasan::android_egl::destroy();
         return false;
     }
+    int drawable_width = 0;
+    int drawable_height = 0;
+    gtasan::android_egl::drawable_size(&drawable_width, &drawable_height);
+    if (drawable_width <= 0 || drawable_height <= 0) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "GLES context is ready but EGL drawable has invalid size %dx%d",
+                            drawable_width, drawable_height);
+        gtasan::android_egl::destroy();
+        return false;
+    }
+    glViewport(0, 0, drawable_width, drawable_height);
+    const GLenum viewport_error = glGetError();
+    if (viewport_error != GL_NO_ERROR) {
+        __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                            "Initial GLES viewport failed: 0x%04x",
+                            static_cast<unsigned>(viewport_error));
+        gtasan::android_egl::destroy();
+        return false;
+    }
     __android_log_print(ANDROID_LOG_INFO, "GTASAN_EGL",
-                        "GLES renderer ready: %s", reinterpret_cast<const char*>(version));
+                        "GLES renderer ready: %s; drawable=%dx%d",
+                        reinterpret_cast<const char*>(version), drawable_width, drawable_height);
     return true;
 }
 void PortWindowSetTitle(const char*) {}
