@@ -225,6 +225,8 @@ bool frame() {
         return false;
     }
     gtasan::android_render_diagnostics::game_frames.fetch_add(1, std::memory_order_relaxed);
+    gtasan::android_render_diagnostics::current_game_state.store(
+        static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
     apply_android_input_to_game();
 
     // Keep the upstream osw_linux.cpp switch semantics exactly: INIT_FRONTEND,
@@ -235,6 +237,8 @@ bool frame() {
     switch (gGameState) {
         case GS_INIT_FRONTEND:
             gGameState = GS_FRONTEND;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
             CLoadingScreen::DoPCTitleFadeOut();
             set_stage("GTA frontend initialized; rendering main menu");
             break;
@@ -255,6 +259,8 @@ bool frame() {
                 break;
 
             gGameState = GS_INIT_PLAYING_GAME;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
             // The upstream loop yields here for a new game; a load request
             // falls through to INIT_PLAYING_GAME in this same turn.
             if (!FrontEndMenuManager.WantsToLoad)
@@ -266,6 +272,8 @@ bool frame() {
             AudioEngine.StartLoadingTune();
             InitialiseGame();
             gGameState = GS_PLAYING_GAME;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
             FrontEndMenuManager.m_MainMenu = false;
             AudioEngine.InitialisePostLoading();
             set_stage("GTA world initialized; entering gameplay frame loop");
