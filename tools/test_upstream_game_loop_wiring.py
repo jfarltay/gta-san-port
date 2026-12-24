@@ -87,6 +87,16 @@ require("release_window_locked()" not in PAUSE,
 require("surface_revision.fetch_add(1)" not in PAUSE,
         "Activity pause must not invalidate a SurfaceView generation without surface destruction")
 require("android_upstream_game::frame()" in WORKER, "worker must execute upstream frames")
+require("PCTempJoyState" in GAME and "engine_input::read()" in GAME,
+        "Android virtual controls and keyboard state must reach the upstream CPad input path")
+require("state.ButtonCross = down(0)" in GAME and "state.LeftStickX" in GAME,
+        "Android pad buttons and analog stick must be mapped into GTA controller state")
+require("FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad" in GAME,
+        "frontend must remain active until it closes or requests a load")
+require("gGameState = GS_INIT_PLAYING_GAME" in GAME and "InitialiseGame()" in GAME,
+        "frontend exit must invoke the upstream GTA world initialization routine")
+require("AudioEngine.StartLoadingTune()" in GAME and "AudioEngine.InitialisePostLoading()" in GAME,
+        "world transition must preserve upstream loading-audio lifecycle")
 DIAGNOSTICS = (CPP / "android_render_diagnostics.h").read_text()
 for counter in ("game_frames", "frontend_frames", "gameplay_frames", "camera_begin_calls",
                 "camera_begin_success", "camera_show_calls", "swap_calls", "swap_success", "swap_failures"):
