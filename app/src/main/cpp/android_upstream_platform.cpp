@@ -10,6 +10,7 @@
 #include "Text/text.h"
 #include "android_platform_services.h"
 #include "android_host.h"
+#include "android_render_diagnostics.h"
 #include <android/native_window.h>
 // windows.h defines MoveMemory as a 3-argument macro, which collides with
 // CMemoryMgr::MoveMemory overload declarations. Preserve the Win32 macro for
@@ -210,12 +211,17 @@ void psWindowSetText(const RwChar* text) { PortWindowSetTitle(text ? text : "GTA
 RwChar psPathGetSeparator() { return '/'; }
 void psCameraShowRaster(RwCamera* camera) {
     if (!camera) return;
+    gtasan::android_render_diagnostics::camera_show_calls.fetch_add(1, std::memory_order_relaxed);
     // Let RenderWare's raster backend flush the upstream render queue and present
     // on its graphics thread; swapping the Android EGL surface here bypasses it.
     RwCameraShowRaster(camera, PSGLOBAL(m_field0), rwRASTERFLIPWAITVSYNC);
 }
 RwBool psCameraBeginUpdate(RwCamera* camera) {
-    return camera && RwCameraBeginUpdate(camera) != nullptr ? TRUE : FALSE;
+    gtasan::android_render_diagnostics::camera_begin_calls.fetch_add(1, std::memory_order_relaxed);
+    const bool began = camera && RwCameraBeginUpdate(camera) != nullptr;
+    if (began)
+        gtasan::android_render_diagnostics::camera_begin_success.fetch_add(1, std::memory_order_relaxed);
+    return began ? TRUE : FALSE;
 }
 RwBool psAlwaysOnTop(RwBool) { return FALSE; }
 void psMouseSetVisibility(RwBool) {}
