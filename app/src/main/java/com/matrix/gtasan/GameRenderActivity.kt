@@ -157,8 +157,9 @@ class GameRenderActivity : Activity(), SensorEventListener {
         status = TextView(this).apply {
             text = "GTA SAN • SA-MODERN GAME CORE • GLES3"
             textSize = 11f
-            maxLines = 7
+            maxLines = 12
             setLineSpacing(2f, 1.05f)
+            setTextIsSelectable(true)
             setTextColor(Color.WHITE)
             setPadding(18, 12, 18, 12)
             setBackgroundColor(0x88090018.toInt())
