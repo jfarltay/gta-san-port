@@ -152,3 +152,6 @@ void get_status(char* output, unsigned long output_size) {
         static_cast<unsigned long long>(diagnostics.camera_raster_width),
         static_cast<unsigned long long>(diagnostics.camera_raster_height),
         static_cast<unsigned long long>(diagnostics.camera_show_calls));
+}
+
+}  // namespace gtasan::android_host
