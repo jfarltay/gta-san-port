@@ -1,5 +1,7 @@
 #include "game_data_mount.h"
 
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
@@ -17,6 +19,25 @@ bool mounted = false;
 bool regular_file(const fs::path& path) {
     std::error_code ec;
     return fs::is_regular_file(path, ec) && !ec;
+}
+
+fs::path find_case_insensitive_file(const fs::path& directory_path, const char* expected_name) {
+    std::error_code ec;
+    if (!fs::is_directory(directory_path, ec) || ec) return {};
+    for (fs::directory_iterator it(directory_path, fs::directory_options::skip_permission_denied, ec), end;
+         !ec && it != end; it.increment(ec)) {
+        const auto name = it->path().filename().string();
+        if (fs::is_regular_file(it->path(), ec) && !ec &&
+            name.size() == std::char_traits<char>::length(expected_name) &&
+            std::equal(name.begin(), name.end(), expected_name,
+                [](unsigned char a, unsigned char b) {
+                    return std::tolower(a) == std::tolower(b);
+                })) {
+            return it->path();
+        }
+        ec.clear();
+    }
+    return {};
 }
 
 bool has_pc_version_marker(const fs::path& path) {
@@ -41,7 +62,10 @@ bool directory(const fs::path& path) {
 }
 
 bool is_game_root(const fs::path& candidate, std::string& reason) {
-    if (!regular_file(candidate / "gta_sa.exe")) {
+    // Android storage is case-sensitive, while Windows game folders commonly
+    // contain GTA_SA.EXE or other casing. Resolve the executable case-insensitively
+    // to match the Kotlin import validator and avoid a false "missing gta_sa.exe".
+    if (find_case_insensitive_file(candidate, "gta_sa.exe").empty()) {
         reason = "missing gta_sa.exe";
         return false;
     }
