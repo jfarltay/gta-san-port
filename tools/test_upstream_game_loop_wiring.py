@@ -59,6 +59,18 @@ require("Initial GLES viewport failed" in BRIDGE and "drawable has invalid size"
         "invalid EGL drawable and initial viewport failures must be reported before game startup")
 require("rgba_depth24_es2" not in EGL and "rgba_depth16_es2" not in EGL,
         "ES2-only EGL configs must not be accepted by the renderer")
+require("eglBindAPI(EGL_OPENGL_ES_API)" in EGL,
+        "EGL must explicitly bind the OpenGL ES client API before creating the context")
+require("rgba_depth16_stencil8" in EGL and "rgba_no_depth" in EGL,
+        "EGL config selection must include practical GLES3 fallbacks for Android GPU drivers")
+require("ANativeWindow_setBuffersGeometry" in EGL and "geometry_result != 0" in EGL,
+        "native window buffer format negotiation failures must be reported")
+require("eglGetCurrentContext() != context" in EGL and "eglGetCurrentSurface(EGL_DRAW)" in EGL,
+        "EGL must verify that the expected context and window surface are actually current")
+require("eglQuerySurface(display, surface, EGL_WIDTH, &w)" in EGL and "w <= 0 || h <= 0" in EGL,
+        "EGL must reject invalid drawable dimensions instead of starting a blank renderer")
+require("EGL unbind requested on owner thread" in EGL,
+        "EGL context handoff must not silently unbind an unrelated context")
 BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
 require("RenderWare context handoff failed" in BRIDGE,
         "RenderWare EGL context handoff failures must be logged")
