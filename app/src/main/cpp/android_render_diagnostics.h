@@ -1,0 +1,56 @@
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+
+namespace gtasan::android_render_diagnostics {
+
+struct Snapshot {
+    std::uint64_t game_frames;
+    std::uint64_t frontend_frames;
+    std::uint64_t gameplay_frames;
+    std::uint64_t camera_begin_calls;
+    std::uint64_t camera_begin_success;
+    std::uint64_t camera_show_calls;
+    std::uint64_t swap_calls;
+    std::uint64_t swap_success;
+    std::uint64_t swap_failures;
+};
+
+inline std::atomic<std::uint64_t> game_frames{0};
+inline std::atomic<std::uint64_t> frontend_frames{0};
+inline std::atomic<std::uint64_t> gameplay_frames{0};
+inline std::atomic<std::uint64_t> camera_begin_calls{0};
+inline std::atomic<std::uint64_t> camera_begin_success{0};
+inline std::atomic<std::uint64_t> camera_show_calls{0};
+inline std::atomic<std::uint64_t> swap_calls{0};
+inline std::atomic<std::uint64_t> swap_success{0};
+inline std::atomic<std::uint64_t> swap_failures{0};
+
+inline Snapshot read() {
+    return {
+        game_frames.load(std::memory_order_relaxed),
+        frontend_frames.load(std::memory_order_relaxed),
+        gameplay_frames.load(std::memory_order_relaxed),
+        camera_begin_calls.load(std::memory_order_relaxed),
+        camera_begin_success.load(std::memory_order_relaxed),
+        camera_show_calls.load(std::memory_order_relaxed),
+        swap_calls.load(std::memory_order_relaxed),
+        swap_success.load(std::memory_order_relaxed),
+        swap_failures.load(std::memory_order_relaxed)
+    };
+}
+
+inline void reset() {
+    game_frames.store(0, std::memory_order_relaxed);
+    frontend_frames.store(0, std::memory_order_relaxed);
+    gameplay_frames.store(0, std::memory_order_relaxed);
+    camera_begin_calls.store(0, std::memory_order_relaxed);
+    camera_begin_success.store(0, std::memory_order_relaxed);
+    camera_show_calls.store(0, std::memory_order_relaxed);
+    swap_calls.store(0, std::memory_order_relaxed);
+    swap_success.store(0, std::memory_order_relaxed);
+    swap_failures.store(0, std::memory_order_relaxed);
+}
+
+} // namespace gtasan::android_render_diagnostics
