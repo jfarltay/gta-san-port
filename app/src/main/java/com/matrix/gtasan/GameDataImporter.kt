@@ -42,19 +42,28 @@ object GameDataImporter {
                 check(totalBytes <= MAX_UNPACKED_BYTES) {
                     "Import exceeds 12 GB safety limit"
                 }
-                onProgress(0, 0L, totalBytes, "Scanning folder • $totalFiles files")
+                if (totalFiles == 1 || totalFiles % 64 == 0) {
+                    onProgress(0, 0L, totalBytes, "Scanning folder • $totalFiles files")
+                }
             }
         }
 
         var copiedFiles = 0
         var copiedBytes = 0L
-        fun reportCopyProgress(phase: String = "Copying files") {
+        var lastProgressAt = 0L
+        var lastProgressPercent = -1
+        fun reportCopyProgress(phase: String = "Copying files", force: Boolean = false) {
             val percent = if (totalBytes > 0L) {
                 ((copiedBytes.coerceAtMost(totalBytes) * 99L) / totalBytes).toInt()
             } else if (totalFiles > 0) {
                 ((copiedFiles * 99L) / totalFiles)
             } else 0
-            onProgress(percent.coerceIn(0, 99), copiedBytes, totalBytes, phase)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (force || percent != lastProgressPercent || now - lastProgressAt >= 250L) {
+                onProgress(percent.coerceIn(0, 99), copiedBytes, totalBytes, phase)
+                lastProgressAt = now
+                lastProgressPercent = percent
+            }
         }
 
         fun copyNode(node: DocumentFile, target: File, depth: Int) {
