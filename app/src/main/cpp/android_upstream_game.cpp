@@ -17,6 +17,7 @@
 #include <win/GameState.h>
 
 #include <android/log.h>
+#include <algorithm>
 #include <android/native_window.h>
 #include <cstdlib>
 #include <cstdio>
