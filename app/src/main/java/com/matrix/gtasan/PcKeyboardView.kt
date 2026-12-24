@@ -28,6 +28,7 @@ class PcKeyboardView(
         listOf("CTRL","ALT","SPACE","←","↓","→","TAB")
     )
     private val pressed = mutableSetOf<String>()
+    private var currentKey: String? = null
     private var dragPointer = -1
     private var lastX = 0f
     private var lastY = 0f
@@ -45,6 +46,7 @@ class PcKeyboardView(
     fun releaseAll() {
         pressed.toList().forEach { onKeyState(it, false) }
         pressed.clear()
+        currentKey = null
         invalidate()
     }
 
@@ -96,7 +98,7 @@ class PcKeyboardView(
                     lastX = event.rawX
                     lastY = event.rawY
                 } else {
-                    updateKey(event.x, event.y, true)
+                    setCurrentKey(keyAt(event.x, event.y))
                 }
                 return true
             }
@@ -119,8 +121,7 @@ class PcKeyboardView(
                     lastX = event.rawX
                     lastY = event.rawY
                 } else if (event.pointerCount == 1) {
-                    releaseAll()
-                    updateKey(event.x, event.y, true)
+                    setCurrentKey(keyAt(event.x, event.y))
                 }
                 return true
             }
@@ -163,6 +164,29 @@ class PcKeyboardView(
         if (col !in keys.indices) return
         val key = keys[col]
         if (down && pressed.add(key)) onKeyState(key, true)
+    }
+
+    private fun keyAt(x: Float, y: Float): String? {
+        if (y < headerHeight) return null
+        val pad = 3f * density
+        val contentTop = headerHeight + pad
+        val rowGap = 2f * density
+        val rowHeight = max(14f * density, (height - contentTop - pad - rowGap * (rows.size - 1)) / rows.size)
+        val row = ((y - contentTop) / (rowHeight + rowGap)).toInt()
+        if (row !in rows.indices) return null
+        val keys = rows[row]
+        val gap = 2f * density
+        val keyWidth = (width - pad * 2 - gap * (keys.size - 1)) / keys.size
+        val col = ((x - pad) / (keyWidth + gap)).toInt()
+        return keys.getOrNull(col)
+    }
+
+    private fun setCurrentKey(next: String?) {
+        if (next == currentKey) return
+        currentKey?.let { pressed.remove(it); onKeyState(it, false) }
+        currentKey = next
+        next?.let { if (pressed.add(it)) onKeyState(it, true) }
+        invalidate()
     }
 
     override fun performClick(): Boolean {
