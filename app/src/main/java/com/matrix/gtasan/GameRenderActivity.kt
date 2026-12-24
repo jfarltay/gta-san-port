@@ -194,7 +194,10 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        if (gameDataMounted) NativeEngine.onAppResume()
+        // Resume the Android render host even when game data is missing.
+        // The native worker can then report the real import/initialization error
+        // instead of remaining permanently in app=paused with zero lifecycle events.
+        NativeEngine.onAppResume()
         if (gyroEnabled) gyroSensor?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         statusHandler.removeCallbacks(statusTicker)
         statusHandler.post(statusTicker)
