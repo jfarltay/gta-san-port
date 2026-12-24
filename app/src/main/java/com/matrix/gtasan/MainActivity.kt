@@ -25,7 +25,24 @@ class MainActivity : Activity() {
     private lateinit var gameDataStatus: TextView
     private lateinit var folderImportButton: Button
     private lateinit var zipImportButton: Button
+    private lateinit var importProgressBar: ProgressBar
+    private lateinit var importProgressLabel: TextView
     private var importInProgress = false
+    private var importStartedAt = 0L
+    private var importPercent = 0
+    private var importPhase = "Waiting"
+    private val importTimerHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val importTimer = object : Runnable {
+        override fun run() {
+            if (!importInProgress || !::importProgressLabel.isInitialized) return
+            val elapsed = ((android.os.SystemClock.elapsedRealtime() - importStartedAt) / 1000L)
+                .coerceAtLeast(0L)
+            importProgressLabel.text = "$importPhase • $importPercent% • ${formatImportTime(elapsed)}"
+            importTimerHandler.postDelayed(this, 1000L)
+        }
+    }
+    private fun formatImportTime(seconds: Long): String =
+        String.format(java.util.Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
     private lateinit var uiFeedback: UiFeedback
     private lateinit var audioManager: AudioManager
     private fun tr(key: String): String {
@@ -222,6 +239,17 @@ class MainActivity : Activity() {
         importCard.addView(label("Import your compatible GTA San Andreas PC 1.0 folder or ZIP. The native game frontend starts after the data and renderer pass validation.", 13f, Color.LTGRAY))
         gameDataStatus = label("GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data")), 12f, Color.rgb(255, 205, 90), true)
         importCard.addView(gameDataStatus)
+        importProgressLabel = label("IMPORT: 0% • 00:00", 12f, Color.rgb(110, 230, 180), true)
+        importCard.addView(importProgressLabel)
+        importProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            isIndeterminate = false
+        }
+        importCard.addView(importProgressBar, LinearLayout.LayoutParams(-1, dp(10)).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(8)
+        })
         val importRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }; importCard.addView(importRow)
         folderImportButton = Button(this).apply {
             text = tr("folder")
@@ -323,13 +351,28 @@ class MainActivity : Activity() {
         val uri = data.data!!
         if (importInProgress) return
         importInProgress = true
+        importStartedAt = android.os.SystemClock.elapsedRealtime()
+        importPercent = 0
+        importPhase = if (requestCode == 71) "Scanning selected folder" else "Extracting ZIP"
+        importProgressBar.progress = 0
+        importProgressLabel.text = "$importPhase • 0% • 00:00"
+        importTimerHandler.removeCallbacks(importTimer)
+        importTimerHandler.post(importTimer)
         folderImportButton.isEnabled = false
         zipImportButton.isEnabled = false
-        gameDataStatus.text = "GAME DATA: Importing... Please wait"
+        gameDataStatus.text = "GAME DATA: Importing and validating..."
         Thread {
             val result = try {
                 when (requestCode) {
-                    71 -> GameDataImporter.importFolder(this, uri)
+                    71 -> GameDataImporter.importFolder(this, uri) { percent, copied, total, phase ->
+                        runOnUiThread {
+                            importPercent = percent
+                            importPhase = if (total > 0L) {
+                                "$phase • ${android.text.format.Formatter.formatFileSize(this, copied)} / ${android.text.format.Formatter.formatFileSize(this, total)}"
+                            } else phase
+                            importProgressBar.progress = percent
+                        }
+                    }
                     72 -> GameDataImporter.importZip(this, uri)
                     else -> "Unsupported import type"
                 }
@@ -338,8 +381,16 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 importInProgress = false
+                importTimerHandler.removeCallbacks(importTimer)
                 folderImportButton.isEnabled = true
                 zipImportButton.isEnabled = true
+                val succeeded = result.startsWith("Validated:")
+                importPercent = if (succeeded) 100 else importPercent
+                importProgressBar.progress = importPercent
+                val elapsed = ((android.os.SystemClock.elapsedRealtime() - importStartedAt) / 1000L)
+                    .coerceAtLeast(0L)
+                importPhase = if (succeeded) "Import complete" else "Import failed"
+                importProgressLabel.text = "$importPhase • $importPercent% • ${formatImportTime(elapsed)}"
                 gameDataStatus.text = "GAME DATA: " + GameDataStatus.inspect(java.io.File(filesDir, "game-data"))
                 Toast.makeText(this, result, Toast.LENGTH_LONG).show()
             }
