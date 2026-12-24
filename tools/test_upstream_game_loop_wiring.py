@@ -114,10 +114,12 @@ require("swap_success.fetch_add" in BRIDGE and "swap_failures.fetch_add" in BRID
         "actual EGL presentation successes and failures must be counted")
 require("context_handoff_success.fetch_add" in BRIDGE and "context_handoff_failures.fetch_add" in BRIDGE,
         "RenderQueue EGL context handoff results must be counted")
-require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | presentFPS=%llu | EGL-thread=%llu/%llu fail=%llu" in HOST,
+require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | PRESENT-FPS=%llu | game-frame=%lluus | EGL-thread=%llu/%llu fail=%llu" in HOST,
         "native status must expose game, real presentation FPS, and EGL thread handoff counters")
 require("android_render_diagnostics::presented_fps.store" in WORKER,
         "presented FPS must be measured from successful EGL swaps, not only game-loop iterations")
+require("game_frame_time_us.store" in WORKER and "LOOP-FPS=%d" in HOST,
+        "the overlay must distinguish loop FPS, presented FPS, and native frame execution time")
 require("double-throttled the renderer" in WORKER and "sleep_for(target - spent)" not in WORKER,
         "the worker must not apply a second frame wait that halves the selected FPS cap")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
