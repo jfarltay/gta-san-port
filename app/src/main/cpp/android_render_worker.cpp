@@ -90,7 +90,6 @@ void render_loop() {
             frames_in_window = 0;
         }
 
-        const auto frame_start = std::chrono::steady_clock::now();
         if (!android_upstream_game::frame()) {
             __android_log_print(ANDROID_LOG_ERROR, kTag, "Upstream game frame failed: %s",
                                 android_upstream_game::last_error());
@@ -129,12 +128,9 @@ void render_loop() {
             fps_window_start = frame_now;
         }
 
-        const int fps_cap = engine_graphics_config::get().fps_cap;
-        if (fps_cap > 0) {
-            const auto target = std::chrono::milliseconds(1000 / fps_cap);
-            const auto spent = std::chrono::steady_clock::now() - frame_start;
-            if (spent < target) std::this_thread::sleep_for(target - spent);
-        }
+        // The frame interval is already enforced by the condition-variable
+        // wait at the top of the loop. Sleeping for another full frame here
+        // double-throttled the renderer (e.g. a 60 FPS cap became ~30 FPS).
     }
 
     if (game_ready) android_upstream_game::shutdown();
