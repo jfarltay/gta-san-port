@@ -12,6 +12,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <exception>
 #include <mutex>
 #include <thread>
 
@@ -72,7 +73,29 @@ void render_loop() {
         }
 
         if (!game_ready) {
-            if (!android_upstream_game::initialize(probe, width, height)) {
+            bool initialized = false;
+            try {
+                initialized = android_upstream_game::initialize(probe, width, height);
+            } catch (const std::exception& error) {
+                android_upstream_game::report_exception("Exception during Game Core initialization", error.what());
+                __android_log_print(ANDROID_LOG_FATAL, kTag, "Game Core initialization exception: %s", error.what());
+                {
+                    std::lock_guard<std::mutex> lock(worker_mutex);
+                    stop_requested = true;
+                }
+                ANativeWindow_release(probe);
+                break;
+            } catch (...) {
+                android_upstream_game::report_exception("Unknown exception during Game Core initialization", "non-standard C++ exception");
+                __android_log_print(ANDROID_LOG_FATAL, kTag, "Unknown Game Core initialization exception");
+                {
+                    std::lock_guard<std::mutex> lock(worker_mutex);
+                    stop_requested = true;
+                }
+                ANativeWindow_release(probe);
+                break;
+            }
+            if (!initialized) {
                 __android_log_print(ANDROID_LOG_ERROR, kTag, "Game Core start deferred: %s",
                                     android_upstream_game::last_error());
                 ANativeWindow_release(probe);
@@ -91,7 +114,27 @@ void render_loop() {
         }
 
         const auto game_frame_start = std::chrono::steady_clock::now();
-        if (!android_upstream_game::frame()) {
+        bool frame_ok = false;
+        try {
+            frame_ok = android_upstream_game::frame();
+        } catch (const std::exception& error) {
+            android_upstream_game::report_exception("Exception during GTA frame", error.what());
+            __android_log_print(ANDROID_LOG_FATAL, kTag, "GTA frame exception: %s", error.what());
+            {
+                std::lock_guard<std::mutex> lock(worker_mutex);
+                stop_requested = true;
+            }
+            break;
+        } catch (...) {
+            android_upstream_game::report_exception("Unknown exception during GTA frame", "non-standard C++ exception");
+            __android_log_print(ANDROID_LOG_FATAL, kTag, "Unknown GTA frame exception");
+            {
+                std::lock_guard<std::mutex> lock(worker_mutex);
+                stop_requested = true;
+            }
+            break;
+        }
+        if (!frame_ok) {
             __android_log_print(ANDROID_LOG_ERROR, kTag, "Upstream game frame failed: %s",
                                 android_upstream_game::last_error());
             android_upstream_game::shutdown();
