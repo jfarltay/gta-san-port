@@ -53,11 +53,13 @@ object GameDataImporter {
         var lastProgressAt = 0L
         var lastProgressPercent = -1
         fun reportCopyProgress(phase: String = "Copying files", force: Boolean = false) {
-            val percent = if (totalBytes > 0L) {
-                ((copiedBytes.coerceAtMost(totalBytes) * 99L) / totalBytes).toInt()
-            } else if (totalFiles > 0) {
-                ((copiedFiles * 99L) / totalFiles)
-            } else 0
+            val percent: Int = when {
+                totalBytes > 0L ->
+                    ((copiedBytes.coerceAtMost(totalBytes) * 99L) / totalBytes).toInt()
+                totalFiles > 0 ->
+                    ((copiedFiles * 99L) / totalFiles).toInt()
+                else -> 0
+            }
             val now = android.os.SystemClock.elapsedRealtime()
             if (force || percent != lastProgressPercent || now - lastProgressAt >= 250L) {
                 onProgress(percent.coerceIn(0, 99), copiedBytes, totalBytes, phase)
