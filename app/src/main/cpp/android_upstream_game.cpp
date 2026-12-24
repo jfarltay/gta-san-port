@@ -3,6 +3,7 @@
 #include "android_egl.h"
 #include "android_platform_services.h"
 #include "game_data_mount.h"
+#include "android_render_diagnostics.h"
 
 #include <Core/Game.h>
 #include <Core/Main.h>
@@ -177,6 +178,7 @@ bool frame() {
         set_error("Frame requested before Game Core and EGL initialization completed");
         return false;
     }
+    gtasan::android_render_diagnostics::game_frames.fetch_add(1, std::memory_order_relaxed);
     RsEventStatus status = rsEVENTNOTPROCESSED;
     if (gGameState == GS_INIT_FRONTEND) {
         gGameState = GS_FRONTEND;
@@ -185,8 +187,10 @@ bool frame() {
     }
 
     if (gGameState == GS_FRONTEND) {
+        gtasan::android_render_diagnostics::frontend_frames.fetch_add(1, std::memory_order_relaxed);
         status = RsEventHandler(rsFRONTENDIDLE, nullptr);
     } else if (gGameState == GS_PLAYING_GAME) {
+        gtasan::android_render_diagnostics::gameplay_frames.fetch_add(1, std::memory_order_relaxed);
         status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
     } else {
         set_error("Unexpected GTA startup state; frontend transition did not complete");
