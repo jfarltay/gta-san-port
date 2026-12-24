@@ -87,6 +87,16 @@ require("release_window_locked()" not in PAUSE,
 require("surface_revision.fetch_add(1)" not in PAUSE,
         "Activity pause must not invalidate a SurfaceView generation without surface destruction")
 require("android_upstream_game::frame()" in WORKER, "worker must execute upstream frames")
+DIAGNOSTICS = (CPP / "android_render_diagnostics.h").read_text()
+for counter in ("game_frames", "frontend_frames", "gameplay_frames", "camera_begin_calls",
+                "camera_begin_success", "camera_show_calls", "swap_calls", "swap_success", "swap_failures"):
+    require(counter in DIAGNOSTICS, "missing runtime rendering diagnostic counter: " + counter)
+require("camera_show_calls.fetch_add" in PLATFORM, "camera raster submissions must be counted")
+require("camera_begin_success.fetch_add" in PLATFORM, "successful camera begins must be counted")
+require("swap_success.fetch_add" in BRIDGE and "swap_failures.fetch_add" in BRIDGE,
+        "actual EGL presentation successes and failures must be counted")
+require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu" in HOST,
+        "native status must expose Game, RenderWare camera, and EGL presentation counters")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
 
 # These are the pinned sa_modern event and gameplay entry points. rsIDLE with
