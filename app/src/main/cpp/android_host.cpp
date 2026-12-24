@@ -125,7 +125,7 @@ void set_render_stats(int fps, int render_w, int render_h) {
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
     std::snprintf(output, output_size,
-        "ARM64 host | surface=%dx%d | render=%dx%d | LOOP-FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | PRESENT-FPS=%llu | game-frame=%lluus | EGL-thread=%llu/%llu fail=%llu",
+        "ARM64 host | surface=%dx%d | render=%dx%d | LOOP-FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu state=%llu | camera=%llu/%llu begin-fail=%llu null=%llu raster=%llux%llu show=%llu | swap=%llu/%llu fail=%llu | PRESENT-FPS=%llu | game-frame=%lluus | EGL-thread=%llu/%llu fail=%llu",
         width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
         touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
@@ -134,8 +134,13 @@ void get_status(char* output, unsigned long output_size) {
         static_cast<unsigned long long>(android_render_diagnostics::read().game_frames),
         static_cast<unsigned long long>(android_render_diagnostics::read().frontend_frames),
         static_cast<unsigned long long>(android_render_diagnostics::read().gameplay_frames),
+        static_cast<unsigned long long>(android_render_diagnostics::read().current_game_state),
         static_cast<unsigned long long>(android_render_diagnostics::read().camera_begin_success),
         static_cast<unsigned long long>(android_render_diagnostics::read().camera_begin_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_begin_failures),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_null_calls),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_raster_width),
+        static_cast<unsigned long long>(android_render_diagnostics::read().camera_raster_height),
         static_cast<unsigned long long>(android_render_diagnostics::read().camera_show_calls),
         static_cast<unsigned long long>(android_render_diagnostics::read().swap_success),
         static_cast<unsigned long long>(android_render_diagnostics::read().swap_calls),
