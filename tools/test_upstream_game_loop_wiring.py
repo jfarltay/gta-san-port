@@ -97,8 +97,6 @@ require('std::getenv("GTASA_PORT_PLAY") && FrontEndMenuManager.m_field5c' in GAM
         "direct play must clear the frontend pause before starting the game")
 require("CTimer::EndUserPause()" in GAME and "android_upstream_restore_frontend_gamma()" in GAME,
         "direct play must restore the game timer and configured gamma to prevent a persistent dark screen")
-require("gtasaGameGamma.setGamma(FrontEndMenuManager.m_field3c / BRIGHTNESS_GAMMA_SCALE, true)" in PLATFORM,
-        "Android frontend exit must restore the configured gamma ramp")
 require("FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad" in GAME,
         "frontend must remain active until it closes or requests a load")
 require("gGameState = GS_INIT_PLAYING_GAME" in GAME and "InitialiseGame()" in GAME,
@@ -139,6 +137,8 @@ require("gGameState = GS_INIT_FRONTEND;" in GAME, "startup must enter the upstre
 require("RsEventHandler(rsFRONTENDIDLE, nullptr)" in GAME, "frontend must render through rsFRONTENDIDLE")
 require("CLoadingScreen::DoPCTitleFadeOut()" in GAME, "frontend transition must fade out the loading screen")
 PLATFORM = (CPP / "android_upstream_platform.cpp").read_text()
+require("gtasaGameGamma.setGamma(FrontEndMenuManager.m_field3c / BRIGHTNESS_GAMMA_SCALE, true)" in PLATFORM,
+        "Android frontend exit must restore the configured gamma ramp")
 require("camera_show_calls.fetch_add" in PLATFORM, "camera raster submissions must be counted")
 require("camera_begin_success.fetch_add" in PLATFORM, "successful camera begins must be counted")
 require("FrontEndMenuManager.LoadSettings()" in PLATFORM, "Android platform must load frontend settings")
