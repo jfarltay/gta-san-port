@@ -4,9 +4,11 @@
 #include "android_platform_services.h"
 #include "game_data_mount.h"
 #include "android_render_diagnostics.h"
+#include "engine_input.h"
 
 #include <Core/Game.h>
 #include <Core/Main.h>
+#include <Core/Pad.h>
 #include <Core/Timer.h>
 #include <skeleton/skeleton.h>
 #include <FrontEnd/loadingscreen.h>
@@ -173,12 +175,43 @@ bool initialize(ANativeWindow* window, int width, int height) {
     return true;
 }
 
+namespace {
+void apply_android_input_to_game() {
+    CPad* pad = CPad::GetPad(0);
+    if (!pad) return;
+
+    const auto input = gtasan::engine_input::read();
+    auto& state = pad->PCTempJoyState;
+    state.Clear();
+
+    state.LeftStickX = static_cast<int16>(input.move_x * PAD_STICK_RANGE);
+    state.LeftStickY = static_cast<int16>(-input.move_y * PAD_STICK_RANGE);
+    state.RightStickX = static_cast<int16>(std::clamp(input.look_x / 8.0f, -1.0f, 1.0f) * PAD_STICK_RANGE);
+    state.RightStickY = static_cast<int16>(std::clamp(-input.look_y / 8.0f, -1.0f, 1.0f) * PAD_STICK_RANGE);
+
+    const auto down = [mask = input.buttons](unsigned bit) {
+        return (mask & (1u << bit)) != 0 ? PAD_BUTTON_DOWN : 0;
+    };
+    state.ButtonCross = down(0);
+    state.ButtonCircle = down(1);
+    state.LeftShoulder1 = down(2);
+    state.LeftShoulder2 = down(3);
+    state.RightShoulder1 = down(4);
+    state.Start = down(5);
+    state.Select = down(6);
+    state.ButtonTriangle = down(7);
+    state.ButtonSquare = down(8);
+}
+}  // namespace
+
 bool frame() {
     if (!initialized || !rw_initialized || !android_egl::ready()) {
         set_error("Frame requested before Game Core and EGL initialization completed");
         return false;
     }
     gtasan::android_render_diagnostics::game_frames.fetch_add(1, std::memory_order_relaxed);
+    apply_android_input_to_game();
+
     RsEventStatus status = rsEVENTNOTPROCESSED;
     if (gGameState == GS_INIT_FRONTEND) {
         gGameState = GS_FRONTEND;
@@ -189,11 +222,29 @@ bool frame() {
     if (gGameState == GS_FRONTEND) {
         gtasan::android_render_diagnostics::frontend_frames.fetch_add(1, std::memory_order_relaxed);
         status = RsEventHandler(rsFRONTENDIDLE, nullptr);
-    } else if (gGameState == GS_PLAYING_GAME) {
+
+        // Match sa_modern's OSW state machine: keep drawing the menu while it
+        // is active, but advance when the menu closes or requests a save load.
+        if (!(FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad)) {
+            gGameState = GS_INIT_PLAYING_GAME;
+        }
+    }
+
+    if (gGameState == GS_INIT_PLAYING_GAME) {
+        set_stage("Starting GTA world through upstream InitialiseGame");
+        AudioEngine.StartLoadingTune();
+        InitialiseGame();
+        gGameState = GS_PLAYING_GAME;
+        FrontEndMenuManager.m_MainMenu = false;
+        AudioEngine.InitialisePostLoading();
+        set_stage("GTA world initialized; entering gameplay frame loop");
+    }
+
+    if (gGameState == GS_PLAYING_GAME) {
         gtasan::android_render_diagnostics::gameplay_frames.fetch_add(1, std::memory_order_relaxed);
         status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
-    } else {
-        set_error("Unexpected GTA startup state; frontend transition did not complete");
+    } else if (gGameState != GS_FRONTEND) {
+        set_error("Unexpected GTA startup state; cannot advance frontend/game loop");
         return false;
     }
 
