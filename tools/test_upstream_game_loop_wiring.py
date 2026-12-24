@@ -61,6 +61,8 @@ require("rgba_depth24_es2" not in EGL and "rgba_depth16_es2" not in EGL,
         "ES2-only EGL configs must not be accepted by the renderer")
 require("eglBindAPI(EGL_OPENGL_ES_API)" in EGL,
         "EGL must explicitly bind the OpenGL ES client API before creating the context")
+require("eglBindAPI(EGL_OPENGL_ES_API) on render thread" in EGL,
+        "EGL must rebind the thread-local GLES API before RenderQueue takes the context")
 require("rgba_depth16_stencil8" in EGL and "rgba_no_depth" in EGL,
         "EGL config selection must include practical GLES3 fallbacks for Android GPU drivers")
 require("ANativeWindow_setBuffersGeometry" in EGL and "geometry_result != 0" in EGL,
@@ -105,12 +107,19 @@ require("AudioEngine.StartLoadingTune()" in GAME and "AudioEngine.InitialisePost
         "world transition must preserve upstream loading-audio lifecycle")
 DIAGNOSTICS = (CPP / "android_render_diagnostics.h").read_text()
 for counter in ("game_frames", "frontend_frames", "gameplay_frames", "camera_begin_calls",
-                "camera_begin_success", "camera_show_calls", "swap_calls", "swap_success", "swap_failures"):
+                "camera_begin_success", "camera_show_calls", "swap_calls", "swap_success", "swap_failures",
+                "context_handoff_calls", "context_handoff_success", "context_handoff_failures", "presented_fps"):
     require(counter in DIAGNOSTICS, "missing runtime rendering diagnostic counter: " + counter)
 require("swap_success.fetch_add" in BRIDGE and "swap_failures.fetch_add" in BRIDGE,
         "actual EGL presentation successes and failures must be counted")
-require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu" in HOST,
-        "native status must expose Game, RenderWare camera, and EGL presentation counters")
+require("context_handoff_success.fetch_add" in BRIDGE and "context_handoff_failures.fetch_add" in BRIDGE,
+        "RenderQueue EGL context handoff results must be counted")
+require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | presentFPS=%llu | EGL-thread=%llu/%llu fail=%llu" in HOST,
+        "native status must expose game, real presentation FPS, and EGL thread handoff counters")
+require("android_render_diagnostics::presented_fps.store" in WORKER,
+        "presented FPS must be measured from successful EGL swaps, not only game-loop iterations")
+require("double-throttled the renderer" in WORKER and "sleep_for(target - spent)" not in WORKER,
+        "the worker must not apply a second frame wait that halves the selected FPS cap")
 require("android_upstream_game::shutdown()" in WORKER, "worker must shut down Game Core")
 
 # These are the pinned sa_modern event and gameplay entry points. rsIDLE with
