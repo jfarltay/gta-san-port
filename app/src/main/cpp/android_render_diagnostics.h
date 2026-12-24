@@ -24,6 +24,7 @@ struct Snapshot {
     std::uint64_t camera_raster_width;
     std::uint64_t camera_raster_height;
     std::uint64_t current_game_state;
+    std::uint64_t presented_fps;
 };
 
 inline std::atomic<std::uint64_t> game_frames{0};
@@ -65,7 +66,8 @@ inline Snapshot read() {
         camera_null_calls.load(std::memory_order_relaxed),
         camera_raster_width.load(std::memory_order_relaxed),
         camera_raster_height.load(std::memory_order_relaxed),
-        current_game_state.load(std::memory_order_relaxed)
+        current_game_state.load(std::memory_order_relaxed),
+        presented_fps.load(std::memory_order_relaxed)
     };
 }
 
