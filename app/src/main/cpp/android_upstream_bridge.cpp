@@ -1,6 +1,7 @@
 #include "android_egl.h"
 #include "android_platform_services.h"
 #include "android_host.h"
+#include "android_render_diagnostics.h"
 
 #include "gl_loader.h"
 
@@ -72,20 +73,40 @@ bool PortWindowCreateGLContext() {
 }
 void PortWindowSetTitle(const char*) {}
 void PortWindowGLMakeCurrent(bool current) {
+    using namespace gtasan::android_render_diagnostics;
+    context_handoff_calls.fetch_add(1, std::memory_order_relaxed);
     if (!gtasan::android_egl::make_current(current)) {
+        context_handoff_failures.fetch_add(1, std::memory_order_relaxed);
         __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
-                            "RenderWare context handoff failed: %s",
-                            gtasan::android_egl::last_error());
+                            "RenderWare context handoff failed (current=%d): %s",
+                            current ? 1 : 0, gtasan::android_egl::last_error());
+        return;
+    }
+    context_handoff_success.fetch_add(1, std::memory_order_relaxed);
+    if (current) {
+        const GLubyte* version = glGetString(GL_VERSION);
+        const GLenum error = glGetError();
+        if (!version || error != GL_NO_ERROR) {
+            context_handoff_failures.fetch_add(1, std::memory_order_relaxed);
+            __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
+                                "RenderWare thread has no usable GLES context: version=%s glError=0x%04x",
+                                version ? reinterpret_cast<const char*>(version) : "null",
+                                static_cast<unsigned>(error));
+        }
     }
 }
 void PortWindowGetDrawableSize(int* width, int* height) { gtasan::android_egl::drawable_size(width, height); }
 void* PortWindowGLGetProcAddress(const char* name) { return gtasan::android_egl::get_proc_address(name); }
 void PortWindowSwap(bool vsync) {
+    gtasan::android_render_diagnostics::swap_calls.fetch_add(1, std::memory_order_relaxed);
     if (!gtasan::android_egl::swap(vsync)) {
+        gtasan::android_render_diagnostics::swap_failures.fetch_add(1, std::memory_order_relaxed);
         __android_log_print(ANDROID_LOG_ERROR, "GTASAN_EGL",
                             "RenderWare frame presentation failed: %s",
                             gtasan::android_egl::last_error());
+        return;
     }
+    gtasan::android_render_diagnostics::swap_success.fetch_add(1, std::memory_order_relaxed);
 }
 const char* PortWindowLastError() { return gtasan::android_egl::last_error(); }
 void PortWindowKeepAlive(const char*) {}

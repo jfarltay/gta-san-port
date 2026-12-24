@@ -17,12 +17,56 @@ object GameDataImporter {
     private const val MAX_UNPACKED_BYTES = 12L * 1024L * 1024L * 1024L
     private const val COPY_BUFFER_BYTES = 1024 * 1024
 
-    fun importFolder(context: Context, uri: Uri): String {
+    fun importFolder(
+        context: Context,
+        uri: Uri,
+        onProgress: (percent: Int, copiedBytes: Long, totalBytes: Long, phase: String) -> Unit = { _, _, _, _ -> }
+    ): String {
         val source = DocumentFile.fromTreeUri(context, uri)
             ?: return "Folder could not be opened"
         val destination = freshDestination(context)
-        var count = 0
-        var bytes = 0L
+        var totalFiles = 0
+        var totalBytes = 0L
+
+        // Pre-scan first so the progress percentage is based on actual source
+        // file sizes whenever the SAF provider exposes them.
+        fun measure(node: DocumentFile, depth: Int) {
+            require(depth <= 20) { "Folder nesting is too deep" }
+            if (node.isDirectory) {
+                node.listFiles().forEach { measure(it, depth + 1) }
+            } else if (node.isFile) {
+                totalFiles++
+                check(totalFiles <= MAX_FILES) { "Too many files" }
+                val length = node.length().coerceAtLeast(0L)
+                totalBytes = Math.addExact(totalBytes, length)
+                check(totalBytes <= MAX_UNPACKED_BYTES) {
+                    "Import exceeds 12 GB safety limit"
+                }
+                if (totalFiles == 1 || totalFiles % 64 == 0) {
+                    onProgress(0, 0L, totalBytes, "Scanning folder • $totalFiles files")
+                }
+            }
+        }
+
+        var copiedFiles = 0
+        var copiedBytes = 0L
+        var lastProgressAt = 0L
+        var lastProgressPercent = -1
+        fun reportCopyProgress(phase: String = "Copying files", force: Boolean = false) {
+            val percent: Int = when {
+                totalBytes > 0L ->
+                    ((copiedBytes.coerceAtMost(totalBytes) * 99L) / totalBytes).toInt()
+                totalFiles > 0 ->
+                    ((copiedFiles * 99L) / totalFiles).toInt()
+                else -> 0
+            }
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (force || percent != lastProgressPercent || now - lastProgressAt >= 250L) {
+                onProgress(percent.coerceIn(0, 99), copiedBytes, totalBytes, phase)
+                lastProgressAt = now
+                lastProgressPercent = percent
+            }
+        }
 
         fun copyNode(node: DocumentFile, target: File, depth: Int) {
             require(depth <= 20) { "Folder nesting is too deep" }
@@ -34,8 +78,6 @@ object GameDataImporter {
                 check(dir.mkdirs() || dir.isDirectory) { "Could not create import folder" }
                 node.listFiles().forEach { copyNode(it, dir, depth + 1) }
             } else if (node.isFile) {
-                count++
-                check(count <= MAX_FILES) { "Too many files" }
                 val out = File(target, cleanName(node.name ?: "file"))
                 check(out.canonicalPath.startsWith(destination.canonicalPath + File.separator)) {
                     "Invalid file path"
@@ -49,20 +91,30 @@ object GameDataImporter {
                             while (true) {
                                 val n = input.read(buffer)
                                 if (n < 0) break
-                                bytes += n
-                                check(bytes <= MAX_UNPACKED_BYTES) {
+                                copiedBytes = Math.addExact(copiedBytes, n.toLong())
+                                check(copiedBytes <= MAX_UNPACKED_BYTES) {
                                     "Import exceeds 12 GB safety limit"
                                 }
                                 output.write(buffer, 0, n)
+                                reportCopyProgress()
                             }
                         }
                     }
                 }
+                copiedFiles++
+                reportCopyProgress()
             }
         }
+
         return ImportStaging.onFailure(destination) {
+            onProgress(0, 0L, 0L, "Scanning folder")
+            source.listFiles().forEach { measure(it, 0) }
+            onProgress(0, 0L, totalBytes, "Starting copy • $totalFiles files")
             source.listFiles().forEach { copyNode(it, destination, 0) }
-            commitImport(destination, count, bytes)
+            onProgress(99, copiedBytes, totalBytes, "Validating game files")
+            val result = commitImport(destination, copiedFiles, copiedBytes)
+            onProgress(100, copiedBytes, totalBytes, "Import complete")
+            result
         }
     }
 

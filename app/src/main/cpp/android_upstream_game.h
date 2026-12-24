@@ -12,5 +12,8 @@ bool initialize(ANativeWindow* window, int width, int height);
 bool frame();
 void shutdown();
 const char* last_error();
+// Converts an unexpected C++ exception at the Android thread boundary into a
+// persistent startup error instead of allowing std::terminate to close the app.
+void report_exception(const char* stage, const char* detail);
 
 }  // namespace gtasan::android_upstream_game

@@ -1,5 +1,6 @@
 #include "android_host.h"
 #include "android_egl.h"
+#include "android_render_diagnostics.h"
 #include "android_upstream_game.h"
 #include "engine_runtime.h"
 #include "engine_input.h"
@@ -123,13 +124,34 @@ void set_render_stats(int fps, int render_w, int render_h) {
 
 void get_status(char* output, unsigned long output_size) {
     if (output == nullptr || output_size == 0) return;
+    const auto diagnostics = android_render_diagnostics::read();
     std::snprintf(output, output_size,
-        "ARM64 host | surface=%dx%d | render=%dx%d | FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s",
+        "ARM64 host | surface=%dx%d | render=%dx%d | LOOP-FPS=%d | touches=%d | input=%.2f,%.2f/%d | app=%s | GL=%s | lifecycle=%d | engine=%s | game-data=%s | data-error=%s | startup=%s | EGL=%s | game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu | PRESENT-FPS=%llu | game-frame=%lluus | EGL-thread=%llu/%llu fail=%llu | state=%llu begin-fail=%llu null=%llu raster-size=%llux%llu show=%llu",
         width.load(), height.load(), render_width.load(), render_height.load(), render_fps.load(),
         touch_count.load(), move_x.load(), move_y.load(), buttons.load(),
         app_resumed.load() ? "resumed" : "paused",
         gl_ready.load() ? "ready" : "waiting", lifecycle_events.load(), engine_runtime::state_name(),
-        game_data_mount::status(), game_data_mount::error().c_str(), android_upstream_game::last_error(), android_egl::last_error());
+        game_data_mount::status(), game_data_mount::error().c_str(), android_upstream_game::last_error(), android_egl::last_error(),
+        static_cast<unsigned long long>(diagnostics.game_frames),
+        static_cast<unsigned long long>(diagnostics.frontend_frames),
+        static_cast<unsigned long long>(diagnostics.gameplay_frames),
+        static_cast<unsigned long long>(diagnostics.camera_begin_success),
+        static_cast<unsigned long long>(diagnostics.camera_begin_calls),
+        static_cast<unsigned long long>(diagnostics.camera_show_calls),
+        static_cast<unsigned long long>(diagnostics.swap_success),
+        static_cast<unsigned long long>(diagnostics.swap_calls),
+        static_cast<unsigned long long>(diagnostics.swap_failures),
+        static_cast<unsigned long long>(diagnostics.presented_fps),
+        static_cast<unsigned long long>(diagnostics.game_frame_time_us),
+        static_cast<unsigned long long>(diagnostics.context_handoff_success),
+        static_cast<unsigned long long>(diagnostics.context_handoff_calls),
+        static_cast<unsigned long long>(diagnostics.context_handoff_failures),
+        static_cast<unsigned long long>(diagnostics.current_game_state),
+        static_cast<unsigned long long>(diagnostics.camera_begin_failures),
+        static_cast<unsigned long long>(diagnostics.camera_null_calls),
+        static_cast<unsigned long long>(diagnostics.camera_raster_width),
+        static_cast<unsigned long long>(diagnostics.camera_raster_height),
+        static_cast<unsigned long long>(diagnostics.camera_show_calls));
 }
 
 }  // namespace gtasan::android_host

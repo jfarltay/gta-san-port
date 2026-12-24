@@ -3,9 +3,12 @@
 #include "android_egl.h"
 #include "android_platform_services.h"
 #include "game_data_mount.h"
+#include "android_render_diagnostics.h"
+#include "engine_input.h"
 
 #include <Core/Game.h>
 #include <Core/Main.h>
+#include <Core/Pad.h>
 #include <Core/Timer.h>
 #include <skeleton/skeleton.h>
 #include <FrontEnd/loadingscreen.h>
@@ -14,6 +17,7 @@
 #include <win/GameState.h>
 
 #include <android/log.h>
+#include <algorithm>
 #include <android/native_window.h>
 #include <cstdlib>
 #include <cstdio>
@@ -24,6 +28,8 @@
 extern char* InitUserDirectories();
 extern uint32 gGameState;
 extern void psTerminate();
+extern void android_upstream_restore_frontend_gamma();
+extern void android_upstream_initialize_gamma();
 
 namespace gtasan::android_upstream_game {
 namespace {
@@ -78,6 +84,13 @@ bool initialize(ANativeWindow* window, int width, int height) {
         return false;
     }
 
+    // Use the upstream port's direct-play mode on Android so first launch
+    // reaches the world without relying on desktop startup-menu input.
+    if (setenv("GTASA_PORT_PLAY", "1", 1) != 0) {
+        set_error("Cannot enable upstream direct-to-game startup");
+        return false;
+    }
+
     set_stage("Preparing GTA data paths");
     const std::string data_root = game_data_mount::root();
     if (data_root.empty() || chdir(data_root.c_str()) != 0) {
@@ -128,6 +141,11 @@ bool initialize(ANativeWindow* window, int width, int height) {
     }
     rw_initialized = true;
 
+    // Match osw_linux.cpp: gamma state is initialized after RenderWare opens
+    // and before the frontend/loading sequence can change the brightness ramp.
+    android_upstream_initialize_gamma();
+
+
     set_stage("Configuring game camera");
     RwRect rect{0, 0, width, height};
     if (RsEventHandler(rsCAMERASIZE, &rect) == rsEVENTERROR) {
@@ -172,25 +190,103 @@ bool initialize(ANativeWindow* window, int width, int height) {
     return true;
 }
 
+namespace {
+void apply_android_input_to_game() {
+    CPad* pad = CPad::GetPad(0);
+    if (!pad) return;
+
+    const auto input = gtasan::engine_input::read();
+    auto& state = pad->PCTempJoyState;
+    state.Clear();
+
+    state.LeftStickX = static_cast<int16>(input.move_x * PAD_STICK_RANGE);
+    state.LeftStickY = static_cast<int16>(-input.move_y * PAD_STICK_RANGE);
+    state.RightStickX = static_cast<int16>(std::clamp(input.look_x / 8.0f, -1.0f, 1.0f) * PAD_STICK_RANGE);
+    state.RightStickY = static_cast<int16>(std::clamp(-input.look_y / 8.0f, -1.0f, 1.0f) * PAD_STICK_RANGE);
+
+    const auto down = [mask = input.buttons](unsigned bit) {
+        return (mask & (1u << bit)) != 0 ? PAD_BUTTON_DOWN : 0;
+    };
+    state.ButtonCross = down(0);
+    state.ButtonCircle = down(1);
+    state.LeftShoulder1 = down(2);
+    state.LeftShoulder2 = down(3);
+    state.RightShoulder1 = down(4);
+    state.Start = down(5);
+    state.Select = down(6);
+    state.ButtonTriangle = down(7);
+    state.ButtonSquare = down(8);
+}
+}  // namespace
+
 bool frame() {
     if (!initialized || !rw_initialized || !android_egl::ready()) {
         set_error("Frame requested before Game Core and EGL initialization completed");
         return false;
     }
-    RsEventStatus status = rsEVENTNOTPROCESSED;
-    if (gGameState == GS_INIT_FRONTEND) {
-        gGameState = GS_FRONTEND;
-        CLoadingScreen::DoPCTitleFadeOut();
-        set_stage("GTA frontend initialized; rendering main menu");
-    }
+    gtasan::android_render_diagnostics::game_frames.fetch_add(1, std::memory_order_relaxed);
+    gtasan::android_render_diagnostics::current_game_state.store(
+        static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
+    apply_android_input_to_game();
 
-    if (gGameState == GS_FRONTEND) {
-        status = RsEventHandler(rsFRONTENDIDLE, nullptr);
-    } else if (gGameState == GS_PLAYING_GAME) {
-        status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
-    } else {
-        set_error("Unexpected GTA startup state; frontend transition did not complete");
-        return false;
+    // Keep the upstream osw_linux.cpp switch semantics exactly: INIT_FRONTEND,
+    // FRONTEND, INIT_PLAYING_GAME and PLAYING_GAME each advance on separate
+    // turns. The previous chained-if implementation could initialize the world
+    // and call rsIDLE again in the same turn, unlike the tested upstream loop.
+    RsEventStatus status = rsEVENTNOTPROCESSED;
+    switch (gGameState) {
+        case GS_INIT_FRONTEND:
+            gGameState = GS_FRONTEND;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
+            CLoadingScreen::DoPCTitleFadeOut();
+            set_stage("GTA frontend initialized; rendering main menu");
+            break;
+
+        case GS_FRONTEND:
+            gtasan::android_render_diagnostics::frontend_frames.fetch_add(1, std::memory_order_relaxed);
+            status = RsEventHandler(rsFRONTENDIDLE, nullptr);
+
+            // Mirror upstream GTASA_PORT_PLAY and the menu's own exit path.
+            // Both the user pause and the PC gamma ramp must be restored.
+            if (std::getenv("GTASA_PORT_PLAY") && FrontEndMenuManager.m_field5c) {
+                FrontEndMenuManager.m_field5c = false;
+                CTimer::EndUserPause();
+                android_upstream_restore_frontend_gamma();
+            }
+
+            if (FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad)
+                break;
+
+            gGameState = GS_INIT_PLAYING_GAME;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
+            // The upstream loop yields here for a new game; a load request
+            // falls through to INIT_PLAYING_GAME in this same turn.
+            if (!FrontEndMenuManager.WantsToLoad)
+                break;
+            [[fallthrough]];
+
+        case GS_INIT_PLAYING_GAME:
+            set_stage("Starting GTA world through upstream InitialiseGame");
+            AudioEngine.StartLoadingTune();
+            InitialiseGame();
+            gGameState = GS_PLAYING_GAME;
+            gtasan::android_render_diagnostics::current_game_state.store(
+                static_cast<std::uint64_t>(gGameState), std::memory_order_relaxed);
+            FrontEndMenuManager.m_MainMenu = false;
+            AudioEngine.InitialisePostLoading();
+            set_stage("GTA world initialized; entering gameplay frame loop");
+            break;
+
+        case GS_PLAYING_GAME:
+            gtasan::android_render_diagnostics::gameplay_frames.fetch_add(1, std::memory_order_relaxed);
+            status = RsEventHandler(rsIDLE, reinterpret_cast<void*>(1));
+            break;
+
+        default:
+            set_error("Unexpected GTA startup state; cannot advance frontend/game loop");
+            return false;
     }
 
     if (status == rsEVENTERROR || RsGlobal.quit) {
@@ -208,6 +304,14 @@ void shutdown() {
 
 const char* last_error() {
     return error_text;
+}
+
+void report_exception(const char* stage, const char* detail) {
+    char message[256];
+    std::snprintf(message, sizeof(message), "%s: %.180s",
+                  stage ? stage : "Native game exception",
+                  detail ? detail : "unknown C++ exception");
+    set_error(message);
 }
 
 }  // namespace gtasan::android_upstream_game

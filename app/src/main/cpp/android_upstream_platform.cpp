@@ -10,7 +10,9 @@
 #include "Text/text.h"
 #include "android_platform_services.h"
 #include "android_host.h"
+#include "android_render_diagnostics.h"
 #include <android/native_window.h>
+#include <android/log.h>
 // windows.h defines MoveMemory as a 3-argument macro, which collides with
 // CMemoryMgr::MoveMemory overload declarations. Preserve the Win32 macro for
 // later platform headers, but hide it while parsing MemoryMgr.h.
@@ -77,7 +79,12 @@ LONG ReadRegistryValue(const char* name, void* data, DWORD* type, DWORD size) {
 }
 
 void psFatalErrorMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA fatal error: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    // Android logcat is retained in the device crash report; stderr alone is
+    // frequently unavailable when a native fatal error terminates the app.
+    __android_log_print(ANDROID_LOG_FATAL, "GTASAN_FATAL",
+                        "Upstream game fatal error: %s", detail);
+    std::fprintf(stderr, "GTA fatal error: %s\n", detail);
     std::fflush(stderr);
     std::abort();
 }
@@ -195,10 +202,14 @@ RwBool psInitialize() {
 }
 RwImage* psGrabScreen(RwCamera*) { return nullptr; }
 void psErrorMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA error: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    __android_log_print(ANDROID_LOG_ERROR, "GTASAN_GameCore", "%s", detail);
+    std::fprintf(stderr, "GTA error: %s\n", detail);
 }
 void psWarningMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA warning: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    __android_log_print(ANDROID_LOG_WARN, "GTASAN_GameCore", "%s", detail);
+    std::fprintf(stderr, "GTA warning: %s\n", detail);
 }
 
 RwUInt32 psTimer() {
@@ -209,13 +220,34 @@ RwUInt32 psTimer() {
 void psWindowSetText(const RwChar* text) { PortWindowSetTitle(text ? text : "GTA: San Andreas"); }
 RwChar psPathGetSeparator() { return '/'; }
 void psCameraShowRaster(RwCamera* camera) {
-    if (!camera) return;
-    // Let RenderWare's raster backend flush the upstream render queue and present
-    // on its graphics thread; swapping the Android EGL surface here bypasses it.
+    using namespace gtasan::android_render_diagnostics;
+    camera_show_calls.fetch_add(1, std::memory_order_relaxed);
+    if (!camera) {
+        camera_null_calls.fetch_add(1, std::memory_order_relaxed);
+        std::fprintf(stderr, "GTA render: psCameraShowRaster received a null camera\\n");
+        return;
+    }
     RwCameraShowRaster(camera, PSGLOBAL(m_field0), rwRASTERFLIPWAITVSYNC);
 }
 RwBool psCameraBeginUpdate(RwCamera* camera) {
-    return camera && RwCameraBeginUpdate(camera) != nullptr ? TRUE : FALSE;
+    using namespace gtasan::android_render_diagnostics;
+    camera_begin_calls.fetch_add(1, std::memory_order_relaxed);
+    if (!camera) {
+        camera_null_calls.fetch_add(1, std::memory_order_relaxed);
+        camera_begin_failures.fetch_add(1, std::memory_order_relaxed);
+        return FALSE;
+    }
+    RwRaster* raster = camera->frameBuffer;
+    camera_raster_width.store(raster ? static_cast<std::uint64_t>(raster->width) : 0,
+                              std::memory_order_relaxed);
+    camera_raster_height.store(raster ? static_cast<std::uint64_t>(raster->height) : 0,
+                               std::memory_order_relaxed);
+    const bool began = RwCameraBeginUpdate(camera) != nullptr;
+    if (began)
+        camera_begin_success.fetch_add(1, std::memory_order_relaxed);
+    else
+        camera_begin_failures.fetch_add(1, std::memory_order_relaxed);
+    return began ? TRUE : FALSE;
 }
 RwBool psAlwaysOnTop(RwBool) { return FALSE; }
 void psMouseSetVisibility(RwBool) {}
@@ -232,6 +264,14 @@ RwChar* psPathnameCreate(const RwChar* source) {
     if (result) std::memcpy(result, source, length);
     return result;
 }
+void android_upstream_initialize_gamma() {
+    gtasaGameGamma.init();
+}
+
+void android_upstream_restore_frontend_gamma() {
+    gtasaGameGamma.setGamma(FrontEndMenuManager.m_field3c / BRIGHTNESS_GAMMA_SCALE, true);
+}
+
 void psTerminate() {
     if (PsGlobal.m_field0) {
         ANativeWindow_release(static_cast<ANativeWindow*>(PsGlobal.m_field0));

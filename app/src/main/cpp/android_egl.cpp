@@ -34,8 +34,13 @@ void set_error(const char* operation) {
 
 void reset_locked() {
     if (display != EGL_NO_DISPLAY) {
-        // The caller must have released this context on its owning thread.
-        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        // Only unbind this EGL context when it is actually current on this
+        // thread. Calling eglMakeCurrent(NO_CONTEXT) while another context is
+        // current would accidentally detach that unrelated context.
+        if (context_thread_set && context_thread == std::this_thread::get_id() &&
+            eglGetCurrentContext() == context) {
+            eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        }
         if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
         if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
         eglTerminate(display);
@@ -96,6 +101,13 @@ bool create(ANativeWindow* window) {
         reset_locked();
         return false;
     }
+    // EGL has a per-thread client API binding. Bind GLES explicitly instead
+    // of relying on the implementation's default API selection.
+    if (!eglBindAPI(EGL_OPENGL_ES_API)) {
+        set_error("eglBindAPI(EGL_OPENGL_ES_API)");
+        reset_locked();
+        return false;
+    }
 
     EGLint count = 0;
     // The pinned RenderWare GLES backend calls glBlitFramebuffer, which is core ES 3.0.
@@ -106,11 +118,23 @@ bool create(ANativeWindow* window) {
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE
     };
+    const EGLint rgba_depth16_stencil8[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 8, EGL_NONE
+    };
     const EGLint rgba_depth16[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
         EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
         EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
         EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 0, EGL_NONE
+    };
+    const EGLint rgba_no_depth[] = {
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE, 0, EGL_STENCIL_SIZE, 0, EGL_NONE
     };
     const EGLint rgb565_depth16[] = {
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
@@ -124,7 +148,9 @@ bool create(ANativeWindow* window) {
         return eglChooseConfig(display, attributes, &config, 1, &count) == EGL_TRUE && count > 0;
     };
     if (!choose_config(rgba_depth24) &&
+        !choose_config(rgba_depth16_stencil8) &&
         !choose_config(rgba_depth16) &&
+        !choose_config(rgba_no_depth) &&
         !choose_config(rgb565_depth16)) {
         std::snprintf(error_text, sizeof(error_text),
                       "No compatible EGL ES3 window config (RenderWare requires glBlitFramebuffer)");
@@ -138,7 +164,14 @@ bool create(ANativeWindow* window) {
         reset_locked();
         return false;
     }
-    ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
+    const int geometry_result = ANativeWindow_setBuffersGeometry(window, 0, 0, visual);
+    if (geometry_result != 0) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "ANativeWindow_setBuffersGeometry failed (%d) for EGL visual 0x%x",
+                      geometry_result, static_cast<unsigned>(visual));
+        reset_locked();
+        return false;
+    }
 
     // ES2 is insufficient for the renderer's framebuffer resolve path.
     const EGLint context_attr_es3[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
@@ -171,12 +204,33 @@ bool create(ANativeWindow* window) {
     }
 
     EGLint w = 0, h = 0;
-    eglQuerySurface(display, surface, EGL_WIDTH, &w);
-    eglQuerySurface(display, surface, EGL_HEIGHT, &h);
-    surface_width = std::max(0, static_cast<int>(w));
-    surface_height = std::max(0, static_cast<int>(h));
+    if (!eglQuerySurface(display, surface, EGL_WIDTH, &w) ||
+        !eglQuerySurface(display, surface, EGL_HEIGHT, &h)) {
+        set_error("eglQuerySurface(EGL_WIDTH/EGL_HEIGHT)");
+        reset_locked();
+        return false;
+    }
+    if (w <= 0 || h <= 0) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "EGL window surface has invalid drawable size %dx%d",
+                      static_cast<int>(w), static_cast<int>(h));
+        reset_locked();
+        return false;
+    }
+    if (eglGetCurrentContext() != context ||
+        eglGetCurrentSurface(EGL_DRAW) != surface ||
+        eglGetCurrentSurface(EGL_READ) != surface) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "EGL context or draw/read surface was not bound after eglMakeCurrent");
+        reset_locked();
+        return false;
+    }
+    surface_width = static_cast<int>(w);
+    surface_height = static_cast<int>(h);
     refresh_hz = 0; // Android display refresh is supplied by the Java host.
-    std::snprintf(error_text, sizeof(error_text), "EGL ES3 context ready");
+    std::snprintf(error_text, sizeof(error_text),
+                  "EGL ES3 context ready; window=%dx%d visual=0x%x",
+                  surface_width, surface_height, static_cast<unsigned>(visual));
     return true;
 }
 
@@ -193,8 +247,22 @@ bool make_current(bool current) {
             std::snprintf(error_text, sizeof(error_text), "EGL context is still current on another thread");
             return false;
         }
+        // EGL's client API binding is thread-local. RenderQueue moves the GL
+        // context from the game thread to its dedicated graphics thread, so
+        // bind OpenGL ES again on that destination thread before eglMakeCurrent.
+        if (!eglBindAPI(EGL_OPENGL_ES_API)) {
+            set_error("eglBindAPI(EGL_OPENGL_ES_API) on render thread");
+            return false;
+        }
         if (!eglMakeCurrent(display, surface, surface, context)) {
             set_error("eglMakeCurrent");
+            return false;
+        }
+        if (eglGetCurrentContext() != context ||
+            eglGetCurrentSurface(EGL_DRAW) != surface ||
+            eglGetCurrentSurface(EGL_READ) != surface) {
+            std::snprintf(error_text, sizeof(error_text),
+                          "eglMakeCurrent returned success but the expected context/surfaces are not current");
             return false;
         }
         // RenderWare's RenderQueue explicitly releases the context on its creator
@@ -209,8 +277,13 @@ bool make_current(bool current) {
         std::snprintf(error_text, sizeof(error_text), "EGL unbind called from non-owner thread");
         return false;
     }
+    if (eglGetCurrentContext() != context) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "EGL unbind requested on owner thread, but this context is not current");
+        return false;
+    }
     if (!eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)) {
-        set_error("eglMakeCurrent");
+        set_error("eglMakeCurrent(unbind)");
         return false;
     }
     context_thread = std::thread::id{};
@@ -225,7 +298,17 @@ bool swap(bool vsync) {
         std::snprintf(error_text, sizeof(error_text), "EGL swap called from non-owner thread");
         return false;
     }
-    eglSwapInterval(display, vsync ? 1 : 0);
+    if (eglGetCurrentContext() != context ||
+        eglGetCurrentSurface(EGL_DRAW) != surface) {
+        std::snprintf(error_text, sizeof(error_text),
+                      "EGL swap rejected: expected context/draw surface is not current");
+        return false;
+    }
+    if (eglSwapInterval(display, vsync ? 1 : 0) != EGL_TRUE) {
+        // Some Android drivers reject a requested interval while still
+        // supporting buffer swaps. Keep presenting and report the condition.
+        set_error("eglSwapInterval");
+    }
     if (!eglSwapBuffers(display, surface)) {
         set_error("eglSwapBuffers");
         return false;
