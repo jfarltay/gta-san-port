@@ -90,6 +90,7 @@ void render_loop() {
             frames_in_window = 0;
         }
 
+        const auto game_frame_start = std::chrono::steady_clock::now();
         if (!android_upstream_game::frame()) {
             __android_log_print(ANDROID_LOG_ERROR, kTag, "Upstream game frame failed: %s",
                                 android_upstream_game::last_error());
@@ -103,6 +104,10 @@ void render_loop() {
         }
 
         const auto frame_now = std::chrono::steady_clock::now();
+        android_render_diagnostics::game_frame_time_us.store(
+            static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                frame_now - game_frame_start).count()),
+            std::memory_order_relaxed);
         const float delta_seconds = std::chrono::duration<float>(frame_now - previous_frame_time).count();
         previous_frame_time = frame_now;
         engine_runtime::on_frame(delta_seconds);
