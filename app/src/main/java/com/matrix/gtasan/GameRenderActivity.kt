@@ -149,10 +149,33 @@ class GameRenderActivity : Activity(), SensorEventListener {
             pcKeyboard.scaleX = (pcKeyboard.scaleX + 0.08f).coerceAtMost(1.38f)
             pcKeyboard.scaleY = pcKeyboard.scaleX
         }
+        // Keep the four keyboard controls out of the gameplay view by default.
+        // A compact KEYS toggle reveals the existing toolbar only when requested.
+        toolbar.visibility = View.GONE
         val toolbarParams = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)
-        toolbarParams.topMargin = dp(126)
+        toolbarParams.topMargin = dp(170)
         toolbarParams.marginEnd = dp(8)
         frame.addView(toolbar, toolbarParams)
+
+        val keysToggle = TextView(this).apply {
+            text = "KEYS"
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setBackgroundColor(0xDD26364B.toInt())
+            elevation = dp(6).toFloat()
+            contentDescription = "Show or hide keyboard controls"
+            setOnClickListener {
+                val show = toolbar.visibility != View.VISIBLE
+                toolbar.visibility = if (show) View.VISIBLE else View.GONE
+                text = if (show) "×" else "KEYS"
+            }
+        }
+        val keysToggleParams = FrameLayout.LayoutParams(dp(52), dp(36), Gravity.TOP or Gravity.END)
+        keysToggleParams.topMargin = dp(126)
+        keysToggleParams.marginEnd = dp(8)
+        frame.addView(keysToggle, keysToggleParams)
 
         status = TextView(this).apply {
             text = "GTA SAN • SA-MODERN GAME CORE • GLES3"
