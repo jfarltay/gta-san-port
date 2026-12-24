@@ -18,7 +18,9 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.view.Gravity
 import kotlin.math.hypot
 
 class GameRenderActivity : Activity(), SensorEventListener {
@@ -30,6 +32,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
     private lateinit var scene: SurfaceView
     private lateinit var status: TextView
     private lateinit var controls: VirtualControlsView
+    private lateinit var pcKeyboard: PcKeyboardView
     private var gameDataMounted = false
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
@@ -92,6 +95,65 @@ class GameRenderActivity : Activity(), SensorEventListener {
         frame.addView(scene, FrameLayout.LayoutParams(-1, -1))
         controls = VirtualControlsView(this)
         frame.addView(controls, FrameLayout.LayoutParams(-1, -1))
+        val savedUi = getSharedPreferences("gtasan_controls", MODE_PRIVATE)
+        controls.visibility = if (savedUi.getBoolean("pad_visible", true)) View.VISIBLE else View.GONE
+        pcKeyboard = PcKeyboardView(this) { key, down ->
+            val keys = controls.currentKeyboardKeys().toMutableSet()
+            if (down) keys.add(key) else keys.remove(key)
+            controls.setKeyboardKeys(keys)
+        }
+        val keyboardParams = FrameLayout.LayoutParams(-1, dp(226), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        keyboardParams.leftMargin = dp(8)
+        keyboardParams.rightMargin = dp(8)
+        keyboardParams.bottomMargin = dp(8)
+        frame.addView(pcKeyboard, keyboardParams)
+        pcKeyboard.visibility = if (savedUi.getBoolean("keyboard_visible", false)) View.VISIBLE else View.GONE
+
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            setBackgroundColor(0xAA101827.toInt())
+        }
+        fun toolButton(label: String, action: () -> Unit) {
+            val button = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setBackgroundColor(0xFF34465D.toInt())
+                setOnClickListener { action() }
+            }
+            val params = LinearLayout.LayoutParams(-2, dp(38))
+            params.marginEnd = dp(4)
+            toolbar.addView(button, params)
+        }
+        toolButton("PAD") {
+            val show = controls.visibility != View.VISIBLE
+            controls.visibility = if (show) View.VISIBLE else View.GONE
+            savedUi.edit().putBoolean("pad_visible", show).apply()
+            if (!show) controls.resetControls()
+        }
+        toolButton("PC KEYS") {
+            val show = pcKeyboard.visibility != View.VISIBLE
+            pcKeyboard.visibility = if (show) View.VISIBLE else View.GONE
+            savedUi.edit().putBoolean("keyboard_visible", show).apply()
+            if (!show) pcKeyboard.releaseAll()
+        }
+        toolButton("KEY −") {
+            pcKeyboard.scaleX = (pcKeyboard.scaleX - 0.08f).coerceAtLeast(0.72f)
+            pcKeyboard.scaleY = pcKeyboard.scaleX
+        }
+        toolButton("KEY +") {
+            pcKeyboard.scaleX = (pcKeyboard.scaleX + 0.08f).coerceAtMost(1.38f)
+            pcKeyboard.scaleY = pcKeyboard.scaleX
+        }
+        val toolbarParams = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)
+        toolbarParams.topMargin = dp(126)
+        toolbarParams.marginEnd = dp(8)
+        frame.addView(toolbar, toolbarParams)
+
         status = TextView(this).apply {
             text = "GTA SAN • SA-MODERN GAME CORE • GLES3"
             textSize = 11f
@@ -124,6 +186,8 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun controllerMask(keyCode: Int): Int = when (keyCode) {
         KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_SPACE -> 1 shl 0
         KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X -> 1 shl 1
@@ -153,12 +217,34 @@ class GameRenderActivity : Activity(), SensorEventListener {
         return super.onGenericMotionEvent(event)
     }
 
+    private fun pcKeyName(keyCode: Int): String? = when (keyCode) {
+        KeyEvent.KEYCODE_W -> "W"; KeyEvent.KEYCODE_A -> "A"
+        KeyEvent.KEYCODE_S -> "S"; KeyEvent.KEYCODE_D -> "D"
+        KeyEvent.KEYCODE_SPACE -> "SPACE"; KeyEvent.KEYCODE_E -> "E"
+        KeyEvent.KEYCODE_F -> "F"; KeyEvent.KEYCODE_Q -> "Q"
+        KeyEvent.KEYCODE_R -> "R"; KeyEvent.KEYCODE_TAB -> "TAB"
+        KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> "SHIFT"
+        KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_CTRL_RIGHT -> "CTRL"
+        KeyEvent.KEYCODE_ENTER -> "ENTER"; KeyEvent.KEYCODE_ESCAPE -> "ESC"
+        KeyEvent.KEYCODE_DPAD_UP -> "↑"; KeyEvent.KEYCODE_DPAD_DOWN -> "↓"
+        KeyEvent.KEYCODE_DPAD_LEFT -> "←"; KeyEvent.KEYCODE_DPAD_RIGHT -> "→"
+        else -> null
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val bit = controllerMask(event.keyCode)
         if (bit != 0) {
             if (event.action == KeyEvent.ACTION_DOWN) hardwareButtons = hardwareButtons or bit
             if (event.action == KeyEvent.ACTION_UP) hardwareButtons = hardwareButtons and bit.inv()
             if (::controls.isInitialized) controls.setHardwareButtons(hardwareButtons)
+            return true
+        }
+        val key = pcKeyName(event.keyCode)
+        if (key != null && ::controls.isInitialized) {
+            val keys = controls.currentKeyboardKeys().toMutableSet()
+            if (event.action == KeyEvent.ACTION_DOWN) keys.add(key)
+            if (event.action == KeyEvent.ACTION_UP) keys.remove(key)
+            controls.setKeyboardKeys(keys)
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -169,6 +255,7 @@ class GameRenderActivity : Activity(), SensorEventListener {
         statusHandler.removeCallbacks(statusTicker)
         sensorManager.unregisterListener(this)
         controls.resetControls()
+        if (::pcKeyboard.isInitialized) pcKeyboard.releaseAll()
         hardwareButtons = 0
         NativeEngine.setMotionInput(0f, 0f)
         NativeEngine.setVirtualInput(0f, 0f, 0)
@@ -195,6 +282,9 @@ class GameRenderActivity : Activity(), SensorEventListener {
         private val pressedPointers = mutableMapOf<Int, Int>()
         private val active = mutableSetOf<Int>()
         private var externalButtons = 0
+        private var keyboardKeys = emptySet<String>()
+        fun currentKeyboardKeys(): Set<String> = keyboardKeys
+        fun setKeyboardKeys(keys: Set<String>) { keyboardKeys = keys; sendInput(); invalidate() }
         fun setHardwareButtons(mask: Int) { externalButtons = mask; sendInput(); invalidate() }
 
         override fun onDraw(canvas: Canvas) {
@@ -312,8 +402,17 @@ class GameRenderActivity : Activity(), SensorEventListener {
 
         private fun sendInput(xAxis: Float = if (radius > 0f) dx / (radius * 0.58f) else 0f,
                               yAxis: Float = if (radius > 0f) dy / (radius * 0.58f) else 0f) {
-            val mask = active.fold(externalButtons) { acc, value -> acc or (1 shl (value - 1)) }
-            NativeEngine.setVirtualInput(xAxis, yAxis, mask)
+            val keyX = (if ("D" in keyboardKeys || "→" in keyboardKeys) 1f else 0f) -
+                       (if ("A" in keyboardKeys || "←" in keyboardKeys) 1f else 0f)
+            val keyY = (if ("S" in keyboardKeys || "↓" in keyboardKeys) 1f else 0f) -
+                       (if ("W" in keyboardKeys || "↑" in keyboardKeys) 1f else 0f)
+            val mergedX = (xAxis + keyX).coerceIn(-1f, 1f)
+            val mergedY = (yAxis + keyY).coerceIn(-1f, 1f)
+            var mask = active.fold(externalButtons) { acc, value -> acc or (1 shl (value - 1)) }
+            val keyBits = mapOf("SPACE" to 0, "E" to 1, "F" to 2, "SHIFT" to 3,
+                "CTRL" to 4, "ENTER" to 5, "ESC" to 6, "Q" to 7, "TAB" to 8)
+            keyboardKeys.forEach { key -> keyBits[key]?.let { mask = mask or (1 shl it) } }
+            NativeEngine.setVirtualInput(mergedX, mergedY, mask)
         }
 
         private fun buttonAt(x: Float, y: Float): Int {
