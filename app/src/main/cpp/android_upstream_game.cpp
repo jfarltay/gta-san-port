@@ -29,6 +29,7 @@ extern char* InitUserDirectories();
 extern uint32 gGameState;
 extern void psTerminate();
 extern void android_upstream_restore_frontend_gamma();
+extern void android_upstream_initialize_gamma();
 
 namespace gtasan::android_upstream_game {
 namespace {
@@ -142,7 +143,7 @@ bool initialize(ANativeWindow* window, int width, int height) {
 
     // Match osw_linux.cpp: gamma state is initialized after RenderWare opens
     // and before the frontend/loading sequence can change the brightness ramp.
-    gtasaGameGamma.init();
+    android_upstream_initialize_gamma();
 
 
     set_stage("Configuring game camera");
