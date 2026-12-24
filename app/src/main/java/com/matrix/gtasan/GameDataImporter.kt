@@ -60,7 +60,7 @@ object GameDataImporter {
             } else 0
             val now = android.os.SystemClock.elapsedRealtime()
             if (force || percent != lastProgressPercent || now - lastProgressAt >= 250L) {
-                onProgress(percent.coerceIn(0, 99), copiedBytes, totalBytes, phase)
+                onProgress(percent.coerceIn(0L, 99L).toInt(), copiedBytes, totalBytes, phase)
                 lastProgressAt = now
                 lastProgressPercent = percent
             }
