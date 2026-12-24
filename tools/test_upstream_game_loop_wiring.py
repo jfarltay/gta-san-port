@@ -51,6 +51,12 @@ require("client_version < 3" in EGL,
         "Android must reject an ES2 context because the upstream renderer requires glBlitFramebuffer")
 require("EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR" in EGL,
         "EGL must select a config capable of creating an ES3 context")
+require("#include <dlfcn.h>" in EGL and 'dlopen("libGLESv3.so"' in EGL and "dlsym(gles3, name)" in EGL,
+        "GLAD resolver must fall back to Android GLES shared-library symbols when eglGetProcAddress misses core entry points")
+require("glViewport(0, 0, drawable_width, drawable_height)" in BRIDGE,
+        "Android must initialize the viewport to the actual EGL drawable dimensions")
+require("Initial GLES viewport failed" in BRIDGE and "drawable has invalid size" in BRIDGE,
+        "invalid EGL drawable and initial viewport failures must be reported before game startup")
 require("rgba_depth24_es2" not in EGL and "rgba_depth16_es2" not in EGL,
         "ES2-only EGL configs must not be accepted by the renderer")
 BRIDGE = (CPP / "android_upstream_bridge.cpp").read_text()
@@ -108,4 +114,14 @@ require('thirdparty/glad/src/gl.c' in CMAKE, "pinned GLAD implementation is not 
 require('GTASAN_GLAD_SOURCE' in CMAKE and 'if(NOT EXISTS "${GTASAN_GLAD_SOURCE}")' in CMAKE,
         "CMake must fail early when the pinned GLAD implementation is missing")
 
-print("PASS: Android SurfaceView -> native render worker -> sa_modern Game Core -> RenderWare/GLES2 frame loop")
+KEYBOARD = (ROOT / "app/src/main/java/com/matrix/gtasan/PcKeyboardView.kt").read_text()
+require("DRAG TO MOVE" in KEYBOARD and "translationX" in KEYBOARD,
+        "PC keyboard overlay must be movable")
+require("pinchDistance" in KEYBOARD and "scaleX = next" in KEYBOARD,
+        "PC keyboard overlay must support touch resizing")
+require('"PC KEYS"' in ACTIVITY and '"PAD"' in ACTIVITY,
+        "gameplay must expose independent optional keyboard and touch-pad toggles")
+require("setKeyboardKeys" in ACTIVITY and '"W"' in ACTIVITY and '"SPACE"' in ACTIVITY,
+        "PC keyboard keys must feed the combined virtual input state")
+
+print("PASS: Android SurfaceView -> EGL/GLES3 -> sa_modern Game Core, plus movable PC keyboard and touch controls")
