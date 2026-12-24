@@ -101,8 +101,6 @@ DIAGNOSTICS = (CPP / "android_render_diagnostics.h").read_text()
 for counter in ("game_frames", "frontend_frames", "gameplay_frames", "camera_begin_calls",
                 "camera_begin_success", "camera_show_calls", "swap_calls", "swap_success", "swap_failures"):
     require(counter in DIAGNOSTICS, "missing runtime rendering diagnostic counter: " + counter)
-require("camera_show_calls.fetch_add" in PLATFORM, "camera raster submissions must be counted")
-require("camera_begin_success.fetch_add" in PLATFORM, "successful camera begins must be counted")
 require("swap_success.fetch_add" in BRIDGE and "swap_failures.fetch_add" in BRIDGE,
         "actual EGL presentation successes and failures must be counted")
 require("| game=%llu front=%llu play=%llu | camera=%llu/%llu raster=%llu | swap=%llu/%llu fail=%llu" in HOST,
@@ -133,6 +131,8 @@ require("gGameState = GS_INIT_FRONTEND;" in GAME, "startup must enter the upstre
 require("RsEventHandler(rsFRONTENDIDLE, nullptr)" in GAME, "frontend must render through rsFRONTENDIDLE")
 require("CLoadingScreen::DoPCTitleFadeOut()" in GAME, "frontend transition must fade out the loading screen")
 PLATFORM = (CPP / "android_upstream_platform.cpp").read_text()
+require("camera_show_calls.fetch_add" in PLATFORM, "camera raster submissions must be counted")
+require("camera_begin_success.fetch_add" in PLATFORM, "successful camera begins must be counted")
 require("FrontEndMenuManager.LoadSettings()" in PLATFORM, "Android platform must load frontend settings")
 for stage in ("Initializing sa_modern platform", "Creating RenderWare and GLES3 renderer",
               "Initializing core game data", "GTA frontend initialized; rendering main menu"):
