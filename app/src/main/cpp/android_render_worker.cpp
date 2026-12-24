@@ -5,6 +5,7 @@
 #include "android_upstream_game.h"
 #include "engine_runtime.h"
 #include "engine_graphics_config.h"
+#include "android_render_diagnostics.h"
 
 #include <android/log.h>
 #include <android/native_window.h>
@@ -30,6 +31,8 @@ void render_loop() {
     std::uint64_t active_generation = 0;
     auto fps_window_start = std::chrono::steady_clock::now();
     int frames_in_window = 0;
+    std::uint64_t previous_presented_frames =
+        android_render_diagnostics::swap_success.load(std::memory_order_relaxed);
     auto previous_frame_time = fps_window_start;
 
     for (;;) {
@@ -112,6 +115,13 @@ void render_loop() {
             int render_width = 0;
             int render_height = 0;
             android_egl::drawable_size(&render_width, &render_height);
+            const std::uint64_t presented_now =
+                android_render_diagnostics::swap_success.load(std::memory_order_relaxed);
+            android_render_diagnostics::presented_fps.store(
+                presented_now >= previous_presented_frames
+                    ? presented_now - previous_presented_frames : 0,
+                std::memory_order_relaxed);
+            previous_presented_frames = presented_now;
             android_host::set_render_stats(
                 static_cast<int>((frames_in_window * 1000LL) / elapsed_ms),
                 render_width, render_height);
