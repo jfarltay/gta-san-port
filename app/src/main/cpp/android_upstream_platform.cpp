@@ -238,6 +238,10 @@ RwChar* psPathnameCreate(const RwChar* source) {
     if (result) std::memcpy(result, source, length);
     return result;
 }
+void android_upstream_restore_frontend_gamma() {
+    gtasaGameGamma.setGamma(FrontEndMenuManager.m_field3c / BRIGHTNESS_GAMMA_SCALE, true);
+}
+
 void psTerminate() {
     if (PsGlobal.m_field0) {
         ANativeWindow_release(static_cast<ANativeWindow*>(PsGlobal.m_field0));
