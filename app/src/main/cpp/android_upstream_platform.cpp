@@ -12,6 +12,7 @@
 #include "android_host.h"
 #include "android_render_diagnostics.h"
 #include <android/native_window.h>
+#include <android/log.h>
 // windows.h defines MoveMemory as a 3-argument macro, which collides with
 // CMemoryMgr::MoveMemory overload declarations. Preserve the Win32 macro for
 // later platform headers, but hide it while parsing MemoryMgr.h.
@@ -78,7 +79,12 @@ LONG ReadRegistryValue(const char* name, void* data, DWORD* type, DWORD size) {
 }
 
 void psFatalErrorMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA fatal error: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    // Android logcat is retained in the device crash report; stderr alone is
+    // frequently unavailable when a native fatal error terminates the app.
+    __android_log_print(ANDROID_LOG_FATAL, "GTASAN_FATAL",
+                        "Upstream game fatal error: %s", detail);
+    std::fprintf(stderr, "GTA fatal error: %s\n", detail);
     std::fflush(stderr);
     std::abort();
 }
@@ -196,10 +202,14 @@ RwBool psInitialize() {
 }
 RwImage* psGrabScreen(RwCamera*) { return nullptr; }
 void psErrorMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA error: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    __android_log_print(ANDROID_LOG_ERROR, "GTASAN_GameCore", "%s", detail);
+    std::fprintf(stderr, "GTA error: %s\n", detail);
 }
 void psWarningMessage(const RwChar* message) {
-    std::fprintf(stderr, "GTA warning: %s\\n", message ? message : "(no message)");
+    const char* detail = message ? message : "(no message)";
+    __android_log_print(ANDROID_LOG_WARN, "GTASAN_GameCore", "%s", detail);
+    std::fprintf(stderr, "GTA warning: %s\n", detail);
 }
 
 RwUInt32 psTimer() {
