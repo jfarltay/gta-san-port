@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <dlfcn.h>
 #include <mutex>
 #include <thread>
 
@@ -251,7 +252,19 @@ void drawable_size(int* width, int* height) {
 void* get_proc_address(const char* name) {
     if (!name) return nullptr;
     std::lock_guard<std::mutex> lock(state_mutex);
-    return reinterpret_cast<void*>(eglGetProcAddress(name));
+    // EGL implementations are not required to expose every core GLES symbol
+    // through eglGetProcAddress on every driver. Resolve extensions through EGL
+    // first, then core entry points from Android's GLES shared libraries.
+    if (void* proc = reinterpret_cast<void*>(eglGetProcAddress(name))) return proc;
+    static void* gles3 = dlopen("libGLESv3.so", RTLD_NOW | RTLD_LOCAL);
+    static void* gles2 = dlopen("libGLESv2.so", RTLD_NOW | RTLD_LOCAL);
+    if (gles3) {
+        if (void* proc = dlsym(gles3, name)) return proc;
+    }
+    if (gles2) {
+        if (void* proc = dlsym(gles2, name)) return proc;
+    }
+    return nullptr;
 }
 
 int refresh_rate_hz() {
