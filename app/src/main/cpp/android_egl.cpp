@@ -247,6 +247,13 @@ bool make_current(bool current) {
             std::snprintf(error_text, sizeof(error_text), "EGL context is still current on another thread");
             return false;
         }
+        // EGL's client API binding is thread-local. RenderQueue moves the GL
+        // context from the game thread to its dedicated graphics thread, so
+        // bind OpenGL ES again on that destination thread before eglMakeCurrent.
+        if (!eglBindAPI(EGL_OPENGL_ES_API)) {
+            set_error("eglBindAPI(EGL_OPENGL_ES_API) on render thread");
+            return false;
+        }
         if (!eglMakeCurrent(display, surface, surface, context)) {
             set_error("eglMakeCurrent");
             return false;
