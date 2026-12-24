@@ -28,6 +28,7 @@
 extern char* InitUserDirectories();
 extern uint32 gGameState;
 extern void psTerminate();
+extern void android_upstream_restore_frontend_gamma();
 
 namespace gtasan::android_upstream_game {
 namespace {
@@ -79,6 +80,13 @@ bool initialize(ANativeWindow* window, int width, int height) {
     }
     if (!game_data_mount::is_mounted()) {
         set_error("Import and mount a valid GTA San Andreas PC data folder first");
+        return false;
+    }
+
+    // Use the upstream port's direct-play mode on Android so first launch
+    // reaches the world without relying on desktop startup-menu input.
+    if (setenv("GTASA_PORT_PLAY", "1", 1) != 0) {
+        set_error("Cannot enable upstream direct-to-game startup");
         return false;
     }
 
@@ -224,8 +232,15 @@ bool frame() {
         gtasan::android_render_diagnostics::frontend_frames.fetch_add(1, std::memory_order_relaxed);
         status = RsEventHandler(rsFRONTENDIDLE, nullptr);
 
-        // Match sa_modern's OSW state machine: keep drawing the menu while it
-        // is active, but advance when the menu closes or requests a save load.
+        // Mirror upstream GTASA_PORT_PLAY: leaving the startup menu must also
+        // end the pause it opened and restore the configured gamma. Otherwise
+        // DoFade remains paused and the display can stay on a dark loading frame.
+        if (std::getenv("GTASA_PORT_PLAY") && FrontEndMenuManager.m_field5c) {
+            FrontEndMenuManager.m_field5c = false;
+            CTimer::EndUserPause();
+            android_upstream_restore_frontend_gamma();
+        }
+
         if (!(FrontEndMenuManager.m_field5c && !FrontEndMenuManager.WantsToLoad)) {
             gGameState = GS_INIT_PLAYING_GAME;
         }
