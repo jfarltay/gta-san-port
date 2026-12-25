@@ -57,4 +57,46 @@ for relative, pairs in edits.items():
     if any(token in result for token in ("extern CGamma gamma;", "CGamma gamma;", "gamma.setGamma(", "gamma.init();")):
         raise SystemExit(f"Old CGamma global identifier remains in {path}")
 
-print("Android upstream compatibility patches applied and verified.")
+# The crash log showed FORTIFY: fseeko: null FILE* from ValidateVersion ->
+# CFileMgr::Seek. The upstream FILE_HANDLE(NULL) macro yields 0, but
+# ValidateVersion checks only id != -1, so a failed fopen is mistaken for a
+# live file handle. Preserve the upstream handle encoding while returning its
+# documented failure sentinel (-1) on open failure, and reject invalid handles
+# at Seek before passing anything to libc.
+filemgr = ROOT / "src/Game/Core/FileMgr.cpp"
+source = filemgr.read_text(encoding="utf-8")
+old_open = """s_native CFileMgr::OpenFile(const char *pFilename, const char *pReadString)
+{
+    return FILE_HANDLE(fopen(pFilename, pReadString));
+}"""
+new_open = """s_native CFileMgr::OpenFile(const char *pFilename, const char *pReadString)
+{
+    FILE *fp = fopen(pFilename, pReadString);
+    if (fp == NULL)
+    {
+        fprintf(stderr, "[GTASAN_FILE] OpenFile failed: %s (mode=%s)\\n",
+                pFilename ? pFilename : "(null)", pReadString ? pReadString : "(null)");
+        return -1;
+    }
+    return FILE_HANDLE(fp);
+}"""
+replace_once_or_verify(filemgr, old_open, new_open, "CFileMgr::OpenFile null-handle fix")
+old_seek = """bool CFileMgr::Seek(s_native id, int32 offset, int32 origin)
+{
+    return fseek(HANDLE_FILE(id), offset, origin);
+}"""
+new_seek = """bool CFileMgr::Seek(s_native id, int32 offset, int32 origin)
+{
+    if (id <= 0)
+    {
+        fprintf(stderr, "[GTASAN_FILE] Seek rejected invalid file handle: %d\\n", (int)id);
+        return false;
+    }
+    return fseek(HANDLE_FILE(id), offset, origin) == 0;
+}"""
+replace_once_or_verify(filemgr, old_seek, new_seek, "CFileMgr::Seek null-handle guard")
+source = filemgr.read_text(encoding="utf-8")
+if "return -1;\n    }\n    return FILE_HANDLE(fp);" not in source or "if (id <= 0)" not in source:
+    raise SystemExit("FileMgr.cpp null-handle patch verification failed")
+
+print("Android upstream compatibility and CFileMgr null-handle patches applied and verified.")
