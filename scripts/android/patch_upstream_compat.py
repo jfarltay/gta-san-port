@@ -15,9 +15,6 @@ def replace_once_or_verify(path: Path, old: str, new: str, label: str) -> None:
         raise SystemExit(f"{label}: expected the old or already-patched expression in {path}")
 
 
-# POSIX Android provides strcasecmp() through strings.h. The upstream Windows
-# compatibility macro had the direction reversed, causing Android to call
-# the unavailable Microsoft-only stricmp().
 general = ROOT / "src/Game/Core/General.h"
 source = general.read_text(encoding="utf-8")
 replace_once_or_verify(general, "#define strcasecmp stricmp", "#define stricmp strcasecmp", "CRT string alias")
@@ -31,23 +28,16 @@ if "#include <strings.h>" not in source:
 if "#define stricmp strcasecmp" not in general.read_text(encoding="utf-8") or "#include <strings.h>" not in general.read_text(encoding="utf-8"):
     raise SystemExit("General.h Android POSIX string compatibility verification failed")
 
-# POSIX math headers declare gamma(double). Rename the game's CGamma object,
-# not the standard-library math function.
+# POSIX math headers declare gamma(double). Rename the game's CGamma object.
 edits = {
-    "src/Game/win/osw.h": [
-        ("extern CGamma gamma;", "extern CGamma gtasaGameGamma;"),
-    ],
+    "src/Game/win/osw.h": [("extern CGamma gamma;", "extern CGamma gtasaGameGamma;")],
     "src/Game/win/osw.cpp": [
         ("CGamma gamma;", "CGamma gtasaGameGamma;"),
         ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
         ("gamma.init();", "gtasaGameGamma.init();"),
     ],
-    "src/Game/FrontEnd/Frontend.cpp": [
-        ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
-    ],
-    "src/Game/FrontEnd/Frontend_PC.cpp": [
-        ("gamma.setGamma(", "gtasaGameGamma.setGamma("),
-    ],
+    "src/Game/FrontEnd/Frontend.cpp": [("gamma.setGamma(", "gtasaGameGamma.setGamma(")],
+    "src/Game/FrontEnd/Frontend_PC.cpp": [("gamma.setGamma(", "gtasaGameGamma.setGamma(")],
 }
 for relative, pairs in edits.items():
     path = ROOT / relative
@@ -57,14 +47,7 @@ for relative, pairs in edits.items():
     if any(token in result for token in ("extern CGamma gamma;", "CGamma gamma;", "gamma.setGamma(", "gamma.init();")):
         raise SystemExit(f"Old CGamma global identifier remains in {path}")
 
-# The crash log showed FORTIFY: fseeko: null FILE* from ValidateVersion ->
-# CFileMgr::Seek. The upstream FILE_HANDLE(NULL) macro yields 0, but
-# ValidateVersion checks only id != -1, so a failed fopen is mistaken for a
-# live file handle. Preserve the upstream handle encoding while returning its
-# documented failure sentinel (-1) on open failure, and reject invalid handles
-# at Seek before passing anything to libc.
 filemgr = ROOT / "src/Game/Core/FileMgr.cpp"
-source = filemgr.read_text(encoding="utf-8")
 old_open = """s_native CFileMgr::OpenFile(const char *pFilename, const char *pReadString)
 {
     return FILE_HANDLE(fopen(pFilename, pReadString));
@@ -81,6 +64,7 @@ new_open = """s_native CFileMgr::OpenFile(const char *pFilename, const char *pRe
     return FILE_HANDLE(fp);
 }"""
 replace_once_or_verify(filemgr, old_open, new_open, "CFileMgr::OpenFile null-handle fix")
+
 old_seek = """bool CFileMgr::Seek(s_native id, int32 offset, int32 origin)
 {
     return fseek(HANDLE_FILE(id), offset, origin);
@@ -95,8 +79,40 @@ new_seek = """bool CFileMgr::Seek(s_native id, int32 offset, int32 origin)
     return fseek(HANDLE_FILE(id), offset, origin) == 0;
 }"""
 replace_once_or_verify(filemgr, old_seek, new_seek, "CFileMgr::Seek null-handle guard")
-source = filemgr.read_text(encoding="utf-8")
-if "return -1;\n    }\n    return FILE_HANDLE(fp);" not in source or "if (id <= 0)" not in source:
-    raise SystemExit("FileMgr.cpp null-handle patch verification failed")
 
-print("Android upstream compatibility and CFileMgr null-handle patches applied and verified.")
+# Latest device tombstone: SIGSEGV in fgets from CFileMgr::ReadLine, called
+# by InitShaderCache -> InitializeShaderCloset during PortRendererOpen.
+# An absent optional shader-cache file is now a clean cache miss, not a crash.
+old_readline = """bool CFileMgr::ReadLine(s_native id, char *pLine, int32 maxLen)
+{
+    return fgets(pLine, maxLen, HANDLE_FILE(id));
+}"""
+new_readline = """bool CFileMgr::ReadLine(s_native id, char *pLine, int32 maxLen)
+{
+    if (id <= 0 || pLine == NULL || maxLen <= 0)
+    {
+        fprintf(stderr, "[GTASAN_FILE] ReadLine rejected invalid input (handle=%d, buffer=%p, size=%d)\\n",
+                (int)id, (void *)pLine, (int)maxLen);
+        return false;
+    }
+    return fgets(pLine, maxLen, HANDLE_FILE(id)) != NULL;
+}"""
+replace_once_or_verify(filemgr, old_readline, new_readline, "CFileMgr::ReadLine shader-cache crash guard")
+
+old_close = """int32 CFileMgr::CloseFile(s_native id)
+{
+    return fclose(HANDLE_FILE(id));
+}"""
+new_close = """int32 CFileMgr::CloseFile(s_native id)
+{
+    if (id <= 0)
+        return -1;
+    return fclose(HANDLE_FILE(id));
+}"""
+replace_once_or_verify(filemgr, old_close, new_close, "CFileMgr::CloseFile invalid-handle guard")
+
+source = filemgr.read_text(encoding="utf-8")
+for required in ("return -1;", "if (id <= 0)", "ReadLine rejected invalid input", "return fgets(pLine, maxLen, HANDLE_FILE(id)) != NULL;"):
+    if required not in source:
+        raise SystemExit(f"FileMgr.cpp verification failed: missing {required}")
+print("Android compatibility and CFileMgr invalid-handle guards applied and verified.")
